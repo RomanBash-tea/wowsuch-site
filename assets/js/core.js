@@ -219,34 +219,205 @@
   }
 
   /* ---------- lead capture ---------- */
-  /* NOTE (dev-inbox/022, 2026-07-24): leads captured here — including PII (name,
-     email) — are written to this browser's localStorage only. This is a stopgap
-     for a single-device internal console (admin.html) and is NOT a real,
-     multi-tenant, server-side lead store. Server-side lead storage and real
-     server-side admin auth are tracked as a follow-up for the backend/multi-tenant
-     phase — do not treat this as a real data-protection boundary until that lands. */
-  function saveLead(o) {
+  /* dev-inbox/155: every submission is written to this browser's localStorage
+     FIRST (the console in admin.html still reads that copy) and then POSTed to
+     the game service, POST /leads, which stores it in a table only the service
+     role can read. saveLead() returns a Promise that always resolves:
+       { ok: true }                                   the server answered 2xx
+       { ok: false, reason: "rejected" }              HTTP 422 (shape refused)
+       { ok: false, reason: "failed" }                anything else: other status,
+                                                      network error, timeout
+     A caller shows a success text ONLY in its ok branch. The browser copy is not
+     a delivery. saveLead(o, { dropOnFail: true }): when a send is made and FAILS,
+     the copy is dropped again. Passed only by the forms that show a failure text
+     (contact, checkout, wallet), because dashboard.html lists every local
+     "checkout" entry as an order and such a page has just told the visitor that
+     nothing was reserved; the form keeps the values and a retry writes the copy
+     again under the same ref. buy.html does NOT pass it: the TEA plugin has
+     already confirmed that order, so its copy stays as before (refute review
+     2026-12-08). */
+  var LEAD_URL = "https://wowsuch-game.onrender.com/leads";
+  var LEAD_WARM_URL = "https://wowsuch-game.onrender.com/";
+  var LEAD_TIMEOUT_MS = 75000;  /* cold start measured 36.7 s on 2026-12-06 (spec 143 Step 0) */
+  var LEAD_SLOW_MS = 4000;      /* after this long without an answer the page says W2 */
+  /* Sources whose submissions are sent to the server. A source not listed keeps
+     only the browser copy and resolves { ok: false, reason: "failed" }. "wallet"
+     is added by the wallet form's own commit (spec 155 gate G2): until the legal
+     read clears the wallet sign-up, wallet.html's older handler, which already
+     passes source "wallet", must not send a name and email anywhere. */
+  var LEAD_SEND_SOURCES = { contact: 1, checkout: 1 };
+  var LEAD_MSG = {
+    S1: "Request received — our team will reply by email within one business day. Wow.",
+    W1: "Sending your request…",
+    W2: "Still sending — our server is waking up, and this can take up to a minute.",
+    F1: "We could not send your request — nothing has reached us yet. Your details are still in the form; please try again a little later.",
+    F2: "We could not accept this as written — please check your email address and try again."
+  };
+
+  function newRef() {
     try {
-      o.ts = new Date().toISOString();
-      o.page = (location.pathname.split("/").pop() || "index.html");
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    } catch (e) { /* fall through */ }
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      var r = Math.floor(Math.random() * 16);
+      return (c === "x" ? r : ((r & 3) | 8)).toString(16);
+    });
+  }
+  function leadPage() {
+    var p = (location.pathname.split("/").pop() || "").toLowerCase();
+    if (!p) p = "index.html";
+    if (!/\.html$/.test(p)) p += ".html";
+    return p;
+  }
+  function honeypotValue() {
+    var els = document.querySelectorAll('input[name="hp_confirm"]');
+    for (var i = 0; i < els.length; i++) { if (els[i].value) return els[i].value; }
+    return "";
+  }
+  function dropLeadLocally(ref) {
+    try {
       var a = JSON.parse(localStorage.getItem("wowsuch_leads") || "[]");
-      a.push(o);
+      var kept = a.filter(function (x) { return !(x && x.ref === ref); });
+      if (kept.length !== a.length) localStorage.setItem("wowsuch_leads", JSON.stringify(kept));
+    } catch (e) { /* private mode or unreadable copy: nothing to drop */ }
+  }
+  function storeLeadLocally(o) {
+    try {
+      var a = JSON.parse(localStorage.getItem("wowsuch_leads") || "[]");
+      var at = -1;
+      for (var i = 0; i < a.length; i++) { if (a[i] && a[i].ref === o.ref) { at = i; break; } }
+      if (at >= 0) a[at] = o; else a.push(o);
       localStorage.setItem("wowsuch_leads", JSON.stringify(a));
     } catch (e) { /* private mode — lead not persisted locally */ }
   }
+  function str(v) { return v == null ? "" : String(v); }
+  function sendLead(o) {
+    return new Promise(function (resolve) {
+      var done = false, timer = null, ctl = null;
+      function finish(r) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(r);
+      }
+      try {
+        var RESERVED = { ref: 1, source: 1, page: 1, name: 1, email: 1, ts: 1 };
+        var fields = {};
+        Object.keys(o).forEach(function (k) { if (!RESERVED[k]) fields[k] = str(o[k]); });
+        var opts = {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({
+            ref: o.ref, source: o.source, page: o.page, client_ts: o.ts,
+            name: str(o.name), email: str(o.email), hp: honeypotValue(), fields: fields
+          })
+        };
+        if (typeof AbortController === "function") { ctl = new AbortController(); opts.signal = ctl.signal; }
+        timer = setTimeout(function () {
+          if (ctl) { try { ctl.abort(); } catch (e) { /* already settled */ } }
+          finish({ ok: false, reason: "failed" });
+        }, LEAD_TIMEOUT_MS);
+        fetch(LEAD_URL, opts).then(function (r) {
+          if (r.ok) finish({ ok: true });
+          else finish({ ok: false, reason: r.status === 422 ? "rejected" : "failed" });
+        }).catch(function () { finish({ ok: false, reason: "failed" }); });
+      } catch (e) { finish({ ok: false, reason: "failed" }); }
+    });
+  }
+  function saveLead(o, opts) {
+    var dropOnFail = !!(opts && opts.dropOnFail);
+    try {
+      o.ts = new Date().toISOString();
+      o.page = leadPage();
+      o.ref = o.ref || newRef();
+      storeLeadLocally(o);
+    } catch (e) { /* the send below reports its own outcome */ }
+    if (!LEAD_SEND_SOURCES[o && o.source]) return Promise.resolve({ ok: false, reason: "failed" });
+    var sent;
+    try { sent = sendLead(o); }
+    catch (e) { sent = Promise.resolve({ ok: false, reason: "failed" }); }
+    return sent.then(function (r) {
+      if (dropOnFail && (!r || !r.ok)) dropLeadLocally(o.ref);
+      return r;
+    });
+  }
+
+  /* ---------- lead forms: warm-up, hidden field, field limits ---------- */
+  (function leadFormSetup() {
+    if (document.querySelector("#leadForm, #coForm, #waForm, [data-tea-checkout]")) {
+      /* opaque ping that wakes the free instance while the visitor types; outcome ignored */
+      try { fetch(LEAD_WARM_URL, { mode: "no-cors", cache: "no-store" }).catch(function () {}); } catch (e) {}
+    }
+    ["leadForm", "coForm", "waForm"].forEach(function (id) {
+      var f = byId(id);
+      if (!f) return;
+      var hp = document.createElement("input");
+      hp.type = "text";
+      hp.name = "hp_confirm";
+      hp.tabIndex = -1;
+      hp.setAttribute("autocomplete", "off");
+      hp.setAttribute("aria-hidden", "true");
+      hp.style.cssText = "position:absolute;left:-9999px;width:1px;height:1px;opacity:0";
+      f.appendChild(hp);
+    });
+    var msg = byId("msg"), nm = byId("nm");
+    if (msg) msg.setAttribute("maxlength", "2000");
+    if (nm) nm.setAttribute("maxlength", "120");
+  })();
 
   /* ---------- quote / contact form ---------- */
   var lead = byId("leadForm");
   if (lead) {
+    var leadStatus = byId("leadStatus");
+    if (!leadStatus) {
+      leadStatus = document.createElement("p");
+      leadStatus.className = "form-status";
+      leadStatus.id = "leadStatus";
+      leadStatus.setAttribute("role", "status");
+      lead.appendChild(leadStatus);
+    }
+    var leadBtn = lead.querySelector('button[type="submit"]');
+    var leadBusy = false;
+    var leadAttempt = null;  /* { sig, ref } of the last failed attempt, B6 */
+    function leadSay(cls, text) {
+      leadStatus.className = "form-status" + (cls ? " " + cls : "");
+      leadStatus.textContent = text;
+    }
+    function leadDropAttempt() { leadAttempt = null; }
+    lead.addEventListener("input", leadDropAttempt);
+    lead.addEventListener("change", leadDropAttempt);
     lead.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (leadBusy) return;
       function gv(id) { var el = byId(id); return el ? (el.value || "").trim() : ""; }
-      saveLead({
-        source: "contact", name: gv("nm"), email: gv("em"), interest: gv("opt"),
+      var vals = {
+        name: gv("nm"), email: gv("em"), interest: gv("opt"),
         qty: gv("howmany"), country: gv("cty"), message: gv("msg")
+      };
+      var sig = JSON.stringify(vals);
+      if (!leadAttempt || leadAttempt.sig !== sig) leadAttempt = { sig: sig, ref: newRef() };
+      leadBusy = true;
+      if (leadBtn) leadBtn.setAttribute("disabled", "disabled");
+      leadSay("", LEAD_MSG.W1);
+      var slow = setTimeout(function () { leadSay("", LEAD_MSG.W2); }, LEAD_SLOW_MS);
+      saveLead({
+        source: "contact", name: vals.name, email: vals.email, interest: vals.interest,
+        qty: vals.qty, country: vals.country, message: vals.message, ref: leadAttempt.ref
+      }, { dropOnFail: true }).then(function (res) {
+        clearTimeout(slow);
+        leadBusy = false;
+        if (leadBtn) leadBtn.removeAttribute("disabled");
+        if (res && res.ok) {
+          var okText = lead.getAttribute("data-lead-ok") || LEAD_MSG.S1;
+          leadAttempt = null;
+          leadSay("ok", okText);
+          showToast(okText);
+          lead.reset();
+        } else {
+          leadSay("err", res && res.reason === "rejected" ? LEAD_MSG.F2 : LEAD_MSG.F1);
+        }
       });
-      showToast("Request received — our team will reply by email within one business day. Wow.");
-      lead.reset();
     });
   }
 
@@ -427,6 +598,7 @@
   window.WOW = {
     money: money, whole: whole, hashStr: hashStr, esc: esc,
     saveLead: saveLead, showToast: showToast, renderChart: renderChart,
-    prices: prices, fetchJSON: fetchJSON, fetchFeed: fetchFeed
+    prices: prices, fetchJSON: fetchJSON, fetchFeed: fetchFeed,
+    leadMsg: LEAD_MSG, leadSlowMs: LEAD_SLOW_MS, newRef: newRef
   };
 })();

@@ -174,12 +174,17 @@
     return "WS-" + s;
   }
   function submitOrder(order) {
-    /* Wire to backend here: POST /api/orders. For now: persist locally + confirm. */
-    W.saveLead({
+    /* The order is sent to the game service as a lead (POST /leads, via
+       WOW.saveLead in core.js): a copy is kept in this browser first, then the
+       server stores it. It is a reservation request, not a payment. The result
+       is { ok, reason, no }, and the confirmation is shown only when ok. */
+    return W.saveLead({
       source: "checkout", name: order.name, email: order.email, plan: order.plan,
-      qty: order.qty, total: order.total, dueNow: order.dueNow, pay: order.pay, order: order.no
+      qty: order.qty, total: order.total, dueNow: order.dueNow, pay: order.pay, order: order.no,
+      ref: order.ref
+    }, { dropOnFail: true }).then(function (res) {
+      return { ok: res.ok, reason: res.reason, no: order.no };
     });
-    return Promise.resolve({ ok: true, no: order.no });
   }
   function renderConfirmation(order) {
     setText("cfOrd", order.no);
@@ -190,12 +195,22 @@
   }
 
   /* ---------- submit handler ---------- */
+  /* B6 retry rule: a resubmission identical to the last FAILED attempt reuses its
+     lead ref and order number, so a retry after a timeout cannot add a second
+     row if the first attempt did reach the server. Any input/change event on the
+     form drops the remembered attempt; a success drops it too. */
+  var lastAttempt = null;  /* { sig, ref, no } */
+  var sending = false;
+  function dropAttempt() { lastAttempt = null; }
+  form.addEventListener("input", dropAttempt);
+  form.addEventListener("change", dropAttempt);
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     if (state.view === 1) { if (validateDetails()) gotoView(2); return; }
     if (state.view !== 2) return;
+    if (sending) return;
     var order = {
-      no: makeOrderNo(),
+      no: "",
       name: fullName(),
       email: val("coEmail"),
       plan: RENT ? "Rent to own (chips)" : "Buy outright",
@@ -204,13 +219,28 @@
       dueNow: W.money(dueAmount()),
       pay: payPref()
     };
+    var sig = JSON.stringify(order);
+    if (!lastAttempt || lastAttempt.sig !== sig) lastAttempt = { sig: sig, ref: W.newRef(), no: makeOrderNo() };
+    order.no = lastAttempt.no;
+    order.ref = lastAttempt.ref;
+    sending = true;
     if (coStatus) { coStatus.className = "form-status"; coStatus.textContent = "Reserving your order…"; }
     if (coAction) coAction.setAttribute("disabled", "disabled");
+    var slow = setTimeout(function () {
+      if (coStatus) { coStatus.className = "form-status"; coStatus.textContent = W.leadMsg.W2; }
+    }, W.leadSlowMs);
     submitOrder(order).then(function (res) {
+      clearTimeout(slow);
+      sending = false;
       if (coAction) coAction.removeAttribute("disabled");
       if (coStatus) coStatus.textContent = "";
-      if (res && res.ok) renderConfirmation(order);
-      else if (coStatus) { coStatus.className = "form-status err"; coStatus.textContent = "Something went wrong — please try again or contact support."; }
+      if (res && res.ok) { lastAttempt = null; renderConfirmation(order); }
+      else if (coStatus) {
+        coStatus.className = "form-status err";
+        coStatus.textContent = res && res.reason === "rejected"
+          ? W.leadMsg.F2
+          : "We could not send your order — nothing has been reserved. Please try again a little later.";
+      }
     });
   });
 
