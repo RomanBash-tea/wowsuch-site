@@ -245,7 +245,7 @@
      is added by the wallet form's own commit (spec 155 gate G2): until the legal
      read clears the wallet sign-up, wallet.html's older handler, which already
      passes source "wallet", must not send a name and email anywhere. */
-  var LEAD_SEND_SOURCES = { contact: 1, checkout: 1 };
+  var LEAD_SEND_SOURCES = { contact: 1, checkout: 1, wallet: 1 };
   var LEAD_MSG = {
     S1: "Request received — our team will reply by email within one business day. Wow.",
     W1: "Sending your request…",
