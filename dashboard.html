@@ -419,12 +419,27 @@
 
     if (!fleet.total_miners) {
       if (feedStatus) { feedStatus.className = "status soon"; feedStatus.textContent = "⏳ no fleet yet"; }
-      feedBody.innerHTML = '<p class="empty-state">No mining fleet on this account yet.</p>' +
+      /* Roman's decision, relayed: W2 (b), 2026-12-09 (spec 158). Was "No mining
+         fleet on this account yet." -- false once the L9s are switched off and leave
+         the account: the fleet existed, and "yet" promises it is coming. */
+      feedBody.innerHTML = '<p class="empty-state">No machines are reporting for this account right now.</p>' +
         '<a class="btn sm" href="buy.html">Buy an L9 <span class="arrow">→</span></a>';
       return;
     }
 
-    if (feedStatus) { feedStatus.className = "status live"; feedStatus.innerHTML = '<span class="d"></span> live'; }
+    /* Roman's decision, relayed: W2 (b), 2026-12-09 (spec 158). A fleet that is
+       in the account but has NO active machine is switched off, not live: say so
+       instead of a green "live" over zeros. Strictly `=== 0` -- an ABSENT
+       active_miners field is not evidence the machines are off, and must not
+       paint a resting state the feed never reported. */
+    var resting = fleet.active_miners === 0;
+    if (feedStatus) {
+      if (resting) { feedStatus.className = "status soon"; feedStatus.textContent = "⏸ resting"; }
+      else { feedStatus.className = "status live"; feedStatus.innerHTML = '<span class="d"></span> live'; }
+    }
+    var restingNote = resting
+      ? '<p class="empty-state">The machines behind this account are switched off for now. Their figures return here when they run again.</p>'
+      : '';
 
     var netDay = earnings.net_24h_usd, net7 = earnings.net_7d_usd;
     /* dev-inbox 084 §6. This used to prepend the sign itself, because W.money()
@@ -459,7 +474,7 @@
       '<p class="chart-note">Fleet output, measured — not your payout.</p>' +
       '</div></div>';
 
-    feedBody.innerHTML = '<div class="feed-tiles">' + tiles + '</div>' + charts;
+    feedBody.innerHTML = '<div class="feed-tiles">' + tiles + '</div>' + restingNote + charts;
     if (canChartGhs) W.renderChart(byId("feedChartGhs"), ghs, "#C77A08", "rgba(199,122,8,0.16)");
     // dev-inbox 084 §1: the 5th argument is the BELOW-ZERO fill. Without it a
     // losing stretch would still be painted in the gain colour, which is the
