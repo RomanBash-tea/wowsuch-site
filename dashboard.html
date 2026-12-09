@@ -418,7 +418,8 @@
     var fleet = data.fleet || {}, earnings = data.earnings || {}, series = data.series || {};
 
     if (!fleet.total_miners) {
-      if (feedStatus) { feedStatus.className = "status soon"; feedStatus.textContent = "⏳ no fleet yet"; }
+      // Roman's decision, relayed: W2 badge (b), 2026-12-09 -- was "⏳ no fleet yet".
+      if (feedStatus) { feedStatus.className = "status soon"; feedStatus.textContent = "⏸ not reporting"; }
       /* Roman's decision, relayed: W2 (b), 2026-12-09 (spec 158). Was "No mining
          fleet on this account yet." -- false once the L9s are switched off and leave
          the account: the fleet existed, and "yet" promises it is coming. */
