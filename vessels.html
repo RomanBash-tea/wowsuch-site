@@ -198,7 +198,7 @@
     <h2>Want first pick when Chains open?</h2>
     <p class="sub">Leave your email and we'll reach out if Vessels moves past the concept stage — no commitment, no spam, and it may never ship at all.</p>
   </div>
-  <form class="lead reveal" id="leadForm">
+  <form class="lead reveal" id="leadForm" data-lead-ok="Added to the waitlist — thanks for the interest.">
     <input type="hidden" id="opt" value="Vessels waitlist">
     <div class="ftwo">
       <div><label for="nm">Your name</label><input id="nm" required placeholder="Alex Doge" autocomplete="name"></div>
@@ -279,16 +279,6 @@
       out.innerHTML = "Your Rune: <b>" + rune + "</b>" +
         "<br><span style=\"font-size:.55em;font-weight:600\">Settle behind " + CHAINMATES.join(", ") +
         " and this Body's name becomes <b>" + bodyName + "</b></span>";
-    });
-  }
-
-  var status = document.getElementById("leadStatus");
-  var form = document.getElementById("leadForm");
-  if (form && status) {
-    form.addEventListener("submit", function () {
-      status.textContent = "";
-      status.className = "form-status ok";
-      setTimeout(function () { status.textContent = "Added to the waitlist — thanks for the interest."; }, 30);
     });
   }
 })();

@@ -397,8 +397,18 @@
 
   var form = byId("waForm");
   if (!form) return;
+  /* dev-inbox 155 B6 retry rule: a resubmission identical to the last FAILED
+     attempt reuses its lead ref and its stand-in account object, so a retry
+     after a timeout cannot add a second row if the first attempt did reach the
+     server. Any input/change event on the form drops it; a success drops it too. */
+  var lastAttempt = null;  /* { sig, ref, account } */
+  var sending = false;
+  function dropAttempt() { lastAttempt = null; }
+  form.addEventListener("input", dropAttempt);
+  form.addEventListener("change", dropAttempt);
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    if (sending) return;
     var first = val("waFirst"), last = val("waLast"), email = val("waEmail");
     var status = byId("waStatus");
     function fail(msg) { if (status) { status.className = "form-status err"; status.textContent = msg; } }
@@ -409,13 +419,48 @@
     if (status) { status.className = "form-status"; status.textContent = "Creating your wallet…"; }
     var submitBtn = byId("waSubmit");
     if (submitBtn) submitBtn.setAttribute("disabled", "disabled");
-    activateWithTEA({ name: first + " " + last, email: email }).then(function (account) {
-      try { localStorage.setItem("wowsuch_wallet", JSON.stringify(account)); } catch (e) { /* private mode */ }
-      W.saveLead({ source: "wallet", name: account.name, email: account.email, account: account.accountId });
+    sending = true;
+    var sig = JSON.stringify([first, last, email]);
+    var attempt = lastAttempt && lastAttempt.sig === sig ? Promise.resolve(lastAttempt)
+      : activateWithTEA({ name: first + " " + last, email: email }).then(function (acc) {
+          return { sig: sig, ref: W.newRef(), account: acc };
+        });
+    /* The previous wallet copy, so a FAILED send can put it back: dashboard.html
+       shows "Account … active" from this key (refute review 2026-12-08). */
+    var prevWallet = null;
+    try { prevWallet = localStorage.getItem("wowsuch_wallet"); } catch (e) { /* private mode */ }
+    attempt.then(function (att) {
+      lastAttempt = att;
+      var acc = att.account;
+      try { localStorage.setItem("wowsuch_wallet", JSON.stringify(acc)); } catch (e) { /* private mode */ }
+      var slow = setTimeout(function () {
+        if (status) { status.className = "form-status"; status.textContent = W.leadMsg.W2; }
+      }, W.leadSlowMs);
+      return W.saveLead({
+        source: "wallet", name: acc.name, email: acc.email, account: acc.accountId,
+        ref: att.ref
+      }, { dropOnFail: true }).then(function (res) {
+        clearTimeout(slow);
+        return res;
+      });
+    }).then(function (res) {
+      sending = false;
       if (submitBtn) submitBtn.removeAttribute("disabled");
-      if (status) status.textContent = "";
-      W.showToast("Wallet created — redirecting to your dashboard. Wow.");
-      setTimeout(function () { location.href = "dashboard.html?src=wallet"; }, 900);
+      if (res && res.ok) {
+        lastAttempt = null;
+        if (status) status.textContent = "";
+        W.showToast("Wallet created — redirecting to your dashboard. Wow.");
+        setTimeout(function () { location.href = "dashboard.html?src=wallet"; }, 900);
+      } else {
+        try {
+          if (prevWallet === null) localStorage.removeItem("wowsuch_wallet");
+          else localStorage.setItem("wowsuch_wallet", prevWallet);
+        } catch (e) { /* private mode */ }
+        if (status) {
+          status.className = "form-status err";
+          status.textContent = res && res.reason === "rejected" ? W.leadMsg.F2 : W.leadMsg.F1;
+        }
+      }
     });
   });
 })();
