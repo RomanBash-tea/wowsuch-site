@@ -423,7 +423,7 @@ const FLEET=[
    dog_status: healthy/warning -> digging, critical -> at the vet, resting/offline/unknown/unlinked -> napping).
    ST's second column is the Demo story and stays in Demo. */
 const STL={dig:'at the last hourly check its machine was mining',nap:'at the last hourly check its machine was not mining or sent no reading',vet:'at the last hourly check its machine reported a fault'};
-const stWords=st=>(isLive()&&STL[st])||ST[st][1];
+const stWords=(st,mirror)=>isLive()&&mirror===false&&st!=='closed'?'no machine is linked to this doghouse yet':(isLive()&&STL[st])||ST[st][1];
 const ST={dig:['digging','the machine is mining tonight'],nap:['napping','the machine is not mining right now'],vet:['at the vet','the machine is being repaired; the company pays'],closed:['not open yet','opens when the newest doghouse has 403 paws sold']};
 const GLOSS=[['Shibe','The player'],['Doghouse','One real L9 miner with a serial number; the pack\'s home'],['Dog','What the player buys. Size: puppy (1–3 paws), dog (4–19), big dog (20+)'],['Paw','The price and hash unit: 25 MH/s = $5. Paws make up the dog'],['Doghouse pack','The dogs of every player in that doghouse (owned and guest)'],['Treats','The only in-game currency; not a coin, not withdrawable'],['Night dig','The night\'s result of the whole fleet in DOGE and LTC, split by paws'],['Piggy bank','Coins accumulated until the withdrawal threshold'],['Moonrocket','The shared season goal with a donation']];
 const SAY={dig:['such dig. very brrr.','wow. much hum tonight.','many bones. wow.'],nap:['zzz. doghouse resting.','very nap. such quiet.'],vet:['at the vet. pack covers. wow.','vet day. not your fault.']};
@@ -457,7 +457,8 @@ const home=()=>{
   if(!isLive())return FLEET.find(x=>x.n===S.home)||null;
   const m=liveState.me;if(!m.has_dog)return null;
   const n=N(m.doghouse_no);
-  return fleet().find(x=>x.n===n)||{n,name:'',g:0,cap:0,sold:0,st:'dig',open:true,dogs:0,mirror:false};
+  // the doghouse rows did not arrive: draw a neutral (napping) scene and say the status is not reported, never "digging"
+  return fleet().find(x=>x.n===n)||{n,name:'',g:0,cap:0,sold:0,st:'nap',open:true,dogs:0,mirror:false,unknown:true};
 };
 const sizeOf=p=>p<=0?'guest puppy':p<=3?'puppy':p<=19?'dog':'big dog';
 const tempOn=d=>S.temp&&d>=S.temp.from&&d<S.temp.to;
@@ -514,7 +515,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
      hasSession()                    is a game session held (whether or not Live has connected yet)
      pinState()                      {elsewhere, until}: is the day pinned to another offset, and until when
    REASONS network · server · lost_reply · signed_out · no_session · busy · bad_credentials · email_taken ·
-           bad_password · rejected · already_walked · bad_local_date · no_dog · owner_cannot_move ·
+           bad_password · rejected · already_walked · bad_local_date · date_before_last_walk · no_dog · owner_cannot_move ·
            doghouse_not_open · no_such_doghouse · doghouse_full
 
    Requests copy village.html's pattern (dev-inbox 082) rather than importing it:
@@ -530,8 +531,13 @@ const DL=(()=>{
   const API_BASE='https://wowsuch-game.onrender.com', LS_SESSION='wowsuch_game_session', REFRESH_MARGIN_MS=5*60*1000;
   const loadSession=()=>{try{return JSON.parse(localStorage.getItem(LS_SESSION)||'null')}catch(e){return null}};
   const saveSession=s=>{try{localStorage.setItem(LS_SESSION,JSON.stringify(s))}catch(e){}};
-  const clearSession=()=>{try{localStorage.removeItem(LS_SESSION)}catch(e){}};
+  /* The key is SHARED with village.html (and any other open tab of either page), and the server rotates refresh
+     tokens: replaying one another tab already used can revoke the session. So (1) syncSession() adopts a session
+     another tab stored since we loaded ours before we refresh, and (2) a failure only clears the key if it still
+     holds OUR session, never one another tab has just refreshed. An explicit sign-out (force) always clears it. */
+  const clearSession=force=>{try{const s=loadSession();if(force||!s||!session||s.refresh_token===session.refresh_token)localStorage.removeItem(LS_SESSION)}catch(e){}};
   let session=loadSession();
+  function syncSession(){const s=loadSession();if(s&&s.access_token&&(!session||s.refresh_token!==session.refresh_token))session=s;return session}
   const state={on:false,connecting:false,failed:false,email:null,me:null,houses:null,walking:false,moving:false,buying:false};
   const listeners=new Set();
   const onStateChange=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
@@ -546,6 +552,10 @@ const DL=(()=>{
   let refreshInFlight=null;
   function refreshSession(){
     if(refreshInFlight)return refreshInFlight;
+    // another tab refreshed since we last looked: use its session (the caller retries with it) instead of replaying ours
+    const before=session&&session.refresh_token;syncSession();
+    // (if the adopted access token has itself expired, fall through and refresh with the adopted, newest refresh token)
+    if(session&&before&&session.refresh_token!==before&&session.expires_at&&Date.now()<session.expires_at)return Promise.resolve(true);
     if(!session||!session.refresh_token)return Promise.resolve(false);
     refreshInFlight=(async()=>{
       try{
@@ -553,12 +563,13 @@ const DL=(()=>{
         if(!data||!data.session||!data.session.access_token)return false;
         applySession(data.session,data.user_id||(session&&session.user_id),data.email||(session&&session.email));
         return true;
-      }catch(e){return false}
+      }catch(e){return e&&e.network?'network':false} // a network blip is not a rejected session
       finally{refreshInFlight=null}
     })();
     return refreshInFlight;
   }
   async function ensureFreshSession(){
+    syncSession();
     if(!session||!session.refresh_token||!session.expires_at)return;
     if(Date.now()<session.expires_at-REFRESH_MARGIN_MS)return;
     await refreshSession();
@@ -571,7 +582,10 @@ const DL=(()=>{
       if(opts.noAuthRetry)throw err;
       if(String(path).indexOf('/auth/')===0)throw err;
       if(!session||!session.refresh_token)throw err;
-      if(!await refreshSession())throw err;
+      const ok=await refreshSession();
+      // the refresh could not reach the server: report "network" and keep the session (and village.html's), never "signed out"
+      if(ok==='network'){const n=new Error('network');n.network=true;throw n}
+      if(ok!==true)throw err;
       return await apiOnce(path,Object.assign({},opts,{noAuthRetry:true}));
     }
   }
@@ -596,7 +610,7 @@ const DL=(()=>{
     if(unreadable){const err=new Error('reply lost');err.status=resp.status;err.bodyUnreadable=true;throw err}
     return data;
   }
-  function dropSession(){clearSession();session=null;Object.assign(state,{on:false,me:null,houses:null,failed:false})}
+  function dropSession(force){clearSession(force);session=null;Object.assign(state,{on:false,me:null,houses:null,failed:false})}
   // error -> reason code; a 401 that survived the refresh ends the session
   function fail(e,codes){
     const r=!e?'server':e.network?'network':e.bodyUnreadable?'lost_reply':e.status===401?'signed_out':(e.code&&codes&&codes.includes(e.code))?e.code:'server';
@@ -666,7 +680,7 @@ const DL=(()=>{
     const r=await connect();
     return r.ok?{ok:true,data:{has_dog:!!state.me.has_dog}}:{ok:false,reason:r.reason,signedIn:r.reason!=='signed_out'};
   }
-  function signOut(){dropSession();emit();return {ok:true}}
+  function signOut(){dropSession(true);emit();return {ok:true}}
   let meInFlight=null;
   function refresh(){
     if(!session)return Promise.resolve(notLive);
@@ -690,9 +704,9 @@ const DL=(()=>{
       if(r.freeze_used)m.freeze_ready=false;
       return {ok:true,data:r};
     }catch(e){
-      const r=fail(e,['already_walked','bad_local_date','no_dog']);
+      const r=fail(e,['already_walked','bad_local_date','date_before_last_walk','no_dog']);
       if(r.reason==='already_walked')m.walked_today=true;
-      if(r.reason==='bad_local_date'||r.reason==='no_dog')await fetchMe().catch(()=>{});
+      if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'||r.reason==='no_dog')await fetchMe().catch(()=>{});
       return r;
     }finally{state.walking=false;emit()}
   }
@@ -722,12 +736,16 @@ const DL=(()=>{
     try{
       await ensureFreshSession();
       const r=await api('/dogs/me/paws',{method:'POST',body:{pack:p}})||{};
+      // a reply without a paw count is re-read, never guessed (N(undefined)=0 would shrink the dog and the doghouse)
+      if(!Number.isFinite(+r.paws)){await Promise.all([fetchMe().catch(()=>{}),housesRaw()]);return {ok:true,data:{paws:N(state.me.paws)}}}
       const before=N(state.me.paws);state.me.paws=N(r.paws);bumpHouse(n,state.me.paws-before);
       return {ok:true,data:{paws:state.me.paws}};
     }catch(e){
       const r=fail(e,['doghouse_full','no_dog']);
       if(r.reason==='doghouse_full')await housesRaw();
       if(r.reason==='no_dog')await fetchMe().catch(()=>{});
+      // the pack may have been bought: show what the game now holds, so a re-tap is not a blind second buy
+      if(r.reason==='lost_reply')await Promise.all([fetchMe().catch(()=>{}),housesRaw()]);
       return r;
     }finally{state.buying=false;emit()}
   }
@@ -736,6 +754,7 @@ const DL=(()=>{
     hasSession:()=>!!(session&&session.access_token)};
 })();
 const liveState=DL.state, onStateChange=DL.onStateChange;
+window.dogsDL=DL; // the same calls the buttons make, reachable for the stub check and the post-deploy probe
 /* ===== END DATA LAYER ===== */
 
 /* ===== VIEW: reads DL.state and words its reasons. Everything below this line is the current style's view. ===== */
@@ -757,7 +776,7 @@ function mapHouse(x){
 const fleet=()=>isLive()?(liveState.houses||[]).map(mapHouse).sort((a,b)=>a.n-b.n):FLEET;
 // one view of the player, whichever mode
 function vm(){
-  if(isLive()){const m=liveState.me;return {live:true,paws:N(m.paws),treats:N(m.treats),streak:N(m.streak),walked:!!m.walked_today,dbl:!!m.double_today,pack:N(m.pack_today),freeze:!!m.freeze_ready,walks:N(m.walks),best:N(m.streak)}}
+  if(isLive()){const m=liveState.me;return {live:true,paws:N(m.paws),treats:N(m.treats),streak:N(m.streak),walked:!!m.walked_today,dbl:!!m.double_today,pack:N(m.pack_today),freeze:!!m.freeze_ready,walks:N(m.walks),best:N(m.streak),noDog:!m.has_dog}}
   const d=today();return {live:false,paws:S.paws,treats:S.treats,streak:streakNow(d),walked:S.last===d,dbl:isDouble(d),pack:S.home?packCount(S.home,d):0,freeze:freezeReady(d),walks:S.walks,best:S.best};
 }
 function reasonWords(reason,what){
@@ -816,13 +835,14 @@ function heroHTML(v){
   const pips=Array.from({length:7},(_,i)=>`<i class="${i<f?'on':!v.walked&&i===f?'next':''}"></i>`).join('');
   return `<div class="h-top"><span class="h-flame" aria-hidden="true">${n?sp('flameA')+sp('flameB'):sp('flameOff')}</span>
   <p class="h-count"><span class="h-num">${n}</span><span class="h-unit">${n===1?'day':'days'} in a row</span></p>
-  <p class="h-shield${v.freeze?' on':''}" title="${v.freeze?'A missed day will not break your streak':'Your streak freeze was used this week'}">${v.freeze?sp('shieldOn'):sp('shieldOff')}<span>${v.freeze?'Freeze ready':'Freeze used'}</span></p></div>
+  <p class="h-shield${v.freeze?' on':''}" title="${v.noDog?'Your streak freeze comes with your dog':v.freeze?'A missed day will not break your streak':'Your streak freeze was used this week'}">${v.freeze?sp('shieldOn'):sp('shieldOff')}<span>${v.noDog?'Freeze: with your dog':v.freeze?'Freeze ready':'Freeze used'}</span></p></div>
   <div class="h-pips" role="img" aria-label="${f} of 7 days toward the +30 treats bonus">${pips}<span class="h-bonus">${sp('bone')}+30</span></div>
   <p class="h-note">${note}</p>`;
 }
 
 function render(){
-  const live=isLive(), d=curDay(), h=home(), st=h?h.st:'dig', v=vm();
+  // Live claims a status only when the game sent one for the player's own doghouse
+  const live=isLive(), d=curDay(), h=home(), st=h?h.st:(live?'nap':'dig'), v=vm(), stKnown=!live||(!!h&&!h.unknown);
   // a page left open past midnight: ask the game once for the new day
   if(live&&liveState.me.local_date!==DL.dayCtx().local_date&&UI.autoFor!==DL.dayCtx().local_date){UI.autoFor=DL.dayCtx().local_date;DL.refresh()}
   $('clock').textContent=(live?'Your day: ':'Demo day: ')+fmtDay(d);
@@ -838,8 +858,11 @@ function render(){
   $('treatsChip').innerHTML=`${sp('bone')}<span class="sr">Treats </span>${v.treats}`;
   $('streakChip').innerHTML=`${PX.glyph.paw}<span class="sr">Streak </span>${v.streak}`;
   drawScene(v,d,st,h);
-  $('statusPill').innerHTML=`<span class="dot st-${st}"></span>${v.paws>0?'your '+sizeOf(v.paws):'your puppy'} is ${ST[st][0]}`;
-  const says=SAY[st]||SAY.dig; $('say').textContent=v.walked?'such walk. wow. see u tomorrow.':says[hash(d+v.paws)%says.length];
+  const who=v.paws>0?'your '+sizeOf(v.paws):'your puppy';
+  $('statusPill').innerHTML=stKnown?`<span class="dot st-${st}"></span>${who} is ${ST[st][0]}`
+    :h?`<span class="dot"></span>${who} · status not reported yet`:`<span class="dot"></span>no doghouse yet · pick one in the Village`;
+  const says=SAY[st]||SAY.dig;
+  $('say').textContent=v.walked?'such walk. wow. see u tomorrow.':!stKnown?(h?'no news from the doghouse yet.':'pick a doghouse. wow.'):says[hash(d+v.paws)%says.length];
   $('hero').innerHTML=heroHTML(v);
   $('treatsN').textContent=v.treats;
   const walked=v.walked, dbl=v.dbl;
@@ -928,7 +951,9 @@ function celebrate(add,streak,d){
 }
 // Live walk: the data layer asks the server; the view animates from its answer and words the outcome
 async function liveWalk(){
-  const m=liveState.me;
+  let m=liveState.me;
+  // a tab left open past midnight holds yesterday's walked_today: ask the game about the new day before refusing
+  if(m.local_date!==DL.dayCtx().local_date){await DL.refresh();m=liveState.me;if(!m||!isLive())return}
   if(!m.has_dog){toast('pick a doghouse first. wow.');go('village');return}
   if(m.walked_today){toast('already walked today. come back tomorrow.');return}
   UI.walkMsg='';
@@ -944,7 +969,7 @@ async function liveWalk(){
   if(r.reason==='busy')return;
   if(r.reason==='already_walked'){toast('already walked today. come back tomorrow.');return}
   if(r.reason==='no_dog'){toast('pick a doghouse first. wow.');return}
-  if(r.reason==='bad_local_date'){UI.walkMsg=tzWords();render();toast(UI.walkMsg);return}
+  if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'){UI.walkMsg=tzWords();render();toast(UI.walkMsg);return}
   toast(reasonWords(r.reason,"Your walk wasn't counted."));
 }
 // Live doghouse pick / move (the first pick gives a new player their dog)
@@ -1001,7 +1026,7 @@ function closeSheet(){if(!$('sheet').classList.contains('on'))return;$('sheet').
 function openHouse(n){
   if(isLive()){const x=fleet().find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast('not open yet.');return}
     const h=home(), mine=!!h&&h.n===x.n, owner=N(liveState.me.paws)>0, full=x.cap>0&&x.sold>=x.cap;
-    sheet(`No. ${x.n} ${x.name}`.trim(),`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${ST[x.st][0]}</b>: ${stWords(x.st)}. <span class="small">(${x.mirror?'follows its real machine':'no reading from its machine yet'})</span></p></div><div class="px"><div class="kv"><span>Machine</span><span>Antminer L9</span><span>Paws sold</span><span>${x.sold} of ${x.cap}</span><span>Pack</span><span>${x.dogs} dog${x.dogs===1?'':'s'}</span></div></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Play mode: no money moves.</p>
+    sheet(`No. ${x.n} ${x.name}`.trim(),`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${ST[x.st][0]}</b>: ${stWords(x.st,x.mirror)}. <span class="small">(${x.mirror?'follows its real machine':'no reading from a machine yet'})</span></p></div><div class="px"><div class="kv">${x.mirror?'<span>Machine</span><span>Antminer L9</span>':''}<span>Paws sold</span><span>${x.sold} of ${x.cap}</span><span>Pack</span><span>${x.dogs} dog${x.dogs===1?'':'s'}</span></div></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Play mode: no money moves.</p>
     <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner&&h?'<button class="btn" data-close>Your dog lives in No. '+h.n+'</button>':full?'<button class="btn" data-close>Full: pick another</button>':`<button class="btn main" data-movedh="${x.n}">${h?'Move my puppy here':'Make this my doghouse'}</button>`}<button class="btn" data-close>Close</button></div>`);return}
   const x=FLEET.find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast('not open yet: opens at 403 paws in No. 13.');return}
   const mine=S.home===x.n, owner=S.paws>0;
@@ -1166,6 +1191,8 @@ document.addEventListener('submit',async e=>{
        rejected:'Check the email and password, then try again.'})[r.reason]||'Something went wrong on our side. Try again in a minute.');
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&isLive())DL.refresh()});
+// a visible tab crossing midnight: re-render once the walk day moves (render() then asks the game once); no request otherwise
+setInterval(()=>{if(isLive()&&liveState.me&&liveState.me.local_date!==DL.dayCtx().local_date)render()},60000);
 // the view re-renders on every data-layer change; a session that ends mid-call is said once, in plain words
 let wasLive=false, signingOut=false;
 onStateChange(st=>{const now=st.on&&!!st.me;if(wasLive&&!now&&!DL.hasSession()&&!signingOut)toast('Your sign-in ended. Sign in again from Profile.');wasLive=now;render()});
