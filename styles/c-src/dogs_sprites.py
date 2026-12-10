@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from pix import Grid, PAL
-from dog import HEAD, TAIL
+from dog import HEAD
 
 HERE = Path(__file__).resolve().parent
 U = 4
@@ -245,106 +245,110 @@ def ground_shadow(st):
 
 
 # ======================================================================================================
-# THE SHIBA: dog.py's head and tail, body re-composed per pose
+# THE SHIBA: the Shop's HEAD_DOG on top, a body re-composed per pose, all on the same 4 px pixel.
+# Redrawn smaller 2026-12-10 (Roman: the dog was too big next to its doghouse): about 24 px tall instead of
+# 38, so it stands clearly lower than the door and reads as living in the doghouse. Never scaled: a smaller
+# dog is a dog drawn with fewer pixels of the same size.
 # ======================================================================================================
+TAIL_S = [  # 8 wide curl: base on the rump, cream on the inner curve, the back shows (shaded) under the arc
+    "..KKKK..",
+    ".KHHHOK.",
+    "KHOOOOOK",
+    "KOCKKCOK",
+    "KCKDDKOK",
+    ".K.DDKOK",
+]
+
+
 def face(g, mood):
-    """Edit the eyes / mouth of a HEAD already stamped at (0,0)."""
+    """Edit the eyes / mouth of the scene head (HEAD_DOG, 16 wide) already stamped at (0,0).
+    Eyes: 3 x 3 at x 3..5 / 10..12, rows 7..9. Nose x 7..8 rows 11..12. Mouth corners x 6 / 9, row 13."""
     def both(x, y, c):
-        g.set(x, y, c); g.set(23 - x, y, c)
+        g.set(x, y, c); g.set(15 - x, y, c)
     if mood in ('happy', 'nap'):
-        for y in (11, 12, 13):
-            for x in range(3, 7):
+        for y in (7, 8, 9):
+            for x in (3, 4, 5):
                 both(x, y, 'O')
-        both(6, 12, 'O')
     if mood == 'happy':
-        both(4, 11, 'K'); both(5, 11, 'K'); both(3, 12, 'K'); both(6, 12, 'K')
-        # mouth wide open, bigger tongue
-        for x in range(9, 15):
-            g.set(x, 19, 'K')
-        g.hline(10, 13, 20, 'R'); g.set(9, 20, 'K'); g.set(14, 20, 'K')
-        g.hline(11, 12, 21, 'R'); g.set(10, 21, 'K'); g.set(13, 21, 'K')
-        g.hline(11, 12, 22, 'K')
+        # smiling closed eyes (^) and the mouth open on a tongue
+        both(3, 8, 'K'); both(4, 7, 'K'); both(5, 8, 'K')
+        both(6, 12, 'K'); g.set(7, 13, 'R'); g.set(8, 13, 'R')
     elif mood == 'nap':
-        both(3, 12, 'K'); both(4, 13, 'K'); both(5, 13, 'K'); both(6, 12, 'K')
-        g.hline(10, 13, 19, 'C')
-        g.hline(10, 13, 20, 'C')
-    elif mood == 'vet':
-        # worried brows: one dark pixel over the inner corner of each eye
-        both(6, 10, 'K')
+        # sleeping eyes (v), mouth closed
+        both(3, 8, 'K'); both(4, 9, 'K'); both(5, 8, 'K')
+        both(6, 13, 'C')
     if mood not in ('happy', 'nap'):
-        g.set(6, 12, 'W'); g.set(19, 12, 'W')
+        # eye highlights, light from the upper right on both eyes
+        g.set(10, 8, 'K'); g.set(12, 8, 'W')
 
 
 def make_shiba(pose='dig', mood='idle'):
-    """pose: dig (front leg thrown forward mid-scoop) | stand | lie.  mood: idle | happy | nap | vet."""
-    g = Grid(46, 39)
+    """pose: dig (front paw thrown forward mid-scoop) | stand | lie.  mood: idle | happy | nap | vet."""
+    g = Grid(30, 26)
     lie = pose == 'lie'
-    g.rows({12: (30, 38), 13: (26, 40), 14: (23, 40)}, 'O')
-    g.rect(22, 15, 40, 24 if not lie else 26, 'O')
-    g.rows({25: (23, 40), 26: (24, 39)}, 'O')
-    g.rows({13: (26, 31), 14: (23, 29), 15: (23, 26)}, 'H')
-    g.rows({22: (39, 40), 23: (38, 40), 24: (36, 40), 25: (34, 40), 26: (32, 39)}, 'D')
+    # back and barrel
+    g.rows({7: (19, 24), 8: (17, 26)}, 'O')
+    g.rect(15, 9, 26, 16, 'O')
+    g.rows({8: (17, 20), 9: (15, 18), 10: (15, 16)}, 'H')
+    g.rows({12: (26, 26), 13: (26, 26), 14: (26, 26), 15: (25, 26), 16: (23, 26)}, 'D')
     if not lie:
-        g.rows({24: (25, 31), 25: (24, 31), 26: (25, 30)}, 'C')
-        g.rect(25, 26, 29, 35, 'D'); g.rect(24, 36, 29, 36, 'c')
-        g.rect(15, 26, 19, 35, 'D'); g.rect(14, 36, 19, 36, 'c')
-        g.rows({21: (32, 37), 22: (31, 39), 23: (31, 39), 24: (31, 39), 25: (31, 39), 26: (32, 39), 27: (32, 38), 28: (33, 38)}, 'O')
-        g.rows({21: (32, 35), 22: (31, 34), 23: (31, 33)}, 'H')
-        g.rect(33, 29, 37, 34, 'O'); g.rect(37, 29, 37, 34, 'D')
-        g.rect(32, 35, 38, 36, 'C'); g.hline(32, 38, 36, 'c')
-        g.rect(5, 20, 21, 27, 'C')
-        g.rows({28: (7, 20), 29: (9, 18)}, 'C')
+        g.rows({15: (16, 20), 16: (17, 20)}, 'C')                              # belly
+        g.rect(9, 16, 11, 21, 'D'); g.hline(8, 11, 22, 'c')                    # far front leg
+        g.rect(16, 16, 18, 21, 'D'); g.hline(15, 18, 22, 'c')                  # far hind leg
+        # near hind leg: thigh, shin, paw
+        g.rows({13: (21, 25), 14: (20, 25), 15: (20, 25), 16: (20, 25), 17: (21, 25)}, 'O')
+        g.rows({13: (21, 23), 14: (20, 22)}, 'H')
+        g.rect(22, 18, 25, 20, 'O'); g.rect(25, 18, 25, 20, 'D')
+        g.rect(21, 21, 26, 22, 'C'); g.hline(21, 26, 22, 'c')
+        g.rect(3, 12, 14, 17, 'C'); g.hline(5, 12, 18, 'C')                     # chest
     else:
         # lying: haunch on the side, belly on the ground, two front paws out in front
-        g.rows({21: (32, 37), 22: (31, 39), 23: (31, 39), 24: (31, 39), 25: (31, 39), 26: (30, 39), 27: (24, 38)}, 'O')
-        g.rows({21: (32, 35), 22: (31, 34), 23: (31, 33)}, 'H')
-        g.rows({26: (36, 39), 27: (34, 38)}, 'D')
-        g.rect(5, 20, 22, 27, 'C')
-        g.rect(2, 26, 9, 27, 'C'); g.hline(2, 9, 27, 'c')
-        g.rect(13, 26, 20, 27, 'C'); g.hline(13, 20, 27, 'c')
+        g.rows({13: (21, 25), 14: (20, 26), 15: (20, 26), 16: (19, 26), 17: (16, 26)}, 'O')
+        g.rows({13: (21, 23), 14: (20, 22)}, 'H')
+        g.rows({16: (24, 26), 17: (22, 26)}, 'D')
+        g.rect(3, 12, 15, 17, 'C')
+        g.rect(1, 16, 6, 17, 'C'); g.hline(1, 6, 17, 'c')
+        g.rect(8, 16, 13, 17, 'C'); g.hline(8, 13, 17, 'c')
     if pose == 'dig':
-        g.rect(7, 28, 12, 30, 'C')
-        g.rect(4, 31, 10, 32, 'C')
-        g.rect(1, 33, 8, 34, 'C')
-        g.hline(1, 8, 34, 'c')
-        g.rect(7, 28, 7, 30, 'c')
+        g.rect(4, 17, 7, 18, 'C'); g.rect(4, 17, 4, 18, 'c')
+        g.hline(2, 6, 19, 'C')
+        g.hline(1, 5, 20, 'c')
     elif pose == 'stand':
-        g.rect(7, 28, 12, 35, 'C'); g.rect(7, 28, 7, 35, 'c')
-        g.rect(6, 36, 12, 36, 'c')
-    g.ascii(HEAD, 0, 0)
+        g.rect(4, 17, 7, 21, 'C'); g.rect(4, 17, 4, 21, 'c')
+        g.hline(3, 7, 22, 'c')
+    g.ascii(HEAD_DOG[:16], 0, 0)
     face(g, mood)
-    for y in range(6, 16):
-        if g.get(22, y) == 'O':
-            g.set(22, y, 'D')
-    for y in range(13, 21):
-        if g.get(22, y) == 'C':
-            g.set(22, y, 'c')
-    g.set(3, 15, 'p'); g.set(20, 15, 'p')
-    g.hline(5, 18, 22, 'R'); g.hline(6, 17, 23, 'M')
-    g.rect(11, 23, 12, 24, 'Y')
-    g.ascii(TAIL, 28, 6)
+    for y in range(3, 9):                 # right side of the face in shade
+        if g.get(14, y) == 'O':
+            g.set(14, y, 'D')
+    for y in range(9, 12):
+        if g.get(14, y) == 'C':
+            g.set(14, y, 'c')
+    g.set(2, 10, 'p'); g.set(13, 10, 'p')                                      # blush
+    g.set(7, 15, 'Y'); g.set(8, 15, 'Y')                                       # collar tag
+    g.ascii(TAIL_S, 19, 3)
     if mood == 'vet':
-        # a white bandage wrapped round the forehead, red cross on the front
-        g.hline(2, 21, 6, 'W'); g.hline(1, 22, 7, 'W'); g.hline(1, 22, 8, 'g')
-        g.set(11, 6, 'R'); g.set(12, 6, 'R'); g.hline(10, 13, 7, 'R'); g.set(11, 8, 'R'); g.set(12, 8, 'R')
-        # and a plaster on the near hind leg
+        # a white bandage round the crown, red cross on the front
+        g.hline(1, 14, 4, 'W'); g.hline(1, 14, 5, 'W'); g.hline(1, 14, 6, 'g')
+        g.hline(7, 8, 4, 'R'); g.hline(6, 9, 5, 'R'); g.hline(7, 8, 6, 'R')
+        # and a plaster on the near hind shin
         if not lie:
-            g.rect(33, 31, 36, 32, 'W'); g.hline(33, 36, 32, 'g')
+            g.hline(22, 25, 18, 'W'); g.hline(22, 25, 19, 'g')
     g.outline()
     if pose == 'dig':
-        g.set(2, 34, 'K'); g.set(5, 34, 'K')
+        g.set(2, 20, 'K'); g.set(4, 20, 'K')
     if pose == 'stand':
-        g.set(9, 36, 'K')
+        g.set(5, 22, 'K')
     if not lie:
-        g.set(35, 36, 'K')
-        for y in range(29, 35):
-            g.set(32, y, 'K')
+        g.set(23, 22, 'K')
+        for y in range(18, 21):
+            g.set(21, y, 'K')
     else:
-        g.set(5, 27, 'K'); g.set(16, 27, 'K')
+        g.set(3, 17, 'K'); g.set(10, 17, 'K')
     return g
 
 
-DOGX = 8
+DOGX = 20                 # was 8 for the 46-wide dog; the smaller dog moves right to stay by its doghouse and dirt pile
 
 
 def place_dog(pose, mood):
@@ -357,17 +361,23 @@ def place_dog(pose, mood):
 
 def dog_shadow():
     g = Grid(W, SH)
-    g.rows({FEET: (DOGX + 10, DOGX + 41), FEET + 1: (DOGX + 13, DOGX + 38)}, 'mt')
+    g.rows({FEET: (DOGX + 5, DOGX + 28), FEET + 1: (DOGX + 7, DOGX + 26)}, 'mt')
+    return g
+
+
+def lie_shadow():
+    g = Grid(W, SH)
+    g.rows({FEET + 1: (DOGX + 1, DOGX + 28), FEET + 2: (DOGX + 3, DOGX + 26)}, 'mt')
     return g
 
 
 def make_dig_site():
     """Dug hole under the scooping paw + dirt pile with a bone between the dog and the doghouse."""
     g = Grid(W, SH)
-    for y, (a, b) in {FEET - 2: (DOGX - 2, DOGX + 16), FEET - 1: (DOGX - 2, DOGX + 18), FEET: (DOGX - 2, DOGX + 18),
-                      FEET + 1: (DOGX - 1, DOGX + 17), FEET + 2: (DOGX + 1, DOGX + 14)}.items():
+    for y, (a, b) in {FEET - 2: (DOGX - 2, DOGX + 9), FEET - 1: (DOGX - 3, DOGX + 11), FEET: (DOGX - 3, DOGX + 11),
+                      FEET + 1: (DOGX - 2, DOGX + 10), FEET + 2: (DOGX, DOGX + 8)}.items():
         g.hline(a, b, y, 'b')
-    for y, (a, b) in {FEET - 1: (DOGX, DOGX + 12), FEET: (DOGX - 1, DOGX + 14), FEET + 1: (DOGX + 2, DOGX + 11)}.items():
+    for y, (a, b) in {FEET - 1: (DOGX - 1, DOGX + 7), FEET: (DOGX - 2, DOGX + 9), FEET + 1: (DOGX, DOGX + 7)}.items():
         g.hline(a, b, y, 'B')
     ox, oy = 56 - 47, FEET - 1 - 95          # build.py's pile spans x 47..65, base row 95
     pile = Grid(W, SH)
@@ -387,12 +397,13 @@ def make_dig_site():
     g.stamp(bone, 0, 0)
     pile.outline()
     g.stamp(pile, 0, 0)
-    for (x, y) in [(19, 93), (20, 94), (21, 95), (16, 94)]:
-        g.set(x + DOGX - 2, y + FEET - 96, 'b')
+    for (x, y) in [(12, -3), (13, -2), (14, -1), (9, -2)]:                    # loose dirt right of the hole
+        g.set(x + DOGX, y + FEET, 'b')
     return g
 
 
-SPECKS = [(22, 91), (23, 89), (25, 88), (26, 90), (24, 92), (27, 91)]     # build.py's flying dirt, same offsets
+# flying dirt, kicked back under the belly between the front and hind legs (x rel. DOGX, y rel. FEET)
+SPECKS = [(12, -2), (13, -4), (15, -5), (16, -3), (14, -1), (17, -2)]
 
 
 # ======================================================================================================
@@ -637,11 +648,11 @@ def build():
         dg, top = place_dog(pose, mood)
         sh = dog_shadow()
         if pose == 'lie':
-            sh = Grid(W, SH); sh.rows({FEET + 1: (DOGX + 2, DOGX + 40), FEET + 2: (DOGX + 5, DOGX + 37)}, 'mt')
+            sh = lie_shadow()
         dogs[key] = paths(sh) + '<g class="dogmove">' + paths(dg) + '</g>'
         tops[key] = top
     dig_site = paths(make_dig_site())
-    specks = ''.join(f'M{x + DOGX - 2} {y + FEET - 96}h1v1h-1z' for x, y in SPECKS)
+    specks = ''.join(f'M{x + DOGX} {y + FEET}h1v1h-1z' for x, y in SPECKS)
     data = {
         'U': U, 'W': W, 'H': SH,
         'world': paths(world) + paths(overlay),
