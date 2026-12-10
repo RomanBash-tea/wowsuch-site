@@ -164,8 +164,12 @@ h2.t{font:700 26px/1.1 var(--comic);margin:14px 0 6px}
 .pick{display:grid;gap:8px;margin-bottom:10px}
 .pick button{border:2px solid var(--line);background:var(--soft);border-radius:14px;padding:10px 12px;text-align:left;min-height:52px}
 .pick button[aria-pressed=true]{border-color:var(--or)}
-.toast{position:absolute;left:16px;right:16px;bottom:76px;background:#241a10;color:#fff;border-radius:14px;padding:10px 14px;font-weight:600;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:8}
-.toast.on{opacity:1;transform:none}
+/* the toast is IN FLOW between the screen and the tab bar, so it shrinks the scroll area instead of covering
+   a line (the demo/no-money lines included); during onboarding it floats over the picture, never the text */
+.toast{order:1;flex:none;position:relative;margin:0 16px;max-height:0;padding:0 14px;overflow:hidden;background:#241a10;color:#fff;border-radius:14px;font-weight:600;font-size:14px;line-height:1.4;opacity:0;transition:opacity .2s,max-height .2s,padding .2s,margin .2s;pointer-events:none}
+.toast.on{opacity:1;max-height:120px;padding:10px 14px;margin:6px 16px;box-shadow:inset 0 0 0 1px light-dark(transparent,#5a4834)}
+.tabs{order:2}
+.phone.onbon .toast{position:absolute;left:16px;right:16px;top:12px;margin:0;z-index:8}
 .dogmove{transform-box:fill-box;transform-origin:50% 100%}
 .walking .dogmove{animation:trot 1.2s ease-in-out}
 @keyframes trot{0%{transform:translate(0,0)}20%{transform:translate(14px,-8px)}40%{transform:translate(30px,0)}60%{transform:translate(18px,-8px)}80%{transform:translate(6px,0)}100%{transform:translate(0,0)}}
@@ -374,8 +378,9 @@ function dogBody(ex,u){
   <path d="M40 64C30 84 29 114 36 136H100c12-3 14-26 4-42C96 80 82 70 66 64z" fill="${C}"/>
   <ellipse cx="90" cy="118" rx="21" ry="19" fill="${C}"/>
   <path d="M98 92c13 10 16 34 4 44c5-15 3-30-4-44z" fill="${D}"/>
-  <ellipse cx="100" cy="135.5" rx="9" ry="4.5" fill="${W}"/>
-  <rect x="59" y="96" width="11" height="40" rx="5.5" fill="#c38c4c"/><rect x="59" y="122" width="11" height="14" rx="5" fill="#efdcbc"/><ellipse cx="66" cy="135.5" rx="7" ry="4.2" fill="#efdcbc"/>
+  <!-- exactly two front legs, side by side under the chest, both with cream paws; the far one is shaded.
+       The back leg is only the haunch and its dark crease behind the body: no hind paw, so nothing reads as a third leg. -->
+  <rect x="57" y="98" width="11" height="38" rx="5.5" fill="${C}"/><rect x="64" y="100" width="4" height="30" rx="2" fill="${D}" fill-opacity=".7"/><rect x="58" y="120" width="8" height="14" rx="4" fill="${W}"/><ellipse cx="62.5" cy="135.5" rx="7" ry="4.2" fill="${W}"/>
   <rect x="43" y="98" width="12" height="38" rx="6" fill="${C}"/><rect x="45" y="104" width="7" height="30" rx="3.5" fill="${W}"/><ellipse cx="48" cy="135.5" rx="8" ry="4.5" fill="${W}"/>
   <path d="M27 27 22 -1 45 13z" fill="${C}"/><path d="M29 22 25.5 5 39 14z" fill="${W}"/>
   <path d="M69 11 93 -1 91 27z" fill="${C}"/><path d="M73 12 89 4 88 22z" fill="${W}"/><path d="M93 -1 91 27 88.6 22 89.4 4z" fill="${D}"/>
@@ -453,11 +458,13 @@ function render(){
   $('rocketV').textContent=`${num(rk,0)} walks`;$('rocketBar').style.width=(rk/500)+'%';$('rocketGlyph').style.left=(rk/500)+'%';
   $('rocketNote').textContent=rk>=50000?'arrived! the season donation goes out. wow.':wk>8?'season over: almost the moon.':`target 50,000 · wk ${wk}/8`;
   const n=night(d-1);
-  const you=n.h<=0?['You','guest puppies don\'t dig']:n.net<=0?['You got','0, and paid 0']:[`You got (${n.h} MH/s)`,`${num(n.you.doge,4)} DOGE + ${num(n.you.ltc,7)} LTC`];
+  // the "you" line: one plain sentence when there is nothing to split, a label/value pair only when a night paid
+  const you=n.h<=0?['You, guest puppy','0']:n.net<=0?['You got','0, and paid 0']:[`You got (${n.h} MH/s)`,`${num(n.you.doge,4)} DOGE + ${num(n.you.ltc,7)} LTC`];
+  const youLine=n.h<=0?'Your guest puppy doesn\'t dig, so you get 0.':n.net<=0?'You got 0, and paid 0.':'';
   const open=!!$('dig').querySelector('details')?.open;
   $('dig').innerHTML=`<h3>Last night's dig, whole fleet</h3>
   <div class="bones"><span><svg width="26" height="14" viewBox="-14 -7 28 14" aria-hidden="true"><use href="#bone" fill="#e0aa1f"/></svg>${num(n.doge,0)} DOGE</span><span><svg width="26" height="14" viewBox="-14 -7 28 14" aria-hidden="true"><use href="#bone" fill="#9aa6b6"/></svg>${num(n.ltc,3)} LTC</span></div>
-  <p class="you"><span>${you[0]}</span><span>${you[1]}</span></p>
+  <p class="you">${youLine?`<span>${youLine}</span>`:`<span>${you[0]}</span><span>${you[1]}</span>`}</p>
   <p class="small" style="margin:0">${n.net<=0?'Electricity cost more than the dig: every owner gets 0 and pays 0.':'Split by paws across the whole fleet, down machines included: the pack covers.'} Demo numbers.</p>
   <details${open?' open':''}><summary>how tonight was counted</summary><table><tr><td>Dig, at that night's prices</td><td>${usd(n.gross)}</td></tr><tr><td>Pool fee 3%</td><td>${usd(-n.gross*POOL)}</td></tr><tr><td>Electricity, ${n.up} GH/s at $0.079/kWh</td><td>${usd(-n.elec)}</td></tr><tr><td>Net</td><td>${usd(n.net)}</td></tr><tr class="tot"><td>${you[0]}</td><td>${you[1]}</td></tr></table></details>`;
   // village (S3): status-tinted kennel glyph, fill bar only while a doghouse still has room
@@ -550,7 +557,7 @@ const ONB=[
  ["What's next",'300 treats = a puppy for a week. or your own puppy from $5. come back tomorrow.']
 ];
 function renderOnb(){
-  const o=$('onb');o.classList.toggle('on',!!S.onb);if(!S.onb)return;
+  const o=$('onb');o.classList.toggle('on',!!S.onb);$('phone').classList.toggle('onbon',!!S.onb);if(!S.onb)return;
   const i=S.step,[t,line]=ONB[i],nStep=i>=4?(i===4?4:5):i+1, short=i===2;
   // M6: picture first. Tall steps show the dog at ~2x; the pick step keeps a short header so the list fits
   const words=ONBPH[i].slice(0,short?2:3).map((w,k)=>[w,k]);
