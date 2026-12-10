@@ -528,16 +528,31 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
    ===================================================================================================== */
 const N=x=>Number.isFinite(+x)?+x:0;
 const DL=(()=>{
-  const API_BASE='https://wowsuch-game.onrender.com', LS_SESSION='wowsuch_game_session', REFRESH_MARGIN_MS=5*60*1000;
+  const API_BASE='https://wowsuch-game.onrender.com', LS_SESSION='wowsuch_game_session';
   const loadSession=()=>{try{return JSON.parse(localStorage.getItem(LS_SESSION)||'null')}catch(e){return null}};
   const saveSession=s=>{try{localStorage.setItem(LS_SESSION,JSON.stringify(s))}catch(e){}};
   /* The key is SHARED with village.html (and any other open tab of either page), and the server rotates refresh
      tokens: replaying one another tab already used can revoke the session. So (1) syncSession() adopts a session
      another tab stored since we loaded ours before we refresh, and (2) a failure only clears the key if it still
      holds OUR session, never one another tab has just refreshed. An explicit sign-out (force) always clears it. */
-  const clearSession=force=>{try{const s=loadSession();if(force||!s||!session||s.refresh_token===session.refresh_token)localStorage.removeItem(LS_SESSION)}catch(e){}};
+  const clearSession=force=>{try{const s=loadSession();if(force||!s||(session&&s.refresh_token===session.refresh_token))localStorage.removeItem(LS_SESSION)}catch(e){}};
   let session=loadSession();
-  function syncSession(){const s=loadSession();if(s&&s.access_token&&(!session||s.refresh_token!==session.refresh_token))session=s;return session}
+  /* Compare the stored session with ours. 'same' | 'adopted' (same account, another tab refreshed: take its tokens) |
+     'moved' (the key was removed, i.e. signed out elsewhere, or now holds ANOTHER account): drop everything this tab
+     holds for the old account, never write it back, and reconnect with whatever the key now holds. */
+  const MOVED=()=>Object.assign(new Error('account moved'),{moved:true});
+  function syncSession(){
+    const s=loadSession(), valid=!!(s&&s.access_token);
+    if(!session)return valid?(session=s,'adopted'):'same';
+    if(!valid||(s.user_id&&session.user_id&&s.user_id!==session.user_id)){
+      session=valid?s:null;
+      Object.assign(state,{on:false,me:null,houses:null,failed:false});
+      setTimeout(()=>{emit();if(session)connect()},0);
+      return 'moved';
+    }
+    if(s.refresh_token!==session.refresh_token){session=s;return 'adopted'}
+    return 'same';
+  }
   const state={on:false,connecting:false,failed:false,email:null,me:null,houses:null,walking:false,moving:false,buying:false};
   const listeners=new Set();
   const onStateChange=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
@@ -552,27 +567,37 @@ const DL=(()=>{
   let refreshInFlight=null;
   function refreshSession(){
     if(refreshInFlight)return refreshInFlight;
-    // another tab refreshed since we last looked: use its session (the caller retries with it) instead of replaying ours
-    const before=session&&session.refresh_token;syncSession();
-    // (if the adopted access token has itself expired, fall through and refresh with the adopted, newest refresh token)
-    if(session&&before&&session.refresh_token!==before&&session.expires_at&&Date.now()<session.expires_at)return Promise.resolve(true);
+    // another tab refreshed since we last looked: use its session (the caller retries with it) instead of replaying ours;
+    // if the adopted access token has itself expired, fall through and refresh with the adopted, newest refresh token
+    const sync=syncSession();
+    if(sync==='moved')return Promise.resolve('moved');
+    if(sync==='adopted'&&session.expires_at&&Date.now()<session.expires_at)return Promise.resolve(true);
     if(!session||!session.refresh_token)return Promise.resolve(false);
+    const mine=session.refresh_token;
     refreshInFlight=(async()=>{
       try{
-        const data=await api('/auth/refresh',{method:'POST',body:{refresh_token:session.refresh_token},noAuthRetry:true});
+        const data=await api('/auth/refresh',{method:'POST',body:{refresh_token:mine},noAuthRetry:true});
         if(!data||!data.session||!data.session.access_token)return false;
+        // a sign-out or another account landed in the key while we waited: do not write the old session back
+        if(syncSession()==='moved')return 'moved';
         applySession(data.session,data.user_id||(session&&session.user_id),data.email||(session&&session.email));
         return true;
-      }catch(e){return e&&e.network?'network':false} // a network blip is not a rejected session
+      }catch(e){
+        if(e&&e.network)return 'network'; // a network blip is not a rejected session
+        // lost the rotation race: another tab may have refreshed with the same token a moment earlier
+        const again=syncSession();
+        if(again==='moved')return 'moved';
+        return again==='adopted'?true:false;
+      }
       finally{refreshInFlight=null}
     })();
     return refreshInFlight;
   }
+  /* Before each call: pick up what the shared key holds now. NO proactive renewal here (dev-inbox 102 "Do not", as
+     dashboard.html): village.html owns renewal, and a second page refreshing early rotates the token the Village tab
+     still holds. This page refreshes only REACTIVELY, once, when the server answers 401 (api() below). */
   async function ensureFreshSession(){
-    syncSession();
-    if(!session||!session.refresh_token||!session.expires_at)return;
-    if(Date.now()<session.expires_at-REFRESH_MARGIN_MS)return;
-    await refreshSession();
+    if(syncSession()==='moved')throw MOVED();
   }
   async function api(path,opts){
     opts=opts||{};
@@ -585,6 +610,7 @@ const DL=(()=>{
       const ok=await refreshSession();
       // the refresh could not reach the server: report "network" and keep the session (and village.html's), never "signed out"
       if(ok==='network'){const n=new Error('network');n.network=true;throw n}
+      if(ok==='moved')throw MOVED();
       if(ok!==true)throw err;
       return await apiOnce(path,Object.assign({},opts,{noAuthRetry:true}));
     }
@@ -613,7 +639,9 @@ const DL=(()=>{
   function dropSession(force){clearSession(force);session=null;Object.assign(state,{on:false,me:null,houses:null,failed:false})}
   // error -> reason code; a 401 that survived the refresh ends the session
   function fail(e,codes){
-    const r=!e?'server':e.network?'network':e.bodyUnreadable?'lost_reply':e.status===401?'signed_out':(e.code&&codes&&codes.includes(e.code))?e.code:'server';
+    // account_changed: the shared key moved under us (signed out, or another account, in another tab); syncSession()
+    // has already reset this tab and reconnects, so nothing is dropped here
+    const r=!e?'server':e.moved?'account_changed':e.network?'network':e.bodyUnreadable?'lost_reply':e.status===401?'signed_out':(e.code&&codes&&codes.includes(e.code))?e.code:'server';
     if(r==='signed_out')dropSession();
     return {ok:false,reason:r};
   }
@@ -658,7 +686,7 @@ const DL=(()=>{
     if(!session||!session.access_token)return notLive;
     state.connecting=true;state.failed=false;emit();
     try{const hp=housesRaw();await fetchMe();await hp;state.on=true;return {ok:true}}
-    catch(e){state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out')state.failed=true;return r}
+    catch(e){state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out'&&r.reason!=='account_changed')state.failed=true;return r}
     finally{state.connecting=false;emit()}
   }
   async function signIn(email,password,isNew){
@@ -737,7 +765,11 @@ const DL=(()=>{
       await ensureFreshSession();
       const r=await api('/dogs/me/paws',{method:'POST',body:{pack:p}})||{};
       // a reply without a paw count is re-read, never guessed (N(undefined)=0 would shrink the dog and the doghouse)
-      if(!Number.isFinite(+r.paws)){await Promise.all([fetchMe().catch(()=>{}),housesRaw()]);return {ok:true,data:{paws:N(state.me.paws)}}}
+      if(typeof r.paws!=='number'||!Number.isFinite(r.paws)){
+        // the pack may have been bought: re-read; if even that fails, say the reply was lost rather than confirm a buy we cannot see
+        let seen=true;await Promise.all([fetchMe().catch(()=>{seen=false}),housesRaw()]);
+        return seen?{ok:true,data:{paws:N(state.me.paws)}}:{ok:false,reason:'lost_reply'};
+      }
       const before=N(state.me.paws);state.me.paws=N(r.paws);bumpHouse(n,state.me.paws-before);
       return {ok:true,data:{paws:state.me.paws}};
     }catch(e){
@@ -782,6 +814,7 @@ function vm(){
 function reasonWords(reason,what){
   if(reason==='network')return `Can't reach the game right now. ${what} Try again in a minute.`;
   if(reason==='lost_reply')return 'The game answered but the reply got lost. Check your dog before trying again.';
+  if(reason==='account_changed')return 'The sign-in in this browser changed in another tab, so this page now follows it. Nothing was done.';
   if(reason==='signed_out')return 'Your sign-in ended. Sign in again from Profile.';
   return `Something went wrong on our side. ${what} Try again in a minute.`;
 }
@@ -844,7 +877,8 @@ function render(){
   // Live claims a status only when the game sent one for the player's own doghouse
   const live=isLive(), d=curDay(), h=home(), st=h?h.st:(live?'nap':'dig'), v=vm(), stKnown=!live||(!!h&&!h.unknown);
   // a page left open past midnight: ask the game once for the new day
-  if(live&&liveState.me.local_date!==DL.dayCtx().local_date&&UI.autoFor!==DL.dayCtx().local_date){UI.autoFor=DL.dayCtx().local_date;DL.refresh()}
+  // (a failed ask is retried on the next minute tick: at most one request a minute, only while the day is stale)
+  if(live&&liveState.me.local_date!==DL.dayCtx().local_date&&UI.autoFor!==DL.dayCtx().local_date){const day=DL.dayCtx().local_date;UI.autoFor=day;DL.refresh().then(r=>{if(!r.ok&&UI.autoFor===day)UI.autoFor=null})}
   $('clock').textContent=(live?'Your day: ':'Demo day: ')+fmtDay(d);
   $('boost').setAttribute('aria-pressed',String(!!S.boost));$('boost').classList.toggle('main',!!S.boost);
   // Next day, Start over and the presets drive the demo only
@@ -953,7 +987,11 @@ function celebrate(add,streak,d){
 async function liveWalk(){
   let m=liveState.me;
   // a tab left open past midnight holds yesterday's walked_today: ask the game about the new day before refusing
-  if(m.local_date!==DL.dayCtx().local_date){await DL.refresh();m=liveState.me;if(!m||!isLive())return}
+  if(m.local_date!==DL.dayCtx().local_date){
+    const rr=await DL.refresh();m=liveState.me;if(!m||!isLive())return;
+    // never refuse a new day's walk on yesterday's answer
+    if(!rr.ok){toast(reasonWords(rr.reason,"Your walk wasn't counted."));return}
+  }
   if(!m.has_dog){toast('pick a doghouse first. wow.');go('village');return}
   if(m.walked_today){toast('already walked today. come back tomorrow.');return}
   UI.walkMsg='';
