@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Much Village dogs mock</title>
+<meta name="claude:search" content="A clickable phone-app mock of a dog game: you get a shiba puppy that lives in a doghouse, walk it once a day for treats, keep a streak and fill a pack goal. Four tabs (Dog, Village, Shop, Profile), a five-step onboarding, a village map of doghouses and a play-mode shop with no real money. Like a daily-check-in pet game or a tamagotchi with a streak.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  everyday play: a warm, silly pet game, but money lines in plain words
+   IDEA   a shipped phone app (PWA) for one daily tap: the dog in front of its doghouse
+   PICTURE the dog sitting by its doghouse (a real L9 drawn as a kennel with fans), status on it
+   COLOUR doge yellow field, white app, shiba orange, gold DOGE / silver LTC bones; night = deep blue
+   TYPE   Comic Neue for doge-speak and buttons, Inter for prices, risk and numbers
+   LAYOUT laptop: demo panel left, phone right; phone: app first, demo panel below */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffcd45,#12162a);--app:light-dark(#ffffff,#1b2036);--ink:light-dark(#2a1c0c,#f4ede1);
+--mute:light-dark(#6d5a43,#b9b0a2);--soft:light-dark(#fbf3e4,#252b47);--line:light-dark(#ecdcc0,#343b5e);
+--or:#e8862f;--or2:#c96a1c;--cream:#fff3dc;--gold:#e0aa1f;--silver:#9aa6b6;
+--dig:light-dark(#2f8a47,#6fd08a);--nap:light-dark(#5265c6,#93a3ff);--vet:light-dark(#c8382c,#ff8a7d);
+--sky1:light-dark(#8fd3ff,#1b2550);--sky2:light-dark(#e6f6ff,#2e3a6e);--hill:light-dark(#9ccf6a,#2c4a3a);--hill2:light-dark(#7db653,#223b2f);
+--night:light-dark(#1b2347,#28326a);--night2:light-dark(#2a3566,#3b468a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.doge{font-family:"Comic Neue","Comic Sans MS",cursive}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;max-width:1100px;margin:0 auto;padding:24px max(16px,4vw) 40px}
+.demo{order:2}
+@media(min-width:900px){.stage{grid-template-columns:minmax(0,1fr) 430px;align-items:start;gap:40px}.demo{order:0;position:sticky;top:24px}.phone{order:1}}
+.demo h1{font:700 clamp(34px,4vw,48px)/1.05 "Comic Neue","Comic Sans MS",cursive;letter-spacing:-.02em;margin:0 0 6px}
+.demo .sub{font-weight:600;margin:0 0 14px}
+.demo p{max-width:60ch;margin:0 0 12px}
+.card{background:var(--app);border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.card h2{font-size:15px;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:0;border-radius:14px;min-height:44px;padding:10px 16px;background:var(--soft);font-weight:700}
+.btn.main{background:var(--or);color:#fff}
+.btn.main:hover{background:var(--or2)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.small{font-size:13px;color:var(--mute)}
+.clock{font-weight:700;white-space:nowrap}
+.phone{background:var(--app);border-radius:34px;box-shadow:0 0 0 10px #241a10,0 18px 40px rgba(0,0,0,.25);overflow:hidden;position:relative;height:min(860px,calc(100svh - 48px));min-height:640px;display:flex;flex-direction:column}
+@media(max-width:600px){.phone{border-radius:22px;box-shadow:0 0 0 6px #241a10;height:calc(100svh - 32px);min-height:600px}}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px 8px;font-size:14px}
+.demoline{margin:0;padding:4px 16px 6px;font-size:13px;font-weight:600;color:var(--mute);text-align:center;border-bottom:1px solid var(--line)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:5px 10px;font-weight:700;white-space:nowrap}
+.views{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.view{display:none;padding:0 16px 24px}
+.view.on{display:block}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--app)}
+.tabs button{border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 13px "Comic Neue","Comic Sans MS",cursive;color:var(--mute)}
+.tabs button[aria-current=page]{color:var(--or2)}
+.tabs svg{width:24px;height:24px}
+.scene{position:relative;margin:0 -16px;aspect-ratio:36/23;background:var(--sky2)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.status{position:absolute;left:12px;top:10px;background:var(--app);border-radius:999px;padding:5px 12px;font:700 14px "Comic Neue","Comic Sans MS",cursive;display:flex;gap:6px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.st-dig{background:var(--dig)}.st-nap{background:var(--nap)}.st-vet{background:var(--vet)}.st-closed{background:var(--line)}
+.say{position:absolute;right:10px;top:46px;max-width:52%;background:var(--app);border-radius:14px 14px 4px 14px;padding:6px 10px;font:700 15px/1.25 "Comic Neue","Comic Sans MS",cursive}
+.plus{position:absolute;left:30%;top:38%;font:700 28px "Comic Neue","Comic Sans MS",cursive;color:var(--or2);opacity:0;pointer-events:none}
+.plus.go{animation:up 1.3s ease-out}
+@keyframes up{0%{opacity:0;transform:translateY(10px)}15%{opacity:1}100%{opacity:0;transform:translateY(-50px)}}
+.walk{display:block;width:100%;margin:14px 0 6px;min-height:64px;border:0;border-radius:20px;background:var(--or);color:#fff;font:700 26px "Comic Neue","Comic Sans MS",cursive;box-shadow:0 5px 0 var(--or2)}
+.walk:active{transform:translateY(3px);box-shadow:0 2px 0 var(--or2)}
+.walk.done{background:var(--soft);color:var(--mute);box-shadow:none}
+.meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.m{background:var(--soft);border-radius:16px;padding:10px 12px}
+.m b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.m .v{font-weight:700;font-size:18px;white-space:nowrap}
+.track{display:block;height:10px;border-radius:6px;background:var(--line);margin-top:6px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--or);border-radius:6px}
+.dignight{background:var(--night);color:#eef0ff;border-radius:18px;padding:14px;margin-top:12px}
+.dignight h3{margin:0 0 6px;font:700 18px "Comic Neue","Comic Sans MS",cursive}
+.dignight table{width:100%;border-collapse:collapse;font-size:14px}
+.dignight td{padding:3px 0}
+.dignight td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dignight .you{border-top:1px solid var(--night2);font-weight:700}
+.dignight .small{color:#b8bfe6}
+.bones{display:flex;gap:14px;margin:4px 0 8px;font-weight:700}
+.bones span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+h2.t{font:700 26px/1.1 "Comic Neue","Comic Sans MS",cursive;margin:14px 0 6px}
+.lead{color:var(--mute);margin:0 0 12px}
+.map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dh{border:2px solid var(--line);background:var(--app);border-radius:16px;padding:10px;text-align:left;min-height:112px;display:flex;flex-direction:column;gap:2px;justify-content:space-between}
+.dh.home{border-color:var(--or)}
+.dh.closed{border-style:dashed;cursor:default;color:var(--mute)}
+.dh .n{font:700 17px/1.15 "Comic Neue","Comic Sans MS",cursive}
+.dh .k{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;margin-top:4px}
+.packs{display:grid;gap:10px}
+.pack{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--soft);border-radius:18px;padding:10px 12px}
+.pack .p{font-weight:700;font-size:20px;white-space:nowrap}
+.pack.wide{grid-template-columns:56px minmax(0,1fr)}
+.pack.wide button{grid-column:1/-1}
+.piggy{background:var(--app);border:2px solid var(--line);border-radius:18px;padding:14px}
+.plain{background:var(--soft);border-radius:16px;padding:12px 14px;font-size:14px;margin:12px 0}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14px}
+.kv span:nth-child(even){text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gloss{width:100%;border-collapse:collapse;font-size:14px}
+.gloss td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}
+.gloss td:first-child{font-weight:700;white-space:nowrap;padding-right:10px}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{border-radius:14px;padding:8px 10px;background:var(--soft);font-size:13px;font-weight:600}
+.badge.off{opacity:.5}
+.sheet{position:absolute;inset:0;background:rgba(20,14,6,.45);display:none;align-items:flex-end;z-index:5}
+.sheet.on{display:flex}
+.sheet .in{background:var(--app);width:100%;border-radius:24px 24px 0 0;padding:18px 16px 20px;max-height:88%;overflow-y:auto}
+.sheet h3{font:700 24px/1.1 "Comic Neue","Comic Sans MS",cursive;margin:0 0 8px}
+.onb{position:absolute;inset:0;background:var(--app);z-index:6;display:none;flex-direction:column;padding:20px 18px}
+.onb.on{display:flex}
+.onb .stepn{font-size:13px;color:var(--mute);font-weight:600}
+.onb .line{font:700 26px/1.2 "Comic Neue","Comic Sans MS",cursive;margin:10px 0 14px}
+.onb .pic{flex:1;min-height:180px;position:relative;margin:0 -18px}
+.onb .pic svg{position:absolute;inset:0;width:100%;height:100%}
+.onb .foot{display:grid;gap:8px}
+.pick{display:grid;gap:8px;margin-bottom:10px}
+.pick button{border:2px solid var(--line);background:var(--soft);border-radius:14px;padding:10px 12px;text-align:left;min-height:52px}
+.pick button[aria-pressed=true]{border-color:var(--or)}
+.toast{position:absolute;left:16px;right:16px;bottom:76px;background:#241a10;color:#fff;border-radius:14px;padding:10px 14px;font-weight:600;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:8}
+.toast.on{opacity:1;transform:none}
+.dogmove{transform-box:fill-box;transform-origin:50% 100%}
+.walking .dogmove{animation:trot 1.2s ease-in-out}
+@keyframes trot{0%{transform:translate(0,0)}20%{transform:translate(14px,-8px)}40%{transform:translate(30px,0)}60%{transform:translate(18px,-8px)}80%{transform:translate(6px,0)}100%{transform:translate(0,0)}}
+@media(prefers-reduced-motion:reduce){.walking .dogmove,.plus.go{animation:none}.plus.go{opacity:1}.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="demo" aria-label="About this mock">
+    <h1>Much Village</h1>
+    <p class="sub">Dogs mock: the core of design document v0.7</p>
+    <p>Click through it as a player would: meet your puppy, pick a doghouse, tap Walk once a day for treats, keep the streak, help the pack goal. Each doghouse stands for one real Antminer L9.</p>
+    <div class="card">
+      <h2>Demo clock</h2>
+      <div class="row"><span class="clock" id="clock"></span><button class="btn main" id="next">Next day</button><button class="btn" id="reset">Start over</button></div>
+      <p class="small" style="margin:8px 0 10px">Walk works once per day. Next day settles last night's dig into the piggy bank and moves the streak on.</p>
+      <div class="row"><button class="btn" id="boost" aria-pressed="false">Coin prices ×1.25</button></div>
+      <p class="small" style="margin:8px 0 0">At the design document's 28 Nov prices, electricity costs more than the fleet digs, so owners get 0 almost every night. Raise prices to see a night that pays.</p>
+    </div>
+    <div class="card">
+      <h2>Jump to a player</h2>
+      <div class="row"><button class="btn" data-preset="new">New shibe</button><button class="btn" data-preset="guest">Free player, day 20</button><button class="btn" data-preset="owner">Owner of a dog</button></div>
+    </div>
+    <div class="card">
+      <h2>What this is</h2>
+      <p class="small" style="margin:0 0 6px">Play mode. Sample doghouses and numbers taken from the design document's 28 Nov economics. No money moves and nothing is charged; progress stays in this browser only.</p>
+      <p class="small" style="margin:0 0 6px">Not in this mock: sign-up, real purchases, withdrawals, the 09:00 push, frens joining, the doghouse Telegram group.</p>
+      <p class="small" style="margin:0">It sits beside the current village game, which is unchanged.</p>
+    </div>
+  </aside>
+
+  <main class="phone" id="phone" aria-label="Game">
+    <div class="bar">
+      <span class="chip doge" id="where"></span>
+      <span class="row" style="gap:6px"><span class="chip" id="treatsChip" title="Treats"></span><span class="chip" id="streakChip" title="Streak"></span></span>
+    </div>
+    <p class="demoline">Demo · play mode · sample doghouses and numbers · no money moves</p>
+    <div class="views">
+      <section class="view on" id="v-dog" aria-label="Dog">
+        <div class="scene" id="scene">
+          <svg id="sceneSvg" viewBox="0 0 360 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+          <div class="status" id="statusPill"></div>
+          <div class="say" id="say"></div>
+          <div class="plus" id="plus">+10</div>
+        </div>
+        <button class="walk" id="walkBtn">Walk</button>
+        <p class="small" id="walkNote" style="margin:0;text-align:center"></p>
+        <div class="meters">
+          <div class="m"><b>Pack goal today</b><span class="v" id="packV"></span><div class="track"><i id="packBar"></i></div><span class="small" id="packNote"></span></div>
+          <div class="m"><b>Moonrocket, season 1</b><span class="v" id="rocketV"></span><div class="track"><i id="rocketBar"></i></div><span class="small" id="rocketNote"></span></div>
+        </div>
+        <div class="dignight" id="dig"></div>
+      </section>
+
+      <section class="view" id="v-village" aria-label="Village">
+        <h2 class="t doge">Village</h2>
+        <p class="lead">Every doghouse is one real L9 and the home of a pack. A new doghouse opens when the newest one has 403 of 640 paws sold.</p>
+        <div class="map" id="map"></div>
+        <p class="small">Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.</p>
+      </section>
+
+      <section class="view" id="v-shop" aria-label="Shop">
+        <h2 class="t doge">Shop</h2>
+        <p class="lead" id="shopLead"></p>
+        <p class="small" style="margin:-6px 0 12px"><b>Play mode.</b> Buying here only grows your demo dog: no money moves and nothing is charged.</p>
+        <div class="packs" id="packs"></div>
+        <div class="plain"><b>In plain words.</b> A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. This is not income and not an investment.</div>
+        <h2 class="t doge" style="font-size:22px">Treats</h2>
+        <div class="pack wide"><svg viewBox="0 0 72 56" aria-hidden="true"><use href="#puppyIcon"/></svg><div><b>Temporary puppy, 7 days</b><div class="small">+25 MH/s in your doghouse. Its dig goes to your piggy bank. The company pays its electricity (proposed). One at a time.</div></div><button class="btn main" id="tempBtn">300 treats</button></div>
+        <h2 class="t doge" style="font-size:22px">Piggy bank</h2>
+        <div class="piggy">
+          <div class="bones" id="piggyBones"></div>
+          <p class="small" id="piggyNote" style="margin:0 0 10px"></p>
+          <div class="row"><button class="btn" id="topupBtn">Top up from the piggy bank</button><button class="btn" id="withdrawBtn">Withdraw</button></div>
+        </div>
+        <h2 class="t doge" style="font-size:22px">Leaving</h2>
+        <p class="small" style="margin:0 0 6px"><b>Proposed in the design document, not decided.</b> Prices and terms here are placeholders. Nothing here can be bought.</p>
+        <div class="kv"><span>Change your mind (proposed)</span><span>14 days</span><span>Refund (proposed)</span><span>price minus actual electricity</span><span>Later: the platform buys back (proposed)</span><span>residual value − 10%</span></div>
+      </section>
+
+      <section class="view" id="v-profile" aria-label="Profile">
+        <h2 class="t doge">Profile</h2>
+        <div class="kv" id="profileKv"></div>
+        <div class="m" style="margin-top:12px"><b>Dog size</b><span class="v" id="sizeV"></span><div class="track"><i id="sizeBar"></i></div><span class="small">puppy 1–3 paws · dog 4–19 · big dog 20+</span></div>
+        <h2 class="t doge" style="font-size:22px">Frens</h2>
+        <p class="small" style="margin:0 0 8px">A fren and their dog join your doghouse as guests. +100 treats after their first walk, +300 after their first purchase. One level only.</p>
+        <div class="row"><button class="btn" id="inviteBtn">Copy invite link</button><span class="small" id="frensN"></span></div>
+        <h2 class="t doge" style="font-size:22px">Badges</h2>
+        <div class="badges" id="badges"></div>
+        <h2 class="t doge" style="font-size:22px">Little dictionary</h2>
+        <table class="gloss" id="gloss"></table>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="Screens">
+      <button data-v="dog" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9 6 3l5 4h2l5-4 1 6c1 2 1 5-1 7-2 3-5 4-6 4s-4-1-6-4C4 14 4 11 5 9z" fill="currentColor"/></svg>Dog</button>
+      <button data-v="village"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg>Village</button>
+      <button data-v="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Shop</button>
+      <button data-v="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="currentColor"/><path d="M3.5 21c1-5 4.5-7 8.5-7s7.5 2 8.5 7z" fill="currentColor"/></svg>Profile</button>
+    </nav>
+
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="in"><h3 id="sheetT"></h3><div id="sheetB"></div></div></div>
+    <div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Welcome"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="bone"><rect x="-9" y="-2.6" width="18" height="5.2" rx="2.6"/><circle cx="-9" cy="-2.6" r="3.2"/><circle cx="-9" cy="2.6" r="3.2"/><circle cx="9" cy="-2.6" r="3.2"/><circle cx="9" cy="2.6" r="3.2"/></g>
+    <g id="puppyIcon"><ellipse cx="36" cy="40" rx="15" ry="12" fill="#e8862f"/><ellipse cx="36" cy="42" rx="8" ry="9" fill="#fff3dc"/><ellipse cx="36" cy="24" rx="15" ry="13" fill="#e8862f"/><path d="M23 20l2-13 8 9zM49 20l-2-13-8 9z" fill="#e8862f"/><ellipse cx="36" cy="29" rx="10" ry="7" fill="#fff3dc"/><circle cx="31" cy="23" r="2" fill="#2a1c0c"/><circle cx="41" cy="23" r="2" fill="#2a1c0c"/><ellipse cx="36" cy="28" rx="2.4" ry="1.8" fill="#2a1c0c"/></g>
+  </defs>
+</svg>
+
+<script>
+{
+const PRICE={doge:0.0568,ltc:44.13}, PER_GH={doge:5.31,ltc:0.00142}, KWH_GH=0.21*24, TARIFF=0.079, POOL=0.03;
+const FLEET=[
+ [1,'Biscuit Hill',16,640,'dig'],[2,'Snoot Lodge',16,640,'dig'],[3,'Much Hum',15,600,'dig'],[4,'Brrr Barn',16,640,'nap'],
+ [5,'Sunny Dig',17,680,'dig'],[6,'Wow Hollow',16,631,'dig'],[7,'Pawprint Row',16,612,'dig'],[8,'Gold Bone Den',16,590,'vet'],
+ [9,'Silver Bone Den',15,574,'dig'],[10,'Very Kennel',16,540,'dig'],[11,'Such Shed',17,512,'dig'],[12,'Moon Porch',16,451,'dig'],
+ [13,"Little Gold's",16,288,'dig'],[14,'Next doghouse',16,0,'closed']
+].map(([n,name,g,sold,st])=>({n,name,g,cap:g*40,sold,st}));
+const ST={dig:['digging','the machine is mining tonight'],nap:['napping','the machine is not mining right now'],vet:['at the vet','the machine is being repaired; the company pays'],closed:['not open yet','opens when the newest doghouse has 403 paws sold']};
+const GLOSS=[['Shibe','The player'],['Doghouse','One real L9 miner with a serial number; the pack\'s home'],['Dog','What the player buys. Size: puppy (1–3 paws), dog (4–19), big dog (20+)'],['Paw','The price and hash unit: 25 MH/s = $5. Paws make up the dog'],['Doghouse pack','The dogs of every player in that doghouse (owned and guest)'],['Treats','The only in-game currency; not a coin, not withdrawable'],['Night dig','The night\'s result of the whole fleet in DOGE and LTC, split by paws'],['Piggy bank','Coins accumulated until the withdrawal threshold'],['Moonrocket','The shared season goal with a donation']];
+const SAY={dig:['such dig. very brrr.','wow. much hum tonight.','many bones. wow.'],nap:['zzz. doghouse resting.','very nap. such quiet.'],vet:['at the vet. pack covers. wow.','vet day. not your fault.']};
+const KEY='muchVillageDogsMock.v1';
+const $=id=>document.getElementById(id);
+const hash=n=>{let s=(Math.imul(n|0,2654435761)>>>0)^0x9e3779b9;s=Math.imul(s^(s>>>15),2246822519)>>>0;return (s^(s>>>13))>>>0};
+const base=(()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5})();
+const fresh=()=>({v:1,off:0,onb:true,step:0,home:null,paws:0,treats:0,streak:0,best:0,last:null,freezeAt:null,walks:0,season:0,temp:null,piggy:{doge:0,ltc:0},frens:0,double:null,view:'dog'});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||S.v!==1)S=fresh();
+if(window.claude?.hot?.data?.v===1)S=window.claude.hot.data;
+window.claude?.hot?.snapshot?.(()=>S);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>base+S.off;
+const dateOf=d=>new Date((d)*864e5);
+const fmtDay=d=>dateOf(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+const home=()=>FLEET.find(x=>x.n===S.home)||null;
+const sizeOf=p=>p<=0?'guest puppy':p<=3?'puppy':p<=19?'dog':'big dog';
+const tempOn=d=>S.temp&&d>=S.temp.from&&d<S.temp.to;
+const special=d=>{const t=dateOf(d);const md=(t.getUTCMonth()+1)+'-'+t.getUTCDate();return md==='12-6'?'Dogecoin birthday: double treats':md==='4-20'?'Doge Day: double treats':''};
+const packBase=(n,d)=>9+hash(n*7919+d)%11;
+const packCount=(n,d)=>packBase(n,d)+((S.home===n&&S.last===d)?1:0)+(S.home===n&&d>=today()?S.frens:0);
+const streakNow=d=>S.last!==null&&(S.last>=d-1||(S.last===d-2&&freezeReady(d)))?S.streak:0;
+const isDouble=d=>(!!S.home&&S.double===d)||!!special(d);
+const freezeReady=d=>S.freezeAt===null||d-S.freezeAt>=7;
+function night(d){
+  const pf=(0.94+(hash(d*31+7)%10)/100)*(S.boost?1.25:1);
+  const open=FLEET.filter(x=>x.st!=='closed');
+  const H=open.reduce((a,x)=>a+x.g*1000,0);
+  const up=open.filter(x=>x.st==='dig').reduce((a,x)=>a+x.g,0);
+  const doge=up*PER_GH.doge, ltc=up*PER_GH.ltc;
+  const gross=(doge*PRICE.doge+ltc*PRICE.ltc)*pf;
+  const elec=up*KWH_GH*TARIFF;
+  const net=gross*(1-POOL)-elec;
+  const h=(S.hist&&d in S.hist)?S.hist[d]:(d>=today()?(S.paws*25)+(tempOn(d)?25:0):0);
+  const f=net>0?net/(gross*(1-POOL)):0;
+  return {pf,H,up,doge,ltc,gross,elec,net,h,you:{doge:doge*(1-POOL)*f*h/H,ltc:ltc*(1-POOL)*f*h/H,usd:Math.max(0,net)*h/H}};
+}
+const usd=(x,dp=2)=>(x<0?'−$':'$')+Math.abs(x).toFixed(dp);
+const num=(x,dp)=>x.toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp});
+let toastT;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+
+function dogSVG(x,y,sc,st,cone){
+  const eyes=st==='nap'?'<path d="M36 48q5 4 10 0M54 48q5 4 10 0" stroke="#2a1c0c" stroke-width="2.6" fill="none" stroke-linecap="round"/>':'<circle cx="41" cy="48" r="3.4" fill="#2a1c0c"/><circle cx="59" cy="48" r="3.4" fill="#2a1c0c"/><circle cx="42.2" cy="46.8" r="1" fill="#fff"/><circle cx="60.2" cy="46.8" r="1" fill="#fff"/>';
+  const vet=cone?'<path d="M14 30 L30 64 L70 64 L86 30 Z" fill="#ffffff" fill-opacity=".55" stroke="#b9c3cf" stroke-width="2"/><rect x="60" y="56" width="12" height="6" rx="2" fill="#ffd9b0" transform="rotate(-20 66 59)"/>':'';
+  return `<g transform="translate(${x} ${y}) scale(${sc})"><g class="dogmove">
+  <ellipse cx="50" cy="111" rx="34" ry="5" fill="#000" fill-opacity=".14"/>
+  <path d="M74 92q24-2 22-26q-2-14-14-10q9 5 5 15q-4 9-15 9z" fill="#e8862f"/><path d="M83 62q8 4 4 13" stroke="#fff3dc" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="50" cy="88" rx="26" ry="24" fill="#e8862f"/><path d="M62 68q14 8 13 26q-2 12-12 16q8-18-1-42z" fill="#c96a1c" fill-opacity=".45"/>
+  <ellipse cx="50" cy="92" rx="13" ry="17" fill="#fff3dc"/>
+  <rect x="38" y="96" width="9" height="15" rx="4.5" fill="#fff3dc"/><rect x="53" y="96" width="9" height="15" rx="4.5" fill="#fff3dc"/>
+  <path d="M25 42 29 12 46 30z" fill="#e8862f"/><path d="M75 42 71 12 54 30z" fill="#e8862f"/><path d="M30 34 31 20 40 29z" fill="#f7c9a0"/><path d="M70 34 69 20 60 29z" fill="#f7c9a0"/>
+  <ellipse cx="50" cy="50" rx="29" ry="24" fill="#e8862f"/><path d="M66 30q14 8 12 24q-2 12-10 17q6-18-2-41z" fill="#c96a1c" fill-opacity=".4"/>
+  <ellipse cx="50" cy="61" rx="20" ry="12" fill="#fff3dc"/><circle cx="40" cy="40" r="3" fill="#fff3dc"/><circle cx="60" cy="40" r="3" fill="#fff3dc"/>
+  ${eyes}<ellipse cx="50" cy="56" rx="4.6" ry="3.4" fill="#2a1c0c"/><path d="M45 61q5 5 10 0" stroke="#2a1c0c" stroke-width="2" fill="none" stroke-linecap="round"/>
+  ${st==='dig'?'<path d="M46 63q4 7 8 0" fill="#e0607a"/>':''}${vet}</g></g>`;
+}
+function houseSVG(h){
+  const st=h?h.st:'dig', n=h?'No. '+h.n:'L9';
+  const fan=(cx)=>`<circle cx="${cx}" cy="150" r="15" fill="#5d6672"/><circle cx="${cx}" cy="150" r="12" fill="#3c434c"/>${[0,60,120].map(a=>`<rect x="${cx-1.6}" y="139" width="3.2" height="22" rx="1.6" fill="#8b95a1" transform="rotate(${a} ${cx} 150)"/>`).join('')}<circle cx="${cx}" cy="150" r="3" fill="#c9d1da"/>`;
+  return `<g><rect x="192" y="112" width="120" height="96" fill="#a8b1bb"/><rect x="292" y="112" width="20" height="96" fill="#8a939d"/><rect x="192" y="112" width="120" height="4" fill="#d7dde3"/>
+  ${fan(214)}${fan(290)}
+  <path d="M236 208v-42q16-18 32 0v42z" fill="#2a2220"/>
+  <path d="M182 116 252 66 322 116 314 122 252 78 190 122z" fill="#b5523b"/><path d="M252 66 322 116 314 122 252 78z" fill="#8f3b29"/>
+  <rect x="236" y="92" width="32" height="15" rx="3" fill="#fff3dc"/><text x="252" y="103.5" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" font-weight="700" fill="#2a1c0c">${n}</text>
+  ${st==='dig'?'<text x="320" y="100" font-family="Comic Neue,cursive" font-weight="700" font-size="13" fill="var(--ink)" fill-opacity=".7">brrr</text>':''}
+  ${st==='vet'?'<rect x="296" y="88" width="16" height="16" rx="3" fill="#fff"/><rect x="302" y="90" width="4" height="12" fill="#c8382c"/><rect x="298" y="94" width="12" height="4" fill="#c8382c"/>':''}
+  ${st==='nap'?'<text x="300" y="98" font-family="Comic Neue,cursive" font-weight="700" font-size="15" fill="var(--ink)" fill-opacity=".7">z z</text>':''}</g>`;
+}
+function scene(st,paws,dark){
+  const sc=paws>=20?1.12:paws>=4?0.98:0.82;
+  const dirt=st==='dig'?`<ellipse cx="44" cy="206" rx="30" ry="10" fill="#8a5a33"/><ellipse cx="44" cy="202" rx="22" ry="9" fill="#a06b3e"/><use href="#bone" transform="translate(34 198) rotate(-20) scale(.7)" fill="#e0aa1f"/><use href="#bone" transform="translate(56 200) rotate(25) scale(.55)" fill="#c9d1da"/>`:'';
+  return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs>
+  <rect width="360" height="230" fill="url(#sky)"/>
+  <circle cx="320" cy="40" r="16" fill="#fff6c9" fill-opacity=".9"/>
+  <path d="M0 170q90-30 180-8t180-4V230H0z" fill="var(--hill2)"/><path d="M0 190q120-20 240 0t120 0V230H0z" fill="var(--hill)"/>
+  ${houseSVG(home())}${dirt}${dogSVG(70,96,sc,st,st==='vet')}`;
+}
+
+function render(){
+  const d=today(), h=home(), st=h?h.st:'dig';
+  $('clock').textContent='Demo day: '+fmtDay(d);
+  $('boost').setAttribute('aria-pressed',String(!!S.boost));$('boost').classList.toggle('main',!!S.boost);
+  $('where').textContent=h?`No. ${h.n} ${h.name}`:'no doghouse yet';
+  $('treatsChip').textContent='Treats '+S.treats;
+  $('streakChip').textContent='Streak '+streakNow(d);
+  $('sceneSvg').innerHTML=scene(st,S.paws);
+  $('statusPill').innerHTML=`<span class="dot st-${st}"></span>${S.paws>0?'your '+sizeOf(S.paws):'your puppy'} is ${ST[st][0]}`;
+  const says=SAY[st]; $('say').textContent=S.last===d?'such walk. wow. see u tomorrow.':says[hash(d+S.paws)%says.length];
+  const walked=S.last===d, dbl=isDouble(d);
+  $('walkBtn').textContent=walked?'Walked today':dbl?'Walk  ×2 treats':'Walk';
+  $('walkBtn').classList.toggle('done',walked);
+  $('walkNote').textContent=walked?'All done. Come back tomorrow.':(special(d)||(dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'))+(S.streak&&S.last<d-1?(freezeReady(d)&&S.last===d-2?' A missed day: your free streak freeze will cover it.':' You missed a day: the streak starts again; treats stay.'):'');
+  if(h){const c=packCount(h.n,d);$('packV').textContent=`${Math.min(c,20)} of 20 walks`;$('packBar').style.width=Math.min(100,c/20*100)+'%';$('packNote').textContent=c>=20?'Goal met: double treats tomorrow for the whole pack.':`in No. ${h.n} today`}
+  else{$('packV').textContent='—';$('packBar').style.width='0';$('packNote').textContent='pick a doghouse'}
+  const wk=3+Math.floor(Math.max(0,S.off)/7), rk=Math.min(50000,18420+Math.max(0,S.off)*950+S.season);
+  $('rocketV').textContent=`${num(rk,0)} walks`;$('rocketBar').style.width=(rk/500)+'%';
+  $('rocketNote').textContent=rk>=50000?'arrived! the season donation goes out. wow.':wk>8?'season over: almost the moon.':`target 50,000 · week ${wk} of 8`;
+  const n=night(d-1);
+  const youLine=n.h<=0?`<tr class="you"><td>You</td><td>guest puppies don't dig</td></tr>`:n.net<=0?`<tr class="you"><td>You got</td><td>0, and paid 0</td></tr>`:`<tr class="you"><td>You got (${n.h} MH/s)</td><td>${num(n.you.doge,4)} DOGE + ${num(n.you.ltc,7)} LTC</td></tr>`;
+  $('dig').innerHTML=`<h3>Last night's dig, whole fleet</h3>
+  <div class="bones"><span><svg width="26" height="14" viewBox="-14 -7 28 14"><use href="#bone" fill="#e0aa1f"/></svg>${num(n.doge,0)} DOGE</span><span><svg width="26" height="14" viewBox="-14 -7 28 14"><use href="#bone" fill="#c9d1da"/></svg>${num(n.ltc,3)} LTC</span></div>
+  <table><tr><td>Dig, at that night's prices</td><td>${usd(n.gross)}</td></tr><tr><td>Pool fee 3%</td><td>${usd(-n.gross*POOL)}</td></tr><tr><td>Electricity, ${n.up} GH/s at $0.079/kWh</td><td>${usd(-n.elec)}</td></tr><tr><td>Net</td><td>${usd(n.net)}</td></tr>${youLine}</table>
+  <p class="small" style="margin:6px 0 0">${n.net<=0?'Electricity cost more than the dig: every owner gets 0 and pays 0.':'Split by paws across the whole fleet, down machines included: the pack covers.'} Demo numbers.</p>`;
+  // village
+  $('map').innerHTML=FLEET.map(x=>{const sold=x.sold+(S.home===x.n?S.paws:0);const closed=x.st==='closed';return `<button class="dh${S.home===x.n?' home':''}${closed?' closed':''}" data-dh="${x.n}"${closed?' aria-disabled="true"':''}><span class="n">No. ${x.n} ${x.name}</span><span class="k"><span class="dot st-${x.st}"></span>${ST[x.st][0]}${S.home===x.n?' · your dog':''}</span><span class="k">${closed?'opens at 403 paws in No. 13':`${sold} of ${x.cap} paws · L9 ${x.g}G`}</span><span class="track"><i style="width:${closed?0:sold/x.cap*100}%"></i></span></button>`}).join('');
+  // shop
+  $('shopLead').textContent=S.paws>0?`Your ${sizeOf(S.paws)} has ${S.paws} paw${S.paws>1?'s':''} in No. ${h.n}. More paws grow the same dog.`:'Your own puppy from $5. It lives in your doghouse and digs every night.';
+  $('packs').innerHTML=[[1,5,'puppy'],[4,20,'dog'],[20,100,'big dog']].map(([p,c,nm])=>`<div class="pack"><svg viewBox="0 0 72 56" aria-hidden="true"><g transform="translate(${36-36*(.7+p/40)} ${56-56*(.7+p/40)}) scale(${.7+p/40})"><use href="#puppyIcon"/></g></svg><div><b class="doge" style="font-size:19px">${nm}</b><div class="small">${p} paw${p>1?'s':''} · ${p*25} MH/s</div></div><button class="btn main" data-buy="${p}">$${c}</button></div>`).join('');
+  $('tempBtn').disabled=S.treats<300||tempOn(d)||!h;
+  $('tempBtn').textContent=tempOn(d)?`active till ${fmtDay(S.temp.to)}`:'300 treats';
+  $('piggyBones').innerHTML=`<span><svg width="26" height="14" viewBox="-14 -7 28 14"><use href="#bone" fill="#e0aa1f"/></svg>${num(S.piggy.doge,4)} DOGE</span><span><svg width="26" height="14" viewBox="-14 -7 28 14"><use href="#bone" fill="#9aa6b6"/></svg>${num(S.piggy.ltc,7)} LTC</span>`;
+  const pv=S.piggy.doge*PRICE.doge+S.piggy.ltc*PRICE.ltc;
+  $('piggyNote').textContent=(S.paws>0?'':'Locked until you buy your own puppy; then it is yours. ')+`Worth about ${usd(pv,3)}. Withdrawal: once a week, from 20 DOGE or 0.005 LTC.`;
+  $('topupBtn').disabled=S.paws<=0||pv<5;$('withdrawBtn').disabled=S.piggy.doge<20&&S.piggy.ltc<0.005||S.paws<=0;
+  // profile
+  $('profileKv').innerHTML=`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span><span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
+  $('sizeV').textContent=sizeOf(S.paws);$('sizeBar').style.width=Math.min(100,S.paws/20*100)+'%';
+  $('frensN').textContent=S.frens?`${S.frens} fren in your pack`:'no frens yet';
+  $('badges').innerHTML=[['Season 1 walker','20 walks this season',S.walks>=20],['30-day streak','',S.best>=30],['60-day streak','',S.best>=60],['90-day streak','',S.best>=90],['First puppy','',S.paws>0]].map(([t,s,on])=>`<span class="badge${on?'':' off'}">${t}${s&&!on?` · ${s}`:''}</span>`).join('');
+  $('gloss').innerHTML=GLOSS.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+  document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.v===S.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
+  renderOnb();
+  lockBehind();
+  save();
+}
+
+function walk(){
+  const d=today();
+  if(!S.home){toast('pick a doghouse first. wow.');go('village');return false}
+  if(S.last===d){toast('already walked today. come back tomorrow.');return false}
+  let msg='';
+  if(S.last===d-1)S.streak++;
+  else if(S.last===d-2&&S.streak>0&&freezeReady(d)){S.freezeAt=d;S.streak++;msg=' Streak freeze used.'}
+  else S.streak=1;
+  const mult=isDouble(d)?2:1; let add=10*mult;
+  if(S.streak%7===0){add+=30;msg+=' 7 in a row: +30.'}
+  const before=packCount(S.home,d);
+  S.last=d;S.treats+=add;S.walks++;S.season++;S.best=Math.max(S.best,S.streak);
+  if(before<20&&packCount(S.home,d)>=20){S.double=d+1;msg+=' Pack goal met!'}
+  const p=$('plus');p.textContent='+'+add;p.classList.remove('go');void p.offsetWidth;p.classList.add('go');
+  const sc=$('scene');sc.classList.remove('walking');void sc.offsetWidth;sc.classList.add('walking');
+  render();toast(`walk done. +${add} treats. such good.${msg}`);return true;
+}
+function nextDay(){
+  const d=today(), n=night(d);
+  S.hist=S.hist||{};S.hist[d]=n.h;
+  for(const k of Object.keys(S.hist))if(+k<d-14)delete S.hist[k];
+  if(S.home&&packCount(S.home,d)>=20)S.double=d+1;
+  if(n.h>0){S.piggy.doge+=n.you.doge;S.piggy.ltc+=n.you.ltc}
+  S.off++;render();
+  const m=night(d);toast(m.net<=0?'night dig: electricity cost more than the dig. 0 in, 0 out.':m.h>0?`night dig: +${num(m.you.doge,4)} DOGE to your piggy bank.`:'night dig done. guest puppies don\'t dig.');
+}
+function go(v){S.view=v;render();document.querySelector('.views').scrollTop=0}
+let opener=null;
+function lockBehind(){const on=!!S.onb||$('sheet').classList.contains('on');document.querySelectorAll('.phone>.bar,.phone>.demoline,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!S.onb||$('sheet').classList.contains('on'))}
+function sheet(t,html){opener=document.activeElement;$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('button')?.focus()}
+function closeSheet(){if(!$('sheet').classList.contains('on'))return;$('sheet').classList.remove('on');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus()}
+
+function buy(p){
+  const h=home();
+  if(!h){sheet('Pick a doghouse first','<p>Your dog lives in one doghouse. Pick one in the Village, then come back.</p><button class="btn main" data-close data-go="village">Open Village</button>');return}
+  const free=h.cap-h.sold-S.paws;
+  if(p>free){sheet('This doghouse is full',`<p>No. ${h.n} has ${Math.max(0,free)} paws left. A dog lives in one doghouse, so pick one with room first.</p><button class="btn main" data-close data-go="village">Open Village</button>`);return}
+  const nm=sizeOf(S.paws+p);
+  sheet(`${p} paw${p>1?'s':''} for $${p*5}`,`<div class="kv"><span>Your dog after this</span><span>${nm}, ${S.paws+p} paws</span><span>Doghouse</span><span>No. ${h.n} ${h.name}</span><span>Hash</span><span>${(S.paws+p)*25} MH/s</span></div>
+  <div class="plain">A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. This is not income and not an investment. You can change your mind within 14 days.</div>
+  <p class="small">Play mode: no money moves, nothing is charged.</p><div class="row"><button class="btn main" data-confirm="${p}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
+}
+function presetSet(k){
+  const d=base;S=fresh();
+  if(k!=='new'){S.onb=false;S.home=13;S.last=d-1;S.freezeAt=d-9}
+  if(k==='guest')Object.assign(S,{treats:310,streak:6,best:6,walks:21,season:21});
+  if(k==='owner')Object.assign(S,{paws:6,treats:140,streak:23,best:23,walks:48,season:48,frens:1,piggy:{doge:0.2135,ltc:0.0000571},hist:{[d-1]:150}});
+  render();toast(k==='new'?'new shibe. wow.':k==='guest'?'free player: 310 treats, streak 6.':'owner: a 6-paw dog in No. 13.');
+}
+
+const ONB=[
+ ['Hello','wow. new shibe. welcome to Much Village.'],
+ ['Dog and doghouse','this is your puppy. it lives in a real doghouse. the doghouse is a real machine. real brrr. your dog digs DOGE + LTC every night.'],
+ ['Pick a doghouse','pick a doghouse for your puppy. free.'],
+ ['Walk','tap walk. walk your puppy. +10 treats. such good.'],
+ ['Save your treats','save your treats. sign up with email or Google.'],
+ ["What's next",'300 treats = a puppy for a week. or your own puppy from $5. come back tomorrow.']
+];
+function renderOnb(){
+  const o=$('onb');o.classList.toggle('on',!!S.onb);if(!S.onb)return;
+  const i=S.step,[t,line]=ONB[i],nStep=i>=4?(i===4?4:5):i+1;
+  let pic='',foot='';
+  if(i===2){pic=`<div class="pick">${FLEET.filter(x=>x.st!=='closed'&&x.n>=10).map(x=>`<button data-pickdh="${x.n}" aria-pressed="${S.home===x.n}"><b class="doge">No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${ST[x.st][0]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next ${S.home?'':'disabled'}>This one</button>`}
+  else if(i===3){pic=`<div class="pic"><svg viewBox="0 0 360 230" preserveAspectRatio="xMidYMid meet">${scene('dig',0)}</svg></div>`;foot=`<button class="walk" data-onb-walk>${S.last===today()?'Walked. wow.':'Walk'}</button>`}
+  else if(i===4){pic='<div class="plain">Sign-up comes here in the real game (email or Google). In this mock it is skipped and your treats stay in this browser.</div>';foot='<button class="btn main" data-onb-next>Continue with email</button><button class="btn" data-onb-next>Continue with Google</button>'}
+  else{pic=`<div class="pic"><svg viewBox="0 0 360 230" preserveAspectRatio="xMidYMid meet">${i===0?scene('nap',0):scene('dig',0)}</svg></div>`;foot=`<button class="btn main" data-onb-next>${i===5?'Done':'Next'}</button>`}
+  o.innerHTML=`<span class="stepn">${i===4?'After step 4':'Step '+nStep+' of 5'} · ${t}</span><p class="line">${line}</p>${pic}<div class="foot">${foot}<p class="small" style="margin:4px 0 0;text-align:center">Demo: sample doghouses, play mode, no money moves.</p></div>`;
+  if(!o.contains(document.activeElement))o.querySelector('button:not([disabled])')?.focus({preventScroll:true});
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.v)go(b.dataset.v);
+  else if(b.id==='walkBtn')walk();
+  else if(b.id==='next')nextDay();
+  else if(b.id==='boost'){S.boost=!S.boost;render();toast(S.boost?'demo: coin prices ×1.25. press Next day to bank a paying night.':'demo: back to the design document\'s prices.')}
+  else if(b.id==='reset'){presetSet('new')}
+  else if(b.dataset.preset)presetSet(b.dataset.preset);
+  else if(b.dataset.dh){const x=FLEET.find(f=>f.n===+b.dataset.dh);if(x.st==='closed'){toast('not open yet: opens at 403 paws in No. 13.');return}
+    const mine=S.home===x.n, owner=S.paws>0;
+    sheet(`No. ${x.n} ${x.name}`,`<p><span class="dot st-${x.st}"></span> <b>${ST[x.st][0]}</b>: ${ST[x.st][1]}. <span class="small">(sample status)</span></p><div class="kv"><span>Machine</span><span>Antminer L9 ${x.g}G</span><span>Paws sold</span><span>${x.sold+(mine?S.paws:0)} of ${x.cap}</span><span>Pack</span><span>${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. If a machine is down for more than 48 hours, its dogs move to a doghouse with room.</p>
+    <div class="row">${mine?'<button class="btn" data-close>Your dog lives here</button>':owner?'<button class="btn" data-close>Your dog lives in No. '+S.home+'</button>':`<button class="btn main" data-movedh="${x.n}">Move my puppy here</button>`}<button class="btn" data-close>Close</button></div>`)}
+  else if(b.dataset.movedh){S.home=+b.dataset.movedh;closeSheet();render();toast(`your puppy moved to No. ${S.home}. wow.`)}
+  else if(b.dataset.buy)buy(+b.dataset.buy);
+  else if(b.dataset.confirm){S.paws+=+b.dataset.confirm;closeSheet();render();toast(`such dog. your ${sizeOf(S.paws)} has ${S.paws} paws.`)}
+  else if(b.hasAttribute('data-close')){closeSheet();if(b.dataset.go)go(b.dataset.go)}
+  else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();toast('temporary puppy for 7 days. +25 MH/s. wow.')}
+  else if(b.id==='topupBtn'){toast('needs $5 in the piggy bank for one paw.')}
+  else if(b.id==='withdrawBtn'){toast('withdrawals are not part of this mock.')}
+  else if(b.id==='inviteBtn'){const t='https://example.com/invite/shibe-'+(hash(S.walks+7)%9000+1000);let pr;try{pr=navigator.clipboard.writeText(t)}catch(err){pr=Promise.reject(err)}pr.then(()=>toast('invite link copied (sample link).'),()=>toast('sample invite link: '+t))}
+  else if(b.dataset.pickdh){S.home=+b.dataset.pickdh;render()}
+  else if(b.hasAttribute('data-onb-walk')){if(S.last===today()||walk()){S.step=4;render()}}
+  else if(b.hasAttribute('data-onb-next')){if(S.step>=5){S.onb=false;S.view='dog'}else S.step++;render()}
+});
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+render();
+}
+</script>
+</body>
+</html>
