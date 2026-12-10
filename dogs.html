@@ -268,7 +268,7 @@ const sizeOf=p=>p<=0?'guest puppy':p<=3?'puppy':p<=19?'dog':'big dog';
 const tempOn=d=>S.temp&&d>=S.temp.from&&d<S.temp.to;
 const special=d=>{const t=dateOf(d);const md=(t.getUTCMonth()+1)+'-'+t.getUTCDate();return md==='12-6'?'Dogecoin birthday: double treats':md==='4-20'?'Doge Day: double treats':''};
 const packBase=(n,d)=>9+hash(n*7919+d)%11;
-const packCount=(n,d)=>packBase(n,d)+((S.home===n&&S.last===d)?1:0)+(S.home===n&&d>=today()?S.frens:0);
+const packCount=(n,d)=>packBase(n,d)+((S.home===n&&S.last===d)?1:0)+(S.home===n&&d>=today()?(S.frens||0):0);
 const streakNow=d=>S.last!==null&&(S.last>=d-1||(S.last===d-2&&freezeReady(d)))?S.streak:0;
 const isDouble=d=>(!!S.home&&S.double===d)||!!special(d);
 const freezeReady=d=>S.freezeAt===null||d-S.freezeAt>=7;
@@ -361,7 +361,7 @@ function render(){
   $('tempBtn').textContent=tempOn(d)?`active till ${fmtDay(S.temp.to)}`:'300 treats';
   $('piggyBones').innerHTML=`<span><svg width="26" height="14" viewBox="-14 -7 28 14"><use href="#bone" fill="#e0aa1f"/></svg>${num(S.piggy.doge,4)} DOGE</span><span><svg width="26" height="14" viewBox="-14 -7 28 14"><use href="#bone" fill="#9aa6b6"/></svg>${num(S.piggy.ltc,7)} LTC</span>`;
   const pv=S.piggy.doge*PRICE.doge+S.piggy.ltc*PRICE.ltc;
-  $('piggyNote').textContent=(S.paws>0?'':'Locked until you buy your own puppy; then it is yours. ')+`Worth about ${usd(pv,3)}. Withdrawal: once a week, from 20 DOGE or 0.005 LTC.`;
+  $('piggyNote').textContent=(S.paws>0?'':'Locked until you buy your own puppy; then it is yours. ')+`Worth about ${usd(pv,3)}. Withdrawal (proposed): once a week, from 20 DOGE or 0.005 LTC.`;
   $('topupBtn').disabled=S.paws<=0||pv<5;$('withdrawBtn').disabled=S.piggy.doge<20&&S.piggy.ltc<0.005||S.paws<=0;
   // profile
   $('profileKv').innerHTML=`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span><span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
@@ -404,7 +404,7 @@ function nextDay(){
 }
 function go(v){S.view=v;render();document.querySelector('.views').scrollTop=0}
 let opener=null;
-function lockBehind(){const on=!!S.onb||$('sheet').classList.contains('on');document.querySelectorAll('.phone>.bar,.phone>.demoline,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!S.onb||$('sheet').classList.contains('on'))}
+function lockBehind(){const sh=$('sheet').classList.contains('on'),on=!!S.onb||sh;document.querySelector('.demo').toggleAttribute('inert',sh);document.querySelectorAll('.phone>.bar,.phone>.demoline,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!S.onb||$('sheet').classList.contains('on'))}
 function sheet(t,html){opener=document.activeElement;$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('button')?.focus()}
 function closeSheet(){if(!$('sheet').classList.contains('on'))return;$('sheet').classList.remove('on');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus()}
 
@@ -415,10 +415,11 @@ function buy(p){
   if(p>free){sheet('This doghouse is full',`<p>No. ${h.n} has ${Math.max(0,free)} paws left. A dog lives in one doghouse, so pick one with room first.</p><button class="btn main" data-close data-go="village">Open Village</button>`);return}
   const nm=sizeOf(S.paws+p);
   sheet(`${p} paw${p>1?'s':''} for $${p*5}`,`<div class="kv"><span>Your dog after this</span><span>${nm}, ${S.paws+p} paws</span><span>Doghouse</span><span>No. ${h.n} ${h.name}</span><span>Hash</span><span>${(S.paws+p)*25} MH/s</span></div>
-  <div class="plain">A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. This is not income and not an investment. You can change your mind within 14 days.</div>
+  <div class="plain">A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. This is not income and not an investment. Proposed: you can change your mind within 14 days.</div>
   <p class="small">Play mode: no money moves, nothing is charged.</p><div class="row"><button class="btn main" data-confirm="${p}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
 }
 function presetSet(k){
+  $('sheet').classList.remove('on');
   const d=base;S=fresh();
   if(k!=='new'){S.onb=false;S.home=13;S.last=d-1;S.freezeAt=d-9}
   if(k==='guest')Object.assign(S,{treats:310,streak:6,best:6,walks:21,season:21});
@@ -456,11 +457,11 @@ document.addEventListener('click',e=>{
   else if(b.dataset.preset)presetSet(b.dataset.preset);
   else if(b.dataset.dh){const x=FLEET.find(f=>f.n===+b.dataset.dh);if(x.st==='closed'){toast('not open yet: opens at 403 paws in No. 13.');return}
     const mine=S.home===x.n, owner=S.paws>0;
-    sheet(`No. ${x.n} ${x.name}`,`<p><span class="dot st-${x.st}"></span> <b>${ST[x.st][0]}</b>: ${ST[x.st][1]}. <span class="small">(sample status)</span></p><div class="kv"><span>Machine</span><span>Antminer L9 ${x.g}G</span><span>Paws sold</span><span>${x.sold+(mine?S.paws:0)} of ${x.cap}</span><span>Pack</span><span>${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. If a machine is down for more than 48 hours, its dogs move to a doghouse with room.</p>
+    sheet(`No. ${x.n} ${x.name}`,`<p><span class="dot st-${x.st}"></span> <b>${ST[x.st][0]}</b>: ${ST[x.st][1]}. <span class="small">(sample status)</span></p><div class="kv"><span>Machine</span><span>Antminer L9 ${x.g}G</span><span>Paws sold</span><span>${x.sold+(mine?S.paws:0)} of ${x.cap}</span><span>Pack</span><span>${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Proposed: if a machine is down for more than 48 hours, its dogs move to a doghouse with room.</p>
     <div class="row">${mine?'<button class="btn" data-close>Your dog lives here</button>':owner?'<button class="btn" data-close>Your dog lives in No. '+S.home+'</button>':`<button class="btn main" data-movedh="${x.n}">Move my puppy here</button>`}<button class="btn" data-close>Close</button></div>`)}
-  else if(b.dataset.movedh){S.home=+b.dataset.movedh;closeSheet();render();toast(`your puppy moved to No. ${S.home}. wow.`)}
+  else if(b.dataset.movedh){S.home=+b.dataset.movedh;closeSheet();render();document.querySelector(`[data-dh="${S.home}"]`)?.focus();toast(`your puppy moved to No. ${S.home}. wow.`)}
   else if(b.dataset.buy)buy(+b.dataset.buy);
-  else if(b.dataset.confirm){S.paws+=+b.dataset.confirm;closeSheet();render();toast(`such dog. your ${sizeOf(S.paws)} has ${S.paws} paws.`)}
+  else if(b.dataset.confirm){const p=b.dataset.confirm;S.paws+=+p;closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus();toast(`such dog. your ${sizeOf(S.paws)} has ${S.paws} paws.`)}
   else if(b.hasAttribute('data-close')){closeSheet();if(b.dataset.go)go(b.dataset.go)}
   else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();toast('temporary puppy for 7 days. +25 MH/s. wow.')}
   else if(b.id==='topupBtn'){toast('needs $5 in the piggy bank for one paw.')}
