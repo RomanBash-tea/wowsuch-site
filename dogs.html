@@ -122,7 +122,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .plaque b{font:900 16px/1 var(--sans);white-space:nowrap}
 .vbtn{display:inline-flex;align-items:center;gap:6px;border:0;min-height:34px;padding:4px 8px 6px;background:var(--s1);color:var(--W);font:800 14px/1 var(--sans);box-shadow:inset 0 -4px 0 var(--K),inset 4px 4px 0 var(--s2)}
 .vbtn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--K)}
-.plus{position:absolute;left:188px;top:226px;font:900 30px/1 var(--sans);color:var(--Y);text-shadow:var(--ol);opacity:0;pointer-events:none}
+.plus{position:absolute;left:188px;top:244px;font:900 30px/1 var(--sans);color:var(--Y);text-shadow:var(--ol);opacity:0;pointer-events:none}
 .plus.go{animation:up 1.3s steps(6)}
 @keyframes up{0%{opacity:0;transform:translateY(12px)}15%{opacity:1}100%{opacity:0;transform:translateY(-48px)}}
 /* floating doge-speak: decorative (aria-hidden), fixed slots clear of the label, the bubble and the doghouse */
@@ -546,6 +546,10 @@ const DL=(()=>{
      resolves {ok:false, reason:'account_changed'}. */
   let gen=0;
   const chkGen=g=>{if(g!==gen)throw MOVED()};
+  /* dropReason: why the last generation ended when it ended with NO new account ('signed_out' = the session ended on a
+     401 here). A call discarded by the guard then reports that, not 'account_changed' (no other account exists). */
+  let dropReason=null;
+  const staleRes=()=>({ok:false,reason:!session&&dropReason?dropReason:'account_changed'});
   /* Compare the stored session with ours. 'same' | 'adopted' (same account, another tab refreshed: take its tokens) |
      'moved' (the key was removed, i.e. signed out elsewhere, or now holds ANOTHER account): drop everything this tab
      holds for the old account, never write it back, and reconnect with whatever the key now holds. */
@@ -555,7 +559,7 @@ const DL=(()=>{
     const s=loadSession(), valid=!!(s&&s.access_token);
     if(!session)return valid?(session=s,'adopted'):'same';
     if(!valid||(s.user_id&&session.user_id&&s.user_id!==session.user_id)){
-      gen++;
+      gen++;dropReason=null;
       session=valid?s:null;
       Object.assign(state,{on:false,me:null,houses:null,failed:false});
       setTimeout(()=>{emit();if(session)connect()},0);
@@ -600,7 +604,8 @@ const DL=(()=>{
         applySession(data.session,data.user_id||session.user_id,data.email||session.email);
         return true;
       }catch(e){
-        if(e&&e.network)return 'network'; // a network blip is not a rejected session
+        // a network blip, or a 2xx whose body was lost, is not a rejected session: keep it (and village.html's)
+        if(e&&(e.network||e.bodyUnreadable))return 'network';
         if(g!==gen||!session)return 'moved';
         // the game could not answer (5xx): keep the shared session (village.html's too), as for a network blip
         if(e&&e.status>=500)return 'network';
@@ -638,7 +643,10 @@ const DL=(()=>{
       if(ok==='network'){const n=new Error('network');n.network=true;throw n}
       if(ok==='moved')throw MOVED();
       if(ok!==true)throw err;
-      return await apiOnce(path,Object.assign({},opts,{noAuthRetry:true}));
+      // a 401 on the retry right after a successful refresh is the server's problem, not a stale shared key: mark it so
+      // the session ends in this tab without clearing the key the Village tab still uses
+      try{return await apiOnce(path,Object.assign({},opts,{noAuthRetry:true}))}
+      catch(e2){if(e2&&e2.status===401)e2.afterRefresh=true;throw e2}
     }
   }
   async function apiOnce(path,opts){
@@ -662,13 +670,13 @@ const DL=(()=>{
     if(unreadable){const err=new Error('reply lost');err.status=resp.status;err.bodyUnreadable=true;throw err}
     return data;
   }
-  function dropSession(force){gen++;clearSession(force);session=null;Object.assign(state,{on:false,me:null,houses:null,failed:false})}
+  function dropSession(force,keepKey){gen++;dropReason=force?null:'signed_out';if(!keepKey)clearSession(force);session=null;Object.assign(state,{on:false,me:null,houses:null,failed:false})}
   // error -> reason code; a 401 that survived the refresh ends the session
   function fail(e,codes){
     // account_changed: the shared key moved under us (signed out, or another account, in another tab); syncSession()
     // has already reset this tab and reconnects, so nothing is dropped here
     const r=!e?'server':e.moved?'account_changed':e.network?'network':e.bodyUnreadable?'lost_reply':e.status===401?'signed_out':(e.code&&codes&&codes.includes(e.code))?e.code:'server';
-    if(r==='signed_out')dropSession();
+    if(r==='signed_out')dropSession(false,!!e.afterRefresh);
     return {ok:false,reason:r};
   }
   const pad=n=>String(n).padStart(2,'0');
@@ -711,16 +719,23 @@ const DL=(()=>{
 
   // connGen: the generation whose connect() owns the 'connecting' flag; a stale connect never clears a newer one's flag,
   // and never writes on/me over what the newer connect (or a sign-out) set
-  let connGen=-1;
-  async function connect(){
-    if(!session||!session.access_token)return notLive;
+  // single-flight per generation: a second connect (Try again while connecting) joins the first, so a late failure of
+  // one can never undo the other's success
+  let connGen=-1, connInFlight=null;
+  function connect(){
+    if(!session||!session.access_token)return Promise.resolve(notLive);
+    if(connInFlight&&connGen===gen)return connInFlight;
     const g=gen;connGen=g;
     state.connecting=true;state.failed=false;emit();
-    try{const hp=housesRaw(g);await fetchMe(g);await hp;chkGen(g);state.on=true;return {ok:true}}
-    catch(e){
-      if(g!==gen)return {ok:false,reason:'account_changed'};
-      state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out'&&r.reason!=='account_changed')state.failed=true;return r}
-    finally{if(connGen===g)state.connecting=false;emit()}
+    const p=(async()=>{
+      try{const hp=housesRaw(g);await fetchMe(g);await hp;chkGen(g);state.on=true;return {ok:true}}
+      catch(e){
+        if(g!==gen)return staleRes();
+        state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out'&&r.reason!=='account_changed')state.failed=true;return r}
+      finally{if(connGen===g)state.connecting=false;if(connInFlight===p)connInFlight=null;emit()}
+    })();
+    connInFlight=p;
+    return p;
   }
   async function signIn(email,password,isNew){
     const g=gen;
@@ -741,18 +756,21 @@ const DL=(()=>{
     if(g!==gen)return {ok:false,reason:'account_changed'};
     if(!data||!data.session||!data.session.access_token)return {ok:false,reason:'no_session'};
     // a new account generation: anything still in flight for the previous session is discarded when it lands
-    gen++;
+    gen++;dropReason=null;
     applySession(data.session,data.user_id,data.email||email);
     const r=await connect();
-    return r.ok?{ok:true,data:{has_dog:!!state.me.has_dog}}:{ok:false,reason:r.reason,signedIn:r.reason!=='signed_out'};
+    if(r.ok&&!state.me)return {ok:false,reason:'account_changed'}; // signed out or switched in the same instant
+    return r.ok?{ok:true,data:{has_dog:!!state.me.has_dog}}:{ok:false,reason:r.reason,signedIn:r.reason!=='signed_out'&&r.reason!=='account_changed'};
   }
   function signOut(){dropSession(true);emit();return {ok:true}}
-  let meInFlight=null, meGen=-1;
+  // single-flight per generation AND walk day: a refresh begun before midnight is never handed to an ask about the new day
+  let meInFlight=null, meGen=-1, meDay=null;
   function refresh(){
     if(!session)return Promise.resolve(notLive);
-    if(meInFlight&&meGen===gen)return meInFlight;
-    const g=gen;meGen=g;
-    const p=fetchMe(g).then(()=>({ok:true}),e=>g!==gen?{ok:false,reason:'account_changed'}:fail(e)).then(r=>{if(meInFlight===p)meInFlight=null;emit();return r});
+    const day=dayCtx().local_date;
+    if(meInFlight&&meGen===gen&&meDay===day)return meInFlight;
+    const g=gen;meGen=g;meDay=day;
+    const p=fetchMe(g).then(()=>({ok:true}),e=>g!==gen?staleRes():fail(e)).then(r=>{if(meInFlight===p)meInFlight=null;emit();return r});
     meInFlight=p;
     return p;
   }
@@ -768,14 +786,19 @@ const DL=(()=>{
     try{
       await ensureFreshSession();chkGen(g);
       const r=await api('/dogs/me/walk',{method:'POST',body:{local_date:ctx.local_date,tz_offset_min:ctx.tz}})||{};chkGen(g);
-      Object.assign(m,{walked_today:true,streak:N(r.streak),treats:N(r.treats),walks:N(m.walks)+1,pack_today:N(m.pack_today)+1});
-      if(r.freeze_used)m.freeze_ready=false;
+      // write into the CURRENT me: a refresh during the walk replaces the object (same account), and the old one is dead
+      const cur=state.me||m;
+      // a refresh that already read this walk has the counters right: take only the server's numbers then
+      const was=!!cur.walked_today;
+      Object.assign(cur,{walked_today:true,streak:N(r.streak),treats:N(r.treats)});
+      if(!was)Object.assign(cur,{walks:N(cur.walks)+1,pack_today:N(cur.pack_today)+1});
+      if(r.freeze_used)cur.freeze_ready=false;
       return {ok:true,data:r};
     }catch(e){
       // the account changed while the walk was out: whatever it did belongs to the old account; write nothing here
-      if(g!==gen)return {ok:false,reason:'account_changed'};
+      if(g!==gen)return staleRes();
       const r=fail(e,['already_walked','bad_local_date','date_before_last_walk','no_dog']);
-      if(r.reason==='already_walked')m.walked_today=true;
+      if(r.reason==='already_walked')(state.me||m).walked_today=true;
       if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'||r.reason==='no_dog')await fetchMe(g).catch(()=>{});
       return r;
     }finally{state.walking=false;emit()}
@@ -792,7 +815,7 @@ const DL=(()=>{
       Promise.all([fetchMe(g).catch(()=>{}),housesRaw(g)]).then(emit);
       return {ok:true,data:{first}};
     }catch(e){
-      if(g!==gen)return {ok:false,reason:'account_changed'};
+      if(g!==gen)return staleRes();
       const r=fail(e,['owner_cannot_move','doghouse_not_open','no_such_doghouse']);
       if(r.reason==='owner_cannot_move')await fetchMe(g).catch(()=>{});
       if(r.reason==='doghouse_not_open'||r.reason==='no_such_doghouse')await housesRaw(g);
@@ -816,7 +839,7 @@ const DL=(()=>{
       const before=N(state.me.paws);state.me.paws=N(r.paws);bumpHouse(n,state.me.paws-before);
       return {ok:true,data:{paws:state.me.paws}};
     }catch(e){
-      if(g!==gen)return {ok:false,reason:'account_changed'};
+      if(g!==gen)return staleRes();
       const r=fail(e,['doghouse_full','no_dog']);
       if(r.reason==='doghouse_full')await housesRaw(g);
       if(r.reason==='no_dog')await fetchMe(g).catch(()=>{});
@@ -1267,6 +1290,7 @@ document.addEventListener('submit',async e=>{
   if(r.ok){closeSheet();render();toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
   say(r.signedIn?"You're signed in, but your dog didn't load. Try again from Profile in a minute."
     :({no_session:"The game didn't sign you in. Try logging in.",
+       account_changed:'The sign-in in this browser changed while you were signing in, so this page now follows it.',
        network:"Can't reach the game right now. Try again in a minute, or keep playing the demo.",
        email_taken:'That email already has an account. Choose "I have one" to log in.',
        bad_credentials:"That email and password don't match.",
