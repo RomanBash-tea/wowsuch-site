@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=400">
+<title>WoWSuch - Dog home (style B)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:400px;height:860px;overflow:hidden;background:#FFF8EF}
+.sb-phone{position:relative;width:400px;height:860px;overflow:hidden;background:#FFF8EF;font-family:'Nunito',system-ui,sans-serif;color:#2E1C10;padding:0 12px}
+.sb-top{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.sb-brand{display:flex;align-items:center;gap:6px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;color:#2E1C10;letter-spacing:.2px}
+.sb-brand svg{width:22px;height:22px}
+.sb-demo{font-size:12px;font-weight:800;color:#7A3A0E;background:#FFE6CC;border:1px solid #F6CFA6;border-radius:999px;padding:5px 10px;line-height:1}
+.sb-scene{position:relative;height:404px;border-radius:26px;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 10px 24px rgba(120,70,20,.12),0 2px 4px rgba(120,70,20,.08)}
+.sb-scene svg{display:block;width:376px;height:404px}
+.sb-phrase{font-family:'Fredoka',sans-serif;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.sb-plq{font-family:'Fredoka',sans-serif;font-weight:600;font-size:10px;fill:#FFF1DC}
+.sb-l9{font-family:'Fredoka',sans-serif;font-weight:700;font-size:9.5px;fill:#fff}
+.sb-led{animation:sb-pulse 2.4s ease-in-out infinite}
+@keyframes sb-pulse{50%{opacity:.55}}
+.sb-status{margin-top:10px;padding:0 6px}
+.sb-st-main{display:flex;align-items:center;gap:8px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;line-height:26px;color:#2E1C10}
+.sb-dot{width:10px;height:10px;border-radius:50%;background:#27A36B;box-shadow:0 0 0 4px #D4F0E1}
+.sb-st-sub{margin-top:2px;padding-left:18px;font-size:13px;font-weight:700;color:#6E5444}
+.sb-stats{margin-top:10px;display:grid;grid-template-columns:.82fr 1.18fr;gap:8px}
+.sb-card{background:#fff;border-radius:18px;box-shadow:0 1px 0 #F1E4D3,0 6px 16px rgba(120,70,20,.07);padding:10px 12px;display:flex;align-items:center;gap:10px}
+.sb-ic{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center}
+.sb-ic svg{width:22px;height:22px}
+.sb-ic-o{background:#FFE7D1}
+.sb-ic-t{background:#DDF1F6}
+.sb-lab{font-size:12px;font-weight:800;color:#6E5444;line-height:15px}
+.sb-num{font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px;line-height:27px;color:#2E1C10}
+.sb-num small{font-size:15px;font-weight:600;color:#2E1C10;margin-left:2px}
+.sb-hint{font-size:11.5px;font-weight:800;color:#0D6F86;line-height:14px;white-space:nowrap}
+.sb-goal{margin-top:8px;display:block;padding:10px 14px 9px}
+.sb-goal-row{display:flex;justify-content:space-between;align-items:baseline}
+.sb-goal-t{font-size:14px;font-weight:800;color:#2E1C10}
+.sb-goal-n{font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;color:#2E1C10}
+.sb-goal-n span{color:#6E5444;font-weight:500}
+.sb-bar{margin:6px 0 5px;height:12px;border-radius:999px;background:#E3F1F4;box-shadow:inset 0 1px 2px rgba(13,111,134,.15);overflow:hidden}
+.sb-bar i{display:block;width:70%;height:100%;border-radius:999px;background:#1E9BB8;box-shadow:inset 0 3px 0 rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.08)}
+.sb-goal-s{font-size:12px;font-weight:700;color:#6E5444}
+.sb-walk{margin-top:12px;width:100%;height:66px;border:0;border-radius:20px;background:#E0631A;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 6px 0 #A6420A,0 12px 20px rgba(166,66,10,.25);font-family:inherit}
+.sb-walk-l{display:flex;align-items:center;gap:8px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:28px;letter-spacing:.3px}
+.sb-walk-l svg{width:24px;height:24px}
+.sb-walk-s{font-size:12.5px;font-weight:800;line-height:1;background:#A6420A;border-radius:999px;padding:4px 10px}
+.sb-tabs{position:absolute;left:0;right:0;bottom:0;height:72px;background:#fff;border-top:1px solid #F1E4D3;box-shadow:0 -6px 18px rgba(120,70,20,.06);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px 8px}
+.sb-tab{border:0;background:none;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:800;color:#76604F;cursor:pointer;min-height:56px}
+.sb-tab .sb-ti{width:52px;height:30px;border-radius:15px;display:grid;place-items:center}
+.sb-tab svg{width:24px;height:24px}
+.sb-tab-on{color:#B44C0E}
+.sb-tab-on .sb-ti{background:#FFE6CC}
+</style>
+</head>
+<body>
+<div class="sb-phone">
+  <header class="sb-top">
+    <div class="sb-brand"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5.2" ry="4.4" fill="#EE8A3A"/><circle cx="5.6" cy="10" r="2.4" fill="#EE8A3A"/><circle cx="9.4" cy="6" r="2.4" fill="#EE8A3A"/><circle cx="14.6" cy="6" r="2.4" fill="#EE8A3A"/><circle cx="18.4" cy="10" r="2.4" fill="#EE8A3A"/></svg>WoWSuch</div>
+    <div class="sb-demo">Demo · play mode · no real money</div>
+  </header>
+
+  <div class="sb-scene">
+    <svg viewBox="0 0 376 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Biscuit the shiba digging in front of doghouse No. 1">
+      <defs>
+        <linearGradient id="sb-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#BDE3F2"/>
+          <stop offset=".62" stop-color="#FFEFD9"/>
+        </linearGradient>
+        <radialGradient id="sb-glow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#7DF3D2" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#7DF3D2" stop-opacity="0"/>
+        </radialGradient>
+        <path id="sb-head" d="M140 120C184 120 210 148 211 184C212 220 182 242 140 242C98 242 68 220 69 184C70 148 96 120 140 120Z"/>
+        <path id="sb-body" d="M102 238C98 270 108 304 138 318C166 326 200 324 222 316L262 300C280 286 282 256 266 238C250 222 222 218 196 222C170 226 140 232 102 238Z"/>
+        <path id="sb-hs" d="M0 -100H110V-16Q110 0 94 0H16Q0 0 0 -16Z"/>
+        <clipPath id="sb-ch"><use href="#sb-head"/></clipPath>
+        <clipPath id="sb-cb"><use href="#sb-body"/></clipPath>
+        <clipPath id="sb-chn"><circle cx="246" cy="288" r="36"/></clipPath>
+        <clipPath id="sb-chs"><use href="#sb-hs"/></clipPath>
+      </defs>
+
+      <!-- sky, sun, clouds -->
+      <rect width="376" height="404" fill="url(#sb-sky)"/>
+      <circle cx="318" cy="58" r="44" fill="#FFF4D6" opacity=".7"/>
+      <circle cx="318" cy="58" r="26" fill="#FFE4A6"/>
+      <circle cx="310" cy="50" r="9" fill="#FFEFC8"/>
+      <g>
+        <ellipse cx="96" cy="99" rx="38" ry="5" fill="#D7E9F2"/>
+        <g fill="#fff"><circle cx="76" cy="86" r="12"/><circle cx="96" cy="78" r="17"/><circle cx="117" cy="88" r="11"/><rect x="62" y="84" width="68" height="14" rx="7"/></g>
+        <ellipse cx="92" cy="74" rx="8" ry="4" fill="#fff" opacity=".9"/>
+      </g>
+      <g>
+        <ellipse cx="258" cy="122" rx="28" ry="4" fill="#E6EEF0"/>
+        <g fill="#fff"><circle cx="246" cy="112" r="9"/><circle cx="261" cy="106" r="12"/><circle cx="275" cy="113" r="8"/><rect x="236" y="110" width="48" height="10" rx="5"/></g>
+      </g>
+
+      <!-- far hills with tiny village -->
+      <path d="M0 250C60 222 122 228 184 244C244 224 312 214 376 236V320H0Z" fill="#C9E6D2"/>
+      <g fill="#ADD4BD">
+        <path d="M44 236h14v-9l-7-6l-7 6Z"/><path d="M64 234h11v-7l-5.5-5l-5.5 5Z"/>
+        <path d="M150 242h12v-8l-6-5l-6 5Z"/><path d="M196 236h10v-7l-5-4l-5 4Z"/>
+      </g>
+      <!-- mid hill -->
+      <path d="M0 284C80 260 170 264 240 282C300 268 348 264 376 270V404H0Z" fill="#A2D7AC"/>
+      <!-- front meadow -->
+      <path d="M0 330C100 312 260 316 376 326V404H0Z" fill="#8BC994"/>
+      <g fill="#71B57F">
+        <path d="M18 362q3-9 5 0q2-11 5 0q3-7 5 0Z"/><path d="M332 368q3-9 5 0q2-11 5 0q3-7 5 0Z"/>
+        <path d="M296 392q3-8 5 0q2-10 5 0q3-6 5 0Z"/><path d="M10 396q3-8 5 0q2-10 5 0Z"/>
+      </g>
+      <g><circle cx="40" cy="384" r="3" fill="#FFF3E2"/><circle cx="354" cy="388" r="3" fill="#FFC9C0"/><circle cx="318" cy="352" r="2.5" fill="#FFF3E2"/><circle cx="14" cy="340" r="2.5" fill="#FFC9C0"/></g>
+
+      <!-- doghouse (origin = front-left corner on the ground) -->
+      <g transform="translate(257 316) scale(.95)">
+        <ellipse cx="56" cy="2" rx="74" ry="8" fill="#4E7F52" opacity=".28"/>
+        <use href="#sb-hs" fill="#E5C48E"/>
+        <g clip-path="url(#sb-chs)">
+          <use href="#sb-hs" fill="#F7E3C1" transform="translate(-9 0)"/>
+          <rect x="0" y="-100" width="110" height="16" fill="#7A4A2A" opacity=".13"/>
+          <g stroke="#EAD1A6" stroke-width="2" stroke-linecap="round"><path d="M6 -52h16M6 -20h16M86 -10h16"/></g>
+        </g>
+        <path d="M-6 -94L55 -152L116 -94Z" fill="#1E9BB8" stroke="#1E9BB8" stroke-width="16" stroke-linejoin="round"/>
+        <path d="M55 -152L116 -94" stroke="#157E97" stroke-width="16" stroke-linecap="round" opacity=".55"/>
+        <path d="M-3 -100L51 -151" stroke="#6FCFE2" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="55" cy="-158" r="6.5" fill="#FFE4A6"/>
+        <!-- round gable vent with machine glow -->
+        <circle cx="55" cy="-116" r="11" fill="#145F72"/>
+        <circle class="sb-led" cx="55" cy="-116" r="8" fill="#7DF3D2" opacity=".35"/>
+        <g stroke="#1E9BB8" stroke-width="2.4" stroke-linecap="round"><path d="M47 -120h16M47 -116h16M47 -112h16"/></g>
+        <!-- plaque -->
+        <rect x="3" y="-88" width="104" height="22" rx="7" fill="#7B4A2B"/>
+        <rect x="3" y="-88" width="104" height="3" rx="1.5" fill="#9A6440"/>
+        <text class="sb-plq" x="55" y="-73" text-anchor="middle">No. 1 · Biscuit Hill</text>
+        <!-- door with the machine inside -->
+        <path d="M35 0V-34A20 20 0 0 1 75 -34V0Z" fill="#4A2B1D"/>
+        <circle class="sb-led" cx="55" cy="-18" r="22" fill="url(#sb-glow)" opacity=".5"/>
+        <rect x="43" y="-22" width="24" height="22" rx="3" fill="#2B1810"/>
+        <g fill="#7DF3D2" class="sb-led"><circle cx="48" cy="-17" r="1.6"/><circle cx="53" cy="-17" r="1.6"/></g>
+        <path d="M47 -10h16M47 -6h16" stroke="#4A2B1D" stroke-width="1.6"/>
+        <!-- L9 tag -->
+        <rect x="80" y="-42" width="26" height="15" rx="4" fill="#24485A"/>
+        <text class="sb-l9" x="93" y="-31" text-anchor="middle">L9</text>
+      </g>
+
+      <!-- birds + bowl -->
+      <g stroke="#5E8DA0" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"><path d="M176 52q5-5 9 0q4-5 9 0"/><path d="M200 70q4-4 7 0q3-4 7 0"/></g>
+      <g transform="translate(324 370)">
+        <ellipse cx="0" cy="8" rx="24" ry="5" fill="#4E7F52" opacity=".25"/>
+        <circle cx="-8" cy="-6" r="4" fill="#C9662A"/><circle cx="0" cy="-8" r="4.2" fill="#E07A30"/><circle cx="8" cy="-6" r="4" fill="#C9662A"/>
+        <path d="M-20 -4H20L15 6Q14 9 10 9H-10Q-14 9 -15 6Z" fill="#1E9BB8"/>
+        <rect x="-21" y="-6" width="42" height="5" rx="2.5" fill="#6FCFE2"/>
+      </g>
+
+      <!-- Biscuit (light from top-left) -->
+      <g transform="translate(-14 30) scale(.96)">
+        <ellipse cx="160" cy="350" rx="122" ry="11" fill="#4E7F52" opacity=".3"/>
+        <!-- hind leg, bent: hock behind the haunch, paw tucked under it -->
+        <path d="M258 306C272 314 274 328 266 340" stroke="#D06A26" stroke-width="19" stroke-linecap="round" fill="none"/>
+        <!-- torso -->
+        <use href="#sb-body" fill="#D06A26"/>
+        <g clip-path="url(#sb-cb)">
+          <use href="#sb-body" fill="#EE8A3A" transform="translate(-6 -7)"/>
+          <ellipse cx="196" cy="230" rx="42" ry="8" fill="#F7A862" opacity=".6"/>
+        </g>
+        <!-- haunch -->
+        <circle cx="246" cy="288" r="36" fill="#D06A26"/>
+        <g clip-path="url(#sb-chn)">
+          <circle cx="240" cy="282" r="36" fill="#EE8A3A"/>
+          <ellipse cx="234" cy="266" rx="17" ry="7" fill="#F7A862" opacity=".6" transform="rotate(-24 234 266)"/>
+        </g>
+        <path d="M215 268C209 290 213 310 228 323" stroke="#D06A26" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="254" cy="344" rx="15" ry="7.5" fill="#FFF3E2"/>
+        <g stroke="#E2BF96" stroke-width="2" stroke-linecap="round"><path d="M247 341v4M255 340v4"/></g>
+        <!-- tail, tight curl over the back -->
+        <path d="M238 240C226 212 240 192 259 196C277 200 275 224 259 223" fill="none" stroke="#C9662A" stroke-width="21" stroke-linecap="round" transform="translate(2 3)"/>
+        <path d="M238 240C226 212 240 192 259 196C277 200 275 224 259 223" fill="none" stroke="#EE8A3A" stroke-width="21" stroke-linecap="round"/>
+        <path d="M245 232C238 214 248 204 259 207C268 210 267 218 261 219" fill="none" stroke="#FFF3E2" stroke-width="7" stroke-linecap="round"/>
+        <path d="M235 214C237 202 246 193 257 192" fill="none" stroke="#F9B676" stroke-width="4" stroke-linecap="round"/>
+        <!-- chest bib -->
+        <path d="M110 248C116 298 130 322 146 328C166 322 180 298 184 252Z" fill="#FFF3E2"/>
+        <!-- dirt mound (behind the digging paw) + bone -->
+        <path d="M22 352C26 330 44 316 64 314C80 302 108 304 122 318C138 322 154 336 158 352Z" fill="#9C5E34"/>
+        <path d="M36 334C46 320 60 316 74 316" stroke="#BE7F4A" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M100 308C110 308 118 312 124 318" stroke="#BE7F4A" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <g transform="rotate(32 44 318)">
+          <rect x="28" y="313" width="32" height="10" rx="5" fill="#FFF8EC"/>
+          <circle cx="29" cy="313" r="6" fill="#FFF8EC"/><circle cx="29" cy="323" r="6" fill="#FFF8EC"/>
+          <path d="M30 322h26" stroke="#E6D2B3" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <path d="M36 344C42 330 62 328 70 340Z" fill="#9C5E34"/>
+        <!-- planted front leg, beside the mound -->
+        <path d="M166 266L170 338" stroke="#E98434" stroke-width="28" stroke-linecap="round"/>
+        <path d="M159 280L161 326" stroke="#F49A50" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+        <path d="M179 282L181 334" stroke="#D06A26" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+        <ellipse cx="171" cy="345" rx="15" ry="8.5" fill="#FFF3E2"/>
+        <g stroke="#E2BF96" stroke-width="2" stroke-linecap="round"><path d="M166 341v4M176 341v4"/></g>
+        <!-- digging front leg, angled forward and down into the mound -->
+        <path d="M124 262Q112 294 94 314" stroke="#E07A30" stroke-width="28" stroke-linecap="round" fill="none"/>
+        <path d="M114 270Q105 292 92 306" stroke="#F49A50" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/>
+        <ellipse cx="88" cy="321" rx="15" ry="9.5" fill="#FFF3E2" transform="rotate(-18 88 321)"/>
+        <path d="M56 338C64 318 92 313 117 326C121 334 115 340 104 343Z" fill="#9C5E34"/>
+        <path d="M66 326C78 318 96 317 110 323" stroke="#BE7F4A" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <g fill="#8A512C"><circle cx="76" cy="332" r="3"/><circle cx="98" cy="330" r="2.5"/><circle cx="110" cy="334" r="2"/></g>
+        <g fill="#7E4626"><circle cx="48" cy="342" r="2.5"/><circle cx="126" cy="344" r="2.2"/><circle cx="140" cy="340" r="2"/></g>
+        <!-- dirt flicking back off the paw -->
+        <g fill="#9C5E34"><circle cx="58" cy="292" r="5"/><circle cx="42" cy="302" r="3.5"/><circle cx="72" cy="276" r="3"/><circle cx="36" cy="282" r="2.5"/><circle cx="54" cy="264" r="2"/><circle cx="28" cy="310" r="2.5"/></g>
+        <g fill="#BE7F4A"><circle cx="66" cy="304" r="2.6"/><circle cx="46" cy="284" r="2"/></g>
+        <g stroke="#9C5E34" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".45"><path d="M82 304q-12-16-28-18"/><path d="M78 314q-18-8-34-2"/></g>
+        <!-- bandana -->
+        <path d="M90 234Q140 260 190 234L184 252Q160 270 140 292Q120 270 96 252Z" fill="#1E9BB8"/>
+        <path d="M140 292Q156 274 176 258Q160 262 140 266Z" fill="#157E97"/>
+        <path d="M92 238Q140 262 188 238" stroke="#6FCFE2" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g fill="#fff" opacity=".9"><circle cx="122" cy="258" r="2.2"/><circle cx="140" cy="262" r="2.2"/><circle cx="158" cy="258" r="2.2"/><circle cx="132" cy="274" r="2"/><circle cx="148" cy="274" r="2"/></g>
+        <!-- ears -->
+        <path d="M82 158C76 132 74 108 80 94C83 87 90 86 95 90C108 102 121 117 130 132Z" fill="#D06A26"/>
+        <path d="M89 146C86 128 86 112 89 104C99 113 108 124 114 134Z" fill="#FFD8C4"/>
+        <path d="M198 158C204 132 206 108 200 94C197 87 190 86 185 90C172 102 159 117 150 132Z" fill="#E07A30"/>
+        <path d="M191 146C194 128 194 112 191 104C181 113 172 124 166 134Z" fill="#FFD8C4"/>
+        <!-- head -->
+        <use href="#sb-head" fill="#D06A26"/>
+        <g clip-path="url(#sb-ch)">
+          <use href="#sb-head" fill="#EE8A3A" transform="translate(-6 -6)"/>
+          <ellipse cx="114" cy="138" rx="20" ry="7" fill="#F9B676" opacity=".4"/>
+          <path d="M74 202C84 182 116 176 140 190C164 176 196 182 206 202C208 228 180 244 140 244C100 244 72 228 74 202Z" fill="#FFF3E2"/>
+          <path d="M100 236C120 246 160 246 182 236C170 248 112 248 100 236Z" fill="#F1DEC2"/>
+        </g>
+        <ellipse cx="112" cy="160" rx="8" ry="5" fill="#FFF3E2"/>
+        <ellipse cx="168" cy="160" rx="8" ry="5" fill="#FFF3E2"/>
+        <!-- eyes -->
+        <ellipse cx="111" cy="184" rx="11.5" ry="13" fill="#2B1A12"/>
+        <ellipse cx="169" cy="184" rx="11.5" ry="13" fill="#2B1A12"/>
+        <circle cx="115" cy="178" r="4.4" fill="#fff"/><circle cx="173" cy="178" r="4.4" fill="#fff"/>
+        <circle cx="107" cy="190" r="2" fill="#fff" opacity=".8"/><circle cx="165" cy="190" r="2" fill="#fff" opacity=".8"/>
+        <!-- cheeks -->
+        <ellipse cx="92" cy="210" rx="12" ry="7" fill="#FF9C86" opacity=".55"/>
+        <ellipse cx="188" cy="210" rx="12" ry="7" fill="#FF9C86" opacity=".55"/>
+        <!-- mouth -->
+        <path d="M126 210C129 234 151 234 154 210C147 216 133 216 126 210Z" fill="#6B2318"/>
+        <path d="M131 222C134 232 146 232 149 222C145 219 135 219 131 222Z" fill="#FF8A93"/>
+        <path d="M122 208Q131 217 140 209Q149 217 158 208" stroke="#2B1A12" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M140 203V209" stroke="#2B1A12" stroke-width="3" stroke-linecap="round"/>
+        <!-- nose -->
+        <path d="M130 197Q140 191 150 197Q148 205 140 207Q132 205 130 197Z" fill="#2B1A12"/>
+        <ellipse cx="137" cy="196" rx="3.5" ry="1.8" fill="#fff" opacity=".55"/>
+
+      </g>
+
+      <!-- doge-speak -->
+      <text class="sb-phrase" x="30" y="66" font-size="21" fill="#0D6F86" transform="rotate(-6 30 66)">such digging</text>
+      <text class="sb-phrase" x="196" y="160" font-size="24" fill="#B44C0E" transform="rotate(8 196 160)">wow</text>
+    </svg>
+  </div>
+
+  <section class="sb-status">
+    <div class="sb-st-main"><span class="sb-dot"></span>Biscuit is digging</div>
+    <div class="sb-st-sub">Biscuit Hill · No. 1 mirrors a real L9</div>
+  </section>
+
+  <div class="sb-stats">
+    <div class="sb-card">
+      <div class="sb-ic sb-ic-o"><svg viewBox="0 0 24 24"><g fill="#E0631A"><rect x="6" y="10" width="12" height="4" rx="2"/><circle cx="6" cy="10" r="2.6"/><circle cx="6" cy="14" r="2.6"/><circle cx="18" cy="10" r="2.6"/><circle cx="18" cy="14" r="2.6"/></g></svg></div>
+      <div><div class="sb-lab">Treats</div><div class="sb-num">120</div></div>
+    </div>
+    <div class="sb-card">
+      <div class="sb-ic sb-ic-t"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5c0 2 1 3 2 3c0-3-1-5 1-8.5Z" fill="#1E9BB8"/></svg></div>
+      <div><div class="sb-lab">Streak</div><div class="sb-num">5<small>days</small></div><div class="sb-hint">2 more days → +30 treats</div></div>
+    </div>
+  </div>
+
+  <div class="sb-card sb-goal">
+    <div class="sb-goal-row"><div class="sb-goal-t">Pack walks today</div><div class="sb-goal-n">14 <span>/ 20</span></div></div>
+    <div class="sb-bar"><i></i></div>
+    <div class="sb-goal-s">20 walks → double treats tomorrow</div>
+  </div>
+
+  <button class="sb-walk" type="button">
+    <span class="sb-walk-l"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5.2" ry="4.4" fill="#fff"/><circle cx="5.6" cy="10" r="2.4" fill="#fff"/><circle cx="9.4" cy="6" r="2.4" fill="#fff"/><circle cx="14.6" cy="6" r="2.4" fill="#fff"/><circle cx="18.4" cy="10" r="2.4" fill="#fff"/></svg>Walk</span>
+    <span class="sb-walk-s">+10 treats · once a day</span>
+  </button>
+
+  <nav class="sb-tabs">
+    <button class="sb-tab sb-tab-on" type="button"><span class="sb-ti"><svg viewBox="0 0 24 24"><path d="M5 4l4 4h6l4-4l1 8c0 5-4 8-8 8s-8-3-8-8Z" fill="#E0631A"/><path d="M7 14c1-2 3.5-2.5 5-1c1.5-1.5 4-1 5 1c0 2.5-2.2 4-5 4s-5-1.5-5-4Z" fill="#FFF3E2"/><circle cx="9.3" cy="11.5" r="1.2" fill="#2B1A12"/><circle cx="14.7" cy="11.5" r="1.2" fill="#2B1A12"/><circle cx="12" cy="14.2" r="1.1" fill="#2B1A12"/></svg></span>Dog</button>
+    <button class="sb-tab" type="button"><span class="sb-ti"><svg viewBox="0 0 24 24" fill="none" stroke="#76604F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20V12l5-4l5 4v8Z"/><path d="M13 20v-6l4-3l4 3v6"/><path d="M7 20v-4h2v4"/><path d="M2 20h20"/></svg></span>Village</button>
+    <button class="sb-tab" type="button"><span class="sb-ti"><svg viewBox="0 0 24 24" fill="none" stroke="#76604F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 8h14l-1 12H6Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></span>Shop</button>
+    <button class="sb-tab" type="button"><span class="sb-ti"><svg viewBox="0 0 24 24" fill="none" stroke="#76604F" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="9" r="4"/><path d="M4.5 20c1.2-3.6 4.2-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg></span>Profile</button>
+  </nav>
+</div>
+</body>
+</html>
