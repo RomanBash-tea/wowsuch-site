@@ -529,7 +529,8 @@ const DL=(()=>{
     try{const r=await api('/dogs/doghouses');if(r&&Array.isArray(r.doghouses)){state.houses=r.doghouses;return true}return false}
     catch(e){return false}
   }
-  function bumpHouse(n,dp){const x=(state.houses||[]).find(h=>N(h.doghouse_no)===n);if(x&&dp)x.demo_paws_sold=N(x.demo_paws_sold)+dp}
+  // paws_sold is the server's TOTAL (demo baseline + real paws), so a pack bought here adds to it, not to the baseline
+  function bumpHouse(n,dp){const x=(state.houses||[]).find(h=>N(h.doghouse_no)===n);if(x&&dp)x.paws_sold=N(x.paws_sold)+dp}
   const live=()=>state.on&&!!state.me;
   const notLive={ok:false,reason:'no_session'}, busy={ok:false,reason:'busy'};
 
@@ -642,7 +643,7 @@ const curDay=()=>{if(!isLive())return today();const [y,mo,dd]=DL.dayCtx().local_
 const STMAP={digging:'dig',napping:'nap',at_the_vet:'vet',not_open:'closed'};
 function mapHouse(x){
   const cap=N(x.capacity_paws),st=x.open===false?'closed':(STMAP[x.status]||'nap');
-  return {n:N(x.doghouse_no),name:String(x.name??''),g:Math.round(cap/40),cap,sold:N(x.paws_sold)+N(x.demo_paws_sold),st,open:st!=='closed',dogs:N(x.real_dogs),mirror:!!x.mirrors_a_machine};
+  return {n:N(x.doghouse_no),name:String(x.name??''),g:Math.round(cap/40),cap,sold:N(x.paws_sold),st,open:st!=='closed',dogs:N(x.real_dogs),mirror:!!x.mirrors_a_machine};
 }
 const fleet=()=>isLive()?(liveState.houses||[]).map(mapHouse).sort((a,b)=>a.n-b.n):FLEET;
 // one view of the player, whichever mode
