@@ -107,6 +107,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .dignight h3{margin:0 0 4px;font:600 13px/1.3 Inter,system-ui,sans-serif;color:var(--mute)}
 .dignight .you{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:15px;margin:2px 0 2px;font-variant-numeric:tabular-nums}
 .dignight .you span:last-child{text-align:right}
+.dignight .you span:only-child{text-align:left}
 .dignight details{border-top:1px solid var(--line);margin-top:8px}
 .dignight summary{padding:11px 0;font-weight:600;font-size:14px;cursor:pointer}
 .dignight table{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 10px}
@@ -170,6 +171,21 @@ h2.t{font:700 26px/1.1 var(--comic);margin:14px 0 6px}
 .toast.on{opacity:1;max-height:120px;padding:10px 14px;margin:6px 16px;box-shadow:inset 0 0 0 1px light-dark(transparent,#5a4834)}
 .tabs{order:2}
 .phone.onbon .toast{position:absolute;left:16px;right:16px;top:12px;margin:0;z-index:8}
+/* live mode: which data the page shows, under the demo line (plain Inter, never covers it) */
+.demoline{border-bottom:0;padding-bottom:0}
+.modeline{margin:0;padding:1px 12px 6px;font-size:12px;color:var(--mute);text-align:center;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auth{display:grid;gap:6px;margin:0 0 10px}
+.auth label{font-weight:600;font-size:14px;margin-top:2px}
+.auth input{font:400 16px/1.3 Inter,system-ui,sans-serif;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--app);color:var(--ink)}
+.auth input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg button{border:2px solid var(--line);background:var(--soft);border-radius:12px;min-height:44px;font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{border-color:var(--or);background:var(--app)}
+.aerr{margin:0;min-height:1.4em;font-size:14px;font-weight:600;color:var(--vet)}
+.aerr.info{color:var(--mute)}
+.acct{background:var(--soft);border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.acct p{margin:0 0 8px;font-size:14px}
+.acct .btn:not(.main){background:var(--app);box-shadow:inset 0 0 0 2px var(--line)}
 .dogmove{transform-box:fill-box;transform-origin:50% 100%}
 .walking .dogmove{animation:trot 1.2s ease-in-out}
 @keyframes trot{0%{transform:translate(0,0)}20%{transform:translate(14px,-8px)}40%{transform:translate(30px,0)}60%{transform:translate(18px,-8px)}80%{transform:translate(6px,0)}100%{transform:translate(0,0)}}
@@ -185,6 +201,7 @@ h2.t{font:700 26px/1.1 var(--comic);margin:14px 0 6px}
     <div class="card">
       <h2>Demo clock</h2>
       <div class="row"><span class="clock" id="clock"></span><button class="btn main" id="next">Next day</button><button class="btn" id="reset">Start over</button></div>
+      <p class="small" id="liveOff" style="margin:8px 0 0" hidden>Live mode: Next day, Start over and the player presets below only drive the demo, so they are off. Your day follows the game's clock; sign out in Profile to use them.</p>
       <p class="small" style="margin:8px 0 10px">Walk works once per day. Next day settles last night's dig into the piggy bank and moves the streak on.</p>
       <div class="row"><button class="btn" id="boost" aria-pressed="false">Coin prices ×1.25</button></div>
       <p class="small" style="margin:8px 0 0">At the design document's 28 Nov prices, electricity costs more than the fleet digs, so owners get 0 almost every night. Raise prices to see a night that pays.</p>
@@ -196,7 +213,8 @@ h2.t{font:700 26px/1.1 var(--comic);margin:14px 0 6px}
     <div class="card">
       <h2>What this is</h2>
       <p class="small" style="margin:0 0 6px">Play mode. Sample doghouses and numbers taken from the design document's 28 Nov economics. No money moves and nothing is charged; progress stays in this browser only.</p>
-      <p class="small" style="margin:0 0 6px">Not in this mock: sign-up, real purchases, withdrawals, the 09:00 push, frens joining, the doghouse Telegram group.</p>
+      <p class="small" style="margin:0 0 6px">Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, treats, streak, walks, the village and paw packs then come from the game; the night dig, piggy bank, Moonrocket, temporary puppy and frens stay sample.</p>
+      <p class="small" style="margin:0 0 6px">Not in this mock: real purchases, withdrawals, the 09:00 push, frens joining, the doghouse Telegram group.</p>
       <p class="small" style="margin:0">It sits beside the current village game, which is unchanged.</p>
     </div>
   </aside>
@@ -207,6 +225,7 @@ h2.t{font:700 26px/1.1 var(--comic);margin:14px 0 6px}
       <span class="row" style="gap:6px;flex-wrap:nowrap"><span class="chip" id="treatsChip" title="Treats"></span><span class="chip" id="streakChip" title="Streak"></span></span>
     </div>
     <p class="demoline">Demo · play mode · no money moves</p>
+    <p class="modeline" id="modeLine">Demo: sample data</p>
     <div class="views">
       <section class="view on" id="v-dog" aria-label="Dog">
         <div class="scene" id="scene">
@@ -230,7 +249,7 @@ h2.t{font:700 26px/1.1 var(--comic);margin:14px 0 6px}
         <h2 class="t">Village<span class="tph" aria-hidden="true">much doghouse</span></h2>
         <p class="lead">Every doghouse is one real L9 and the home of a pack. A new doghouse opens when the newest one has 403 of 640 paws sold.</p>
         <div class="map" id="map"></div>
-        <p class="small">Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.</p>
+        <p class="small" id="villageNote">Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.</p>
       </section>
 
       <section class="view" id="v-shop" aria-label="Shop">
@@ -254,6 +273,7 @@ h2.t{font:700 26px/1.1 var(--comic);margin:14px 0 6px}
 
       <section class="view" id="v-profile" aria-label="Profile">
         <h2 class="t">Profile</h2>
+        <div class="acct" id="acct"></div>
         <div class="kv" id="profileKv"></div>
         <div class="m" style="margin-top:12px"><b>Dog size</b><span class="v" id="sizeV"></span><div class="track"><i id="sizeBar"></i></div><span class="small">puppy 1–3 paws · dog 4–19 · big dog 20+</span></div>
         <h2 class="t" style="font-size:22px">Frens</h2>
@@ -326,7 +346,13 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=()=>base+S.off;
 const dateOf=d=>new Date((d)*864e5);
 const fmtDay=d=>dateOf(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
-const home=()=>FLEET.find(x=>x.n===S.home)||null;
+// mode-aware: in Live mode the dog's doghouse comes from /dogs/me + /dogs/doghouses, in Demo from the fixture
+const home=()=>{
+  if(!isLive())return FLEET.find(x=>x.n===S.home)||null;
+  const m=liveState.me;if(!m.has_dog)return null;
+  const n=N(m.doghouse_no);
+  return fleet().find(x=>x.n===n)||{n,name:'',g:0,cap:0,sold:0,st:'dig',open:true,dogs:0,mirror:false};
+};
 const sizeOf=p=>p<=0?'guest puppy':p<=3?'puppy':p<=19?'dog':'big dog';
 const tempOn=d=>S.temp&&d>=S.temp.from&&d<S.temp.to;
 const special=d=>{const t=dateOf(d);const md=(t.getUTCMonth()+1)+'-'+t.getUTCDate();return md==='12-6'?'Dogecoin birthday: double treats':md==='4-20'?'Doge Day: double treats':''};
@@ -335,7 +361,7 @@ const packCount=(n,d)=>packBase(n,d)+((S.home===n&&S.last===d)?1:0)+(S.home===n&
 const streakNow=d=>S.last!==null&&(S.last>=d-1||(S.last===d-2&&freezeReady(d)))?S.streak:0;
 const isDouble=d=>(!!S.home&&S.double===d)||!!special(d);
 const freezeReady=d=>S.freezeAt===null||d-S.freezeAt>=7;
-function night(d){
+function night(d,hOver){
   const pf=(0.94+(hash(d*31+7)%10)/100)*(S.boost?1.25:1);
   const open=FLEET.filter(x=>x.st!=='closed');
   const H=open.reduce((a,x)=>a+x.g*1000,0);
@@ -344,7 +370,7 @@ function night(d){
   const gross=(doge*PRICE.doge+ltc*PRICE.ltc)*pf;
   const elec=up*KWH_GH*TARIFF;
   const net=gross*(1-POOL)-elec;
-  const h=(S.hist&&d in S.hist)?S.hist[d]:(d>=today()?(S.paws*25)+(tempOn(d)?25:0):0);
+  const h=hOver!=null?hOver:(S.hist&&d in S.hist)?S.hist[d]:(d>=today()?(S.paws*25)+(tempOn(d)?25:0):0);
   const f=net>0?net/(gross*(1-POOL)):0;
   return {pf,H,up,doge,ltc,gross,elec,net,h,you:{doge:doge*(1-POOL)*f*h/H,ltc:ltc*(1-POOL)*f*h/H,usd:Math.max(0,net)*h/H}};
 }
@@ -352,6 +378,289 @@ const usd=(x,dp=2)=>(x<0?'−$':'$')+Math.abs(x).toFixed(dp);
 const num=(x,dp)=>x.toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp});
 let toastT;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
+
+/* =====================================================================================================
+   ===== DATA LAYER =====  game API, session, mode and day logic.
+   No markup, no colours and no player-facing wording in here: calls return reason codes and the view
+   words them. A different view (another art style) can be written against this surface alone.
+
+   STATE   DL.state (= liveState). The view reads it; only the data layer writes it.
+     on          true = Live mode (a game session is held AND the API answered); false = Demo
+     connecting  connect() is in flight
+     failed      a session is held but the API did not answer (the view stays in Demo)
+     email       the signed-in email, or null
+     me          the last GET /dogs/me answer: {local_date, has_dog, doghouse_no, paws, treats, streak, walks,
+                 walked_today, freeze_ready, pack_today, double_today, tz_offset_min, tz_pinned_until}
+     houses      the last GET /dogs/doghouses rows (raw: doghouse_no, name, variant, capacity_paws, paws_sold,
+                 demo_paws_sold, real_dogs, open, status, mirrors_a_machine), or null if not loaded
+     walking · moving · buying   a call of that kind is in flight
+   EVENTS  DL.onStateChange(fn): fn(state) after every change; returns an unsubscribe function
+   CALLS   each resolves {ok:true, data?} or {ok:false, reason}; none throws
+     connect()                       try Live with the held session (called once at start)
+     signIn(email, password, isNew)  POST /auth/register | /auth/login, store the session, then connect()
+     signOut()                       forget the session (shared with village.html, same key) -> Demo
+     refresh()                       re-read /dogs/me for the current walk day
+     loadDoghouses()                 re-read /dogs/doghouses
+     walk()                          POST /dogs/me/walk for dayCtx(); data = the server's answer
+     pickDoghouse(n)                 POST /dogs/me/doghouse (first pick or a move); data = {first}
+     buyPack(p)                      POST /dogs/me/paws, p = 1 | 4 | 20 (play mode, no money); data = {paws}
+     dayCtx()                        {local_date, tz, pinned}: the walk day and the offset to send
+     hasSession()                    is a game session held (whether or not Live has connected yet)
+     pinState()                      {elsewhere, until}: is the day pinned to another offset, and until when
+   REASONS network · server · lost_reply · signed_out · no_session · busy · bad_credentials · email_taken ·
+           bad_password · rejected · already_walked · bad_local_date · no_dog · owner_cannot_move ·
+           doghouse_not_open · no_such_doghouse · doghouse_full
+
+   Requests copy village.html's pattern (dev-inbox 082) rather than importing it:
+   - api() = ONE refresh and ONE retry, and ONLY on a 401 (never on "the call failed": a lost 2xx must not
+     be retried); /auth/* paths and the retry itself are never retried;
+   - refreshSession() is single-flight: parallel 401s share one refresh;
+   - apiOnce() reads the body once as text: empty -> null, unparseable 2xx -> lost_reply.
+   With no session held the page makes NO request, so file:// and the artifact sandbox stay in Demo with
+   nothing in the console.
+   ===================================================================================================== */
+const N=x=>Number.isFinite(+x)?+x:0;
+const DL=(()=>{
+  const API_BASE='https://wowsuch-game.onrender.com', LS_SESSION='wowsuch_game_session', REFRESH_MARGIN_MS=5*60*1000;
+  const loadSession=()=>{try{return JSON.parse(localStorage.getItem(LS_SESSION)||'null')}catch(e){return null}};
+  const saveSession=s=>{try{localStorage.setItem(LS_SESSION,JSON.stringify(s))}catch(e){}};
+  const clearSession=()=>{try{localStorage.removeItem(LS_SESSION)}catch(e){}};
+  let session=loadSession();
+  const state={on:false,connecting:false,failed:false,email:null,me:null,houses:null,walking:false,moving:false,buying:false};
+  const listeners=new Set();
+  const onStateChange=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
+  const emit=()=>{state.email=session&&session.email||null;listeners.forEach(fn=>fn(state))};
+
+  // same shape village.html writes; expires_in is a duration, so the deadline is fixed once, on arrival
+  function applySession(p,userId,email){
+    session={access_token:p.access_token,refresh_token:p.refresh_token||(session&&session.refresh_token)||null,
+      expires_at:p.expires_in?Date.now()+p.expires_in*1000:null,user_id:userId,email:email};
+    saveSession(session);
+  }
+  let refreshInFlight=null;
+  function refreshSession(){
+    if(refreshInFlight)return refreshInFlight;
+    if(!session||!session.refresh_token)return Promise.resolve(false);
+    refreshInFlight=(async()=>{
+      try{
+        const data=await api('/auth/refresh',{method:'POST',body:{refresh_token:session.refresh_token},noAuthRetry:true});
+        if(!data||!data.session||!data.session.access_token)return false;
+        applySession(data.session,data.user_id||(session&&session.user_id),data.email||(session&&session.email));
+        return true;
+      }catch(e){return false}
+      finally{refreshInFlight=null}
+    })();
+    return refreshInFlight;
+  }
+  async function ensureFreshSession(){
+    if(!session||!session.refresh_token||!session.expires_at)return;
+    if(Date.now()<session.expires_at-REFRESH_MARGIN_MS)return;
+    await refreshSession();
+  }
+  async function api(path,opts){
+    opts=opts||{};
+    try{return await apiOnce(path,opts)}
+    catch(err){
+      if(!err||err.status!==401)throw err;
+      if(opts.noAuthRetry)throw err;
+      if(String(path).indexOf('/auth/')===0)throw err;
+      if(!session||!session.refresh_token)throw err;
+      if(!await refreshSession())throw err;
+      return await apiOnce(path,Object.assign({},opts,{noAuthRetry:true}));
+    }
+  }
+  async function apiOnce(path,opts){
+    opts=opts||{};
+    const headers={'Content-Type':'application/json'};
+    if(session&&session.access_token)headers.Authorization='Bearer '+session.access_token;
+    let resp;
+    try{resp=await fetch(API_BASE+path,{method:opts.method||'GET',headers,body:opts.body?JSON.stringify(opts.body):undefined,cache:'no-store'})}
+    catch(e){const err=new Error('network');err.network=true;throw err}
+    let raw=null,unreadable=false;
+    try{raw=await resp.text()}catch(e){unreadable=true}
+    let data=null;
+    if(!unreadable&&raw!==null&&raw.trim()!==''){try{data=JSON.parse(raw)}catch(e){unreadable=true}}
+    if(!resp.ok){
+      const det=data&&data.detail;
+      const err=new Error(typeof det==='string'?det:resp.status+' '+resp.statusText); // matched, never shown
+      err.status=resp.status;
+      err.code=det&&typeof det==='object'&&typeof det.code==='string'?det.code:null;
+      throw err;
+    }
+    if(unreadable){const err=new Error('reply lost');err.status=resp.status;err.bodyUnreadable=true;throw err}
+    return data;
+  }
+  function dropSession(){clearSession();session=null;Object.assign(state,{on:false,me:null,houses:null,failed:false})}
+  // error -> reason code; a 401 that survived the refresh ends the session
+  function fail(e,codes){
+    const r=!e?'server':e.network?'network':e.bodyUnreadable?'lost_reply':e.status===401?'signed_out':(e.code&&codes&&codes.includes(e.code))?e.code:'server';
+    if(r==='signed_out')dropSession();
+    return {ok:false,reason:r};
+  }
+  const pad=n=>String(n).padStart(2,'0');
+  /* The walk day. Within 24 h of the last walk the server PINS the offset it was walked with and accepts no
+     other, so while the pin holds the day is the UTC date of (now + pinned offset) and that offset is sent.
+     Otherwise: the browser's LOCAL calendar date (never toISOString(), which is UTC) and -getTimezoneOffset(). */
+  function dayCtx(){
+    const m=state.me,now=Date.now();
+    if(m&&m.tz_offset_min!=null&&Number.isFinite(+m.tz_offset_min)&&now<Date.parse(m.tz_pinned_until)){
+      const off=+m.tz_offset_min,t=new Date(now+off*60000);
+      return {local_date:`${t.getUTCFullYear()}-${pad(t.getUTCMonth()+1)}-${pad(t.getUTCDate())}`,tz:off,pinned:true};
+    }
+    const t=new Date();
+    return {local_date:`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`,tz:-t.getTimezoneOffset(),pinned:false};
+  }
+  function pinState(){
+    const m=state.me||{},until=Date.parse(m.tz_pinned_until);
+    const elsewhere=m.tz_offset_min!=null&&N(m.tz_offset_min)!==-new Date().getTimezoneOffset()&&Date.now()<until;
+    return {elsewhere,until:Number.isFinite(until)?new Date(until):null};
+  }
+  async function fetchMe(){
+    await ensureFreshSession();
+    const c1=dayCtx();
+    let me=await api('/dogs/me?local_date='+encodeURIComponent(c1.local_date));
+    if(!me||typeof me!=='object')throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
+    state.me=me;
+    // the first ask may not know the pin yet: if the pin moves the day, ask again for the pinned day
+    const c2=dayCtx();
+    if(c2.local_date!==c1.local_date){me=await api('/dogs/me?local_date='+encodeURIComponent(c2.local_date));if(me&&typeof me==='object')state.me=me}
+  }
+  async function housesRaw(){
+    try{const r=await api('/dogs/doghouses');if(r&&Array.isArray(r.doghouses)){state.houses=r.doghouses;return true}return false}
+    catch(e){return false}
+  }
+  function bumpHouse(n,dp){const x=(state.houses||[]).find(h=>N(h.doghouse_no)===n);if(x&&dp)x.demo_paws_sold=N(x.demo_paws_sold)+dp}
+  const live=()=>state.on&&!!state.me;
+  const notLive={ok:false,reason:'no_session'}, busy={ok:false,reason:'busy'};
+
+  async function connect(){
+    if(!session||!session.access_token)return notLive;
+    state.connecting=true;state.failed=false;emit();
+    try{const hp=housesRaw();await fetchMe();await hp;state.on=true;return {ok:true}}
+    catch(e){state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out')state.failed=true;return r}
+    finally{state.connecting=false;emit()}
+  }
+  async function signIn(email,password,isNew){
+    let data;
+    try{data=await api(isNew?'/auth/register':'/auth/login',{method:'POST',body:{email,password}})}
+    catch(e){
+      if(e.network)return {ok:false,reason:'network'};
+      const s=e.status,m=String(e.message||'');
+      if(s&&s<500){
+        if(isNew&&/already|registered|exists/i.test(m))return {ok:false,reason:'email_taken'};
+        if(!isNew&&(s===400||s===401))return {ok:false,reason:'bad_credentials'};
+        if(/password/i.test(m))return {ok:false,reason:'bad_password'};
+        return {ok:false,reason:'rejected'};
+      }
+      return {ok:false,reason:'server'};
+    }
+    if(!data||!data.session||!data.session.access_token)return {ok:false,reason:'no_session'};
+    applySession(data.session,data.user_id,data.email||email);
+    const r=await connect();
+    return r.ok?{ok:true,data:{has_dog:!!state.me.has_dog}}:{ok:false,reason:r.reason,signedIn:r.reason!=='signed_out'};
+  }
+  function signOut(){dropSession();emit();return {ok:true}}
+  let meInFlight=null;
+  function refresh(){
+    if(!session)return Promise.resolve(notLive);
+    if(meInFlight)return meInFlight;
+    meInFlight=fetchMe().then(()=>({ok:true}),e=>fail(e)).then(r=>{meInFlight=null;emit();return r});
+    return meInFlight;
+  }
+  async function loadDoghouses(){const ok=await housesRaw();emit();return ok?{ok:true}:{ok:false,reason:'network'}}
+  async function walk(){
+    if(!live())return notLive;
+    if(state.walking)return busy;
+    const m=state.me;
+    if(!m.has_dog)return {ok:false,reason:'no_dog'};
+    if(m.walked_today)return {ok:false,reason:'already_walked'};
+    state.walking=true;emit();
+    const ctx=dayCtx();
+    try{
+      await ensureFreshSession();
+      const r=await api('/dogs/me/walk',{method:'POST',body:{local_date:ctx.local_date,tz_offset_min:ctx.tz}})||{};
+      Object.assign(m,{walked_today:true,streak:N(r.streak),treats:N(r.treats),walks:N(m.walks)+1,pack_today:N(m.pack_today)+1});
+      if(r.freeze_used)m.freeze_ready=false;
+      return {ok:true,data:r};
+    }catch(e){
+      const r=fail(e,['already_walked','bad_local_date','no_dog']);
+      if(r.reason==='already_walked')m.walked_today=true;
+      if(r.reason==='bad_local_date'||r.reason==='no_dog')await fetchMe().catch(()=>{});
+      return r;
+    }finally{state.walking=false;emit()}
+  }
+  async function pickDoghouse(n){
+    if(!live())return notLive;
+    if(state.moving)return busy;
+    state.moving=true;emit();
+    const first=!state.me.has_dog;
+    try{
+      await ensureFreshSession();
+      await api('/dogs/me/doghouse',{method:'POST',body:{doghouse_no:n}});
+      Object.assign(state.me,{has_dog:true,doghouse_no:n,paws:N(state.me.paws)});
+      Promise.all([fetchMe().catch(()=>{}),housesRaw()]).then(emit);
+      return {ok:true,data:{first}};
+    }catch(e){
+      const r=fail(e,['owner_cannot_move','doghouse_not_open','no_such_doghouse']);
+      if(r.reason==='owner_cannot_move')await fetchMe().catch(()=>{});
+      if(r.reason==='doghouse_not_open'||r.reason==='no_such_doghouse')await housesRaw();
+      return r;
+    }finally{state.moving=false;emit()}
+  }
+  async function buyPack(p){
+    if(!live())return notLive;
+    if(state.buying)return busy;
+    state.buying=true;emit();
+    const n=N(state.me.doghouse_no);
+    try{
+      await ensureFreshSession();
+      const r=await api('/dogs/me/paws',{method:'POST',body:{pack:p}})||{};
+      const before=N(state.me.paws);state.me.paws=N(r.paws);bumpHouse(n,state.me.paws-before);
+      return {ok:true,data:{paws:state.me.paws}};
+    }catch(e){
+      const r=fail(e,['doghouse_full','no_dog']);
+      if(r.reason==='doghouse_full')await housesRaw();
+      if(r.reason==='no_dog')await fetchMe().catch(()=>{});
+      return r;
+    }finally{state.buying=false;emit()}
+  }
+  state.email=session&&session.email||null;
+  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,dayCtx,pinState,
+    hasSession:()=>!!(session&&session.access_token)};
+})();
+const liveState=DL.state, onStateChange=DL.onStateChange;
+/* ===== END DATA LAYER ===== */
+
+/* ===== VIEW: reads DL.state and words its reasons. Everything below this line is the current style's view. ===== */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isLive=()=>liveState.on&&!!liveState.me;
+// view-only state: the pick in progress, "not now", the sign-in mode, the 422 note
+const UI={pickSel:null,pickLater:false,authMode:'register',authBusy:false,walkMsg:'',autoFor:null};
+// Demo keeps its own day base (Date.UTC(y,m,d)/864e5 + demo offset); Live counts from the data layer's walk day
+const curDay=()=>{if(!isLive())return today();const [y,mo,dd]=DL.dayCtx().local_date.split('-').map(Number);return Date.UTC(y,mo-1,dd)/864e5};
+// server rows -> the view's doghouse shape (st codes drive the art: dig | nap | vet | closed)
+const STMAP={digging:'dig',napping:'nap',at_the_vet:'vet',not_open:'closed'};
+function mapHouse(x){
+  const cap=N(x.capacity_paws),st=x.open===false?'closed':(STMAP[x.status]||'nap');
+  return {n:N(x.doghouse_no),name:String(x.name??''),g:Math.round(cap/40),cap,sold:N(x.paws_sold)+N(x.demo_paws_sold),st,open:st!=='closed',dogs:N(x.real_dogs),mirror:!!x.mirrors_a_machine};
+}
+const fleet=()=>isLive()?(liveState.houses||[]).map(mapHouse).sort((a,b)=>a.n-b.n):FLEET;
+// one view of the player, whichever mode
+function vm(){
+  if(isLive()){const m=liveState.me;return {live:true,paws:N(m.paws),treats:N(m.treats),streak:N(m.streak),walked:!!m.walked_today,dbl:!!m.double_today,pack:N(m.pack_today),freeze:!!m.freeze_ready,walks:N(m.walks),best:N(m.streak)}}
+  const d=today();return {live:false,paws:S.paws,treats:S.treats,streak:streakNow(d),walked:S.last===d,dbl:isDouble(d),pack:S.home?packCount(S.home,d):0,freeze:freezeReady(d),walks:S.walks,best:S.best};
+}
+function reasonWords(reason,what){
+  if(reason==='network')return `Can't reach the game right now. ${what} Try again in a minute.`;
+  if(reason==='lost_reply')return 'The game answered but the reply got lost. Check your dog before trying again.';
+  if(reason==='signed_out')return 'Your sign-in ended. Sign in again from Profile.';
+  return `Something went wrong on our side. ${what} Try again in a minute.`;
+}
+function tzWords(){
+  const p=DL.pinState();
+  return p.elsewhere?`Your day is still counted in your previous time zone until ${p.until.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}.`
+    :"Your device's date looks off. Check its date and time, then try again.";
+}
 
 /* M1: the shiba, original art. Seated, body turned to the viewer's left, head back toward the viewer in 3/4.
    Side-eye by default: almond eyes, flat upper lid, pupils pushed into the corner (toward the phrases).
@@ -420,10 +729,10 @@ function scene(st,paws,o={}){
 }
 // phrase spans: distinct colours inside one set (so neighbours never match), rotation within +-12deg, 18-24 px
 const phHTML=(list,slots,seed,cls='')=>list.map(([w,si],k)=>{const[x,y]=slots[si];return `<span class="ph${cls}" style="--x:${x}%;--y:${y}%;--r:${ROT[(seed+k*2)%6]}deg;--s:${18+hash(seed*5+k*13)%(slots===SLOTS&&si<2?3:7)}px;--c:var(--p${(seed+k)%6});--dl:${k*150}ms"><i>${w}</i></span>`}).join('');
-function scenePhrases(st,d,walked){
+function scenePhrases(st,d,walked,streak){
   const seed=hash(d*13+(walked?7:0));
   const pool=(walked?PHR.walked:PHR[st]).slice();
-  if(st==='dig'&&!walked&&streakNow(d)>1)pool.splice(1,0,'so streak');
+  if(st==='dig'&&!walked&&streak>1)pool.splice(1,0,'so streak');
   const n=2+seed%3, out=[];
   if(st==='dig'&&!walked)out.push(['very brrr',4]); // brrr lives next to the kennel, as a phrase
   const slots=[0,1,2,3].map((_,i,a)=>a[(i+(seed>>>3))%4]);
@@ -431,59 +740,76 @@ function scenePhrases(st,d,walked){
   return out;
 }
 let phKey='', burstT;
-function drawScene(){
-  const d=today(), h=home(), st=h?h.st:'dig', walked=S.last===d;
-  $('sceneSvg').innerHTML=scene(st,S.paws);
-  const key=[st,d,walked,streakNow(d)].join('|');
-  if(key!==phKey){phKey=key;$('phr').innerHTML=phHTML(scenePhrases(st,d,walked),SLOTS,hash(d*7+(walked?1:0))%6)}
+function drawScene(v,d,st){
+  $('sceneSvg').innerHTML=scene(st,v.paws);
+  const key=[st,d,v.walked,v.streak].join('|');
+  if(key!==phKey){phKey=key;$('phr').innerHTML=phHTML(scenePhrases(st,d,v.walked,v.streak),SLOTS,hash(d*7+(v.walked?1:0))%6)}
 }
 
 function render(){
-  const d=today(), h=home(), st=h?h.st:'dig';
-  $('clock').textContent='Demo day: '+fmtDay(d);
+  const live=isLive(), d=curDay(), h=home(), st=h?h.st:'dig', v=vm();
+  // a page left open past midnight: ask the game once for the new day
+  if(live&&liveState.me.local_date!==DL.dayCtx().local_date&&UI.autoFor!==DL.dayCtx().local_date){UI.autoFor=DL.dayCtx().local_date;DL.refresh()}
+  $('clock').textContent=(live?'Your day: ':'Demo day: ')+fmtDay(d);
   $('boost').setAttribute('aria-pressed',String(!!S.boost));$('boost').classList.toggle('main',!!S.boost);
-  $('where').textContent=h?`No. ${h.n} ${h.name}`:'no doghouse yet';
-  $('treatsChip').innerHTML=`<svg width="22" height="12" viewBox="-14 -7 28 14" aria-hidden="true"><use href="#bone" fill="#e0aa1f"/></svg><span class="sr">Treats </span>${S.treats}`;
-  $('streakChip').innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#paw" fill="var(--cur)"/></svg><span class="sr">Streak </span>${streakNow(d)}`;
-  drawScene();
-  $('statusPill').innerHTML=`<span class="dot st-${st}"></span>${S.paws>0?'your '+sizeOf(S.paws):'your puppy'} is ${ST[st][0]}`;
-  const says=SAY[st]; $('say').textContent=S.last===d?'such walk. wow. see u tomorrow.':says[hash(d+S.paws)%says.length];
-  const walked=S.last===d, dbl=isDouble(d);
-  $('walkBtn').textContent=walked?'Walked today':dbl?'Walk  ×2 treats':'Walk';
+  // Next day, Start over and the presets drive the demo only
+  ['next','reset'].forEach(id=>{$(id).disabled=live});document.querySelectorAll('[data-preset]').forEach(b=>{b.disabled=live});
+  $('liveOff').hidden=!live;
+  $('modeLine').textContent=live?'Live: your account · play mode':liveState.connecting?'Demo: sample data · connecting to your account…':(DL.hasSession()&&liveState.failed)?'Demo: sample data · your account is out of reach':'Demo: sample data';
+  $('where').textContent=h?`No. ${h.n} ${h.name}`.trim():'no doghouse yet';
+  $('treatsChip').innerHTML=`<svg width="22" height="12" viewBox="-14 -7 28 14" aria-hidden="true"><use href="#bone" fill="#e0aa1f"/></svg><span class="sr">Treats </span>${v.treats}`;
+  $('streakChip').innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#paw" fill="var(--cur)"/></svg><span class="sr">Streak </span>${v.streak}`;
+  drawScene(v,d,st);
+  $('statusPill').innerHTML=`<span class="dot st-${st}"></span>${v.paws>0?'your '+sizeOf(v.paws):'your puppy'} is ${ST[st][0]}`;
+  const says=SAY[st]; $('say').textContent=v.walked?'such walk. wow. see u tomorrow.':says[hash(d+v.paws)%says.length];
+  const walked=v.walked, dbl=v.dbl;
+  $('walkBtn').textContent=live&&liveState.walking?'Walking…':walked?'Walked today':dbl?'Walk  ×2 treats':'Walk';
   $('walkBtn').classList.toggle('done',walked);
-  $('walkNote').textContent=walked?'All done. Come back tomorrow.':(special(d)||(dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'))+(S.streak&&S.last<d-1?(freezeReady(d)&&S.last===d-2?' A missed day: your free streak freeze will cover it.':' You missed a day: the streak starts again; treats stay.'):'');
-  if(h){const c=packCount(h.n,d);$('packV').textContent=`${Math.min(c,20)} of 20 walks`;$('packBar').style.width=Math.min(100,c/20*100)+'%';$('packNote').textContent=c>=20?'Goal met: double treats tomorrow for the whole pack.':`in No. ${h.n} today`}
+  $('walkBtn').toggleAttribute('aria-busy',live&&liveState.walking);
+  if(live)$('walkNote').textContent=UI.walkMsg||(!h?'Pick a doghouse in the Village first.':walked?'All done. Come back tomorrow.':dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'+(v.freeze?'':' Streak freeze used this week.'));
+  else $('walkNote').textContent=walked?'All done. Come back tomorrow.':(special(d)||(dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'))+(S.streak&&S.last<d-1?(freezeReady(d)&&S.last===d-2?' A missed day: your free streak freeze will cover it.':' You missed a day: the streak starts again; treats stay.'):'');
+  if(h){const c=v.pack;$('packV').textContent=`${Math.min(c,20)} of 20 walks`;$('packBar').style.width=Math.min(100,c/20*100)+'%';$('packNote').textContent=c>=20?'Goal met: double treats tomorrow for the whole pack.':`in No. ${h.n} today`}
   else{$('packV').textContent='—';$('packBar').style.width='0';$('packNote').textContent='pick a doghouse'}
   const wk=3+Math.floor(Math.max(0,S.off)/7), rk=Math.min(50000,18420+Math.max(0,S.off)*950+S.season);
   $('rocketV').textContent=`${num(rk,0)} walks`;$('rocketBar').style.width=(rk/500)+'%';$('rocketGlyph').style.left=(rk/500)+'%';
-  $('rocketNote').textContent=rk>=50000?'arrived! the season donation goes out. wow.':wk>8?'season over: almost the moon.':`target 50,000 · wk ${wk}/8`;
-  const n=night(d-1);
+  $('rocketNote').textContent=(live?'sample · ':'')+(rk>=50000?'arrived! the season donation goes out. wow.':wk>8?'season over: almost the moon.':`target 50,000 · wk ${wk}/8`);
+  // the night dig stays sample in Live mode; it is sized by the live dog's paws so the line still reads true to the dog
+  const n=live?night(today()-1,v.paws*25):night(d-1);
   // the "you" line: one plain sentence when there is nothing to split, a label/value pair only when a night paid
   const you=n.h<=0?['You, guest puppy','0']:n.net<=0?['You got','0, and paid 0']:[`You got (${n.h} MH/s)`,`${num(n.you.doge,4)} DOGE + ${num(n.you.ltc,7)} LTC`];
   const youLine=n.h<=0?'Your guest puppy doesn\'t dig, so you get 0.':n.net<=0?'You got 0, and paid 0.':'';
   const open=!!$('dig').querySelector('details')?.open;
-  $('dig').innerHTML=`<h3>Last night's dig, whole fleet</h3>
+  $('dig').innerHTML=`<h3>Last night's dig, whole fleet${live?' · sample':''}</h3>
   <div class="bones"><span><svg width="26" height="14" viewBox="-14 -7 28 14" aria-hidden="true"><use href="#bone" fill="#e0aa1f"/></svg>${num(n.doge,0)} DOGE</span><span><svg width="26" height="14" viewBox="-14 -7 28 14" aria-hidden="true"><use href="#bone" fill="#9aa6b6"/></svg>${num(n.ltc,3)} LTC</span></div>
   <p class="you">${youLine?`<span>${youLine}</span>`:`<span>${you[0]}</span><span>${you[1]}</span>`}</p>
-  <p class="small" style="margin:0">${n.net<=0?'Electricity cost more than the dig: every owner gets 0 and pays 0.':'Split by paws across the whole fleet, down machines included: the pack covers.'} Demo numbers.</p>
+  <p class="small" style="margin:0">${n.net<=0?'Electricity cost more than the dig: every owner gets 0 and pays 0.':'Split by paws across the whole fleet, down machines included: the pack covers.'} ${live?'Sample numbers, not your account\'s dig.':'Demo numbers.'}</p>
   <details${open?' open':''}><summary>how tonight was counted</summary><table><tr><td>Dig, at that night's prices</td><td>${usd(n.gross)}</td></tr><tr><td>Pool fee 3%</td><td>${usd(-n.gross*POOL)}</td></tr><tr><td>Electricity, ${n.up} GH/s at $0.079/kWh</td><td>${usd(-n.elec)}</td></tr><tr><td>Net</td><td>${usd(n.net)}</td></tr><tr class="tot"><td>${you[0]}</td><td>${you[1]}</td></tr></table></details>`;
   // village (S3): status-tinted kennel glyph, fill bar only while a doghouse still has room
-  $('map').innerHTML=FLEET.map(x=>{const mine=S.home===x.n,sold=x.sold+(mine?S.paws:0),closed=x.st==='closed',full=!closed&&sold>=x.cap;return `<button class="dh${mine?' home':''}${closed?' closed':''}" data-dh="${x.n}"${closed?' aria-disabled="true"':''}><svg class="kg kg-${x.st}" viewBox="0 0 40 30" aria-hidden="true"><use href="#kgl"/></svg>${mine?'<span class="pawb" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#paw" fill="#2a1c0c"/></svg></span>':''}<span class="n">No. ${x.n} ${x.name}</span><span class="k"><span class="dot st-${x.st}"></span>${ST[x.st][0]}${mine?' · your dog':''}</span><span class="k">${closed?'opens at 403 paws in No. 13':`${sold} of ${x.cap} paws · L9 ${x.g}G`}</span>${full?'<span class="full">full</span>':`<span class="track"><i style="width:${closed?0:sold/x.cap*100}%"></i></span>`}</button>`}).join('');
+  // live: names come from the server and go in escaped; the server's count already includes this player's paws
+  const houses=fleet();
+  $('map').innerHTML=live&&!liveState.houses?`<div class="plain" style="grid-column:1/-1;margin:0"><p style="margin:0 0 8px">The village didn't load. Your dog is fine.</p><button class="btn" data-reloadhouses>Try again</button></div>`
+  :houses.map(x=>{const mine=live?!!h&&h.n===x.n:S.home===x.n,sold=live?x.sold:x.sold+(mine?S.paws:0),closed=x.st==='closed',full=!closed&&x.cap>0&&sold>=x.cap;return `<button class="dh${mine?' home':''}${closed?' closed':''}" data-dh="${x.n}"${closed?' aria-disabled="true"':''}><svg class="kg kg-${x.st}" viewBox="0 0 40 30" aria-hidden="true"><use href="#kgl"/></svg>${mine?'<span class="pawb" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#paw" fill="#2a1c0c"/></svg></span>':''}<span class="n">No. ${x.n} ${esc(x.name)}</span><span class="k"><span class="dot st-${x.st}"></span>${ST[x.st][0]}${mine?' · your dog':''}</span><span class="k">${closed?(live?'no paws yet':'opens at 403 paws in No. 13'):`${sold} of ${x.cap} paws · L9 ${x.g}G`}</span>${full?'<span class="full">full</span>':`<span class="track"><i style="width:${closed||!x.cap?0:Math.min(100,sold/x.cap*100)}%"></i></span>`}</button>`}).join('');
+  $('villageNote').textContent=live?`Live village: ${houses.length} doghouses from the game, play mode. A status follows its real machine only where the doghouse says so.`:'Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.';
   // shop (S4): the icon grows with the dog
-  $('shopLead').textContent=S.paws>0?`Your ${sizeOf(S.paws)} has ${S.paws} paw${S.paws>1?'s':''} in No. ${h.n}. More paws grow the same dog.`:'Your own puppy from $5. It lives in your doghouse and digs every night.';
+  $('shopLead').textContent=v.paws>0&&h?`Your ${sizeOf(v.paws)} has ${v.paws} paw${v.paws>1?'s':''} in No. ${h.n}. More paws grow the same dog.`:'Your own puppy from $5. It lives in your doghouse and digs every night.';
   $('packs').innerHTML=[[1,5,'puppy',32],[4,20,'dog',44],[20,100,'big dog',60]].map(([p,c,nm,px])=>`<div class="pack"><span class="ic"><svg width="${px}" height="${Math.round(px*152/132)}" viewBox="-6 -8 132 152" aria-hidden="true"><use href="#puppyIcon"/></svg></span><div><b style="font-size:17px">${nm}</b><div class="small">${p} paw${p>1?'s':''} · ${p*25} MH/s</div></div><button class="btn main" data-buy="${p}">$${c}</button></div>`).join('');
-  $('tempBtn').disabled=S.treats<300||tempOn(d)||!h;
-  $('tempBtn').textContent=tempOn(d)?`active till ${fmtDay(S.temp.to)}`:'300 treats';
+  // temporary puppy, piggy bank: sample in Live mode (enabled, so a tap explains rather than doing nothing)
+  $('tempBtn').disabled=!live&&(S.treats<300||tempOn(d)||!h);
+  $('tempBtn').textContent=live?'300 treats · sample':tempOn(d)?`active till ${fmtDay(S.temp.to)}`:'300 treats';
   $('piggyBones').innerHTML=`<span><svg width="26" height="14" viewBox="-14 -7 28 14"><use href="#bone" fill="#e0aa1f"/></svg>${num(S.piggy.doge,4)} DOGE</span><span><svg width="26" height="14" viewBox="-14 -7 28 14"><use href="#bone" fill="#9aa6b6"/></svg>${num(S.piggy.ltc,7)} LTC</span>`;
   const pv=S.piggy.doge*PRICE.doge+S.piggy.ltc*PRICE.ltc;
-  $('piggyNote').textContent=(S.paws>0?'':'Locked until you buy your own puppy; then it is yours. ')+`Worth about ${usd(pv,3)}. Withdrawal (proposed): once a week, from 20 DOGE or 0.005 LTC.`;
-  $('topupBtn').disabled=S.paws<=0||pv<5;$('withdrawBtn').disabled=S.piggy.doge<20&&S.piggy.ltc<0.005||S.paws<=0;
-  // profile
-  $('profileKv').innerHTML=`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span><span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
-  $('sizeV').textContent=sizeOf(S.paws);$('sizeBar').style.width=Math.min(100,S.paws/20*100)+'%';
-  $('frensN').textContent=S.frens?`${S.frens} fren in your pack`:'no frens yet';
+  $('piggyNote').textContent=live?`Sample piggy bank, not your account: worth about ${usd(pv,3)}. Withdrawal (proposed): once a week, from 20 DOGE or 0.005 LTC.`:(S.paws>0?'':'Locked until you buy your own puppy; then it is yours. ')+`Worth about ${usd(pv,3)}. Withdrawal (proposed): once a week, from 20 DOGE or 0.005 LTC.`;
+  $('topupBtn').disabled=!live&&(S.paws<=0||pv<5);$('withdrawBtn').disabled=!live&&(S.piggy.doge<20&&S.piggy.ltc<0.005||S.paws<=0);
+  // profile: account box first
+  $('acct').innerHTML=live?`<p>Signed in as <b>${esc(liveState.email||'your account')}</b>. Play mode: no money moves.</p><button class="btn" data-signout>Sign out</button><p class="small" style="margin:8px 0 0">Signing out here also signs you out of the village game in this browser: it is the same account.</p>`
+    :DL.hasSession()?`<p>${liveState.connecting?'Connecting to your account…':'Your account is out of reach right now, so this is the demo.'}</p><div class="row"><button class="btn main" data-reconnect>Try again</button><button class="btn" data-signout>Sign out</button></div>`
+    :`<p>Demo: sample data, kept in this browser only.</p><button class="btn main" data-signin>Sign in or sign up</button>`;
+  $('profileKv').innerHTML=live?`<span>Your dog</span><span>${sizeOf(v.paws)}${v.paws?`, ${v.paws} paw${v.paws>1?'s':''}`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${v.treats}</span><span>Streak</span><span>${v.streak}</span><span>Walks</span><span>${v.walks}</span><span>Streak freeze</span><span>${v.freeze?'ready':'used this week'}</span>`
+    :`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span><span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
+  $('sizeV').textContent=sizeOf(v.paws);$('sizeBar').style.width=Math.min(100,v.paws/20*100)+'%';
+  $('frensN').textContent=live?'sample: frens are not in the live game yet':S.frens?`${S.frens} fren in your pack`:'no frens yet';
   let wowed=false;
-  $('badges').innerHTML=[['Season 1 walker','20 walks this season',S.walks>=20],['30-day streak','',S.best>=30],['60-day streak','',S.best>=60],['90-day streak','',S.best>=90],['First puppy','',S.paws>0]].map(([t,s,on])=>{let x=`<span class="badge${on?'':' off'}">${t}${s&&!on?` · ${s}`:''}</span>`;if(on&&!wowed){wowed=true;x+='<span class="tph" aria-hidden="true">wow</span>'}return x}).join('');
+  $('badges').innerHTML=[['Season 1 walker','20 walks this season',v.walks>=20],['30-day streak','',v.best>=30],['60-day streak','',v.best>=60],['90-day streak','',v.best>=90],['First puppy','',v.paws>0]].map(([t,s,on])=>{let x=`<span class="badge${on?'':' off'}">${t}${s&&!on?` · ${s}`:''}</span>`;if(on&&!wowed){wowed=true;x+='<span class="tph" aria-hidden="true">wow</span>'}return x}).join('');
   $('gloss').innerHTML=GLOSS.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
   document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.v===S.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
@@ -505,14 +831,68 @@ function walk(){
   const before=packCount(S.home,d);
   S.last=d;S.treats+=add;S.walks++;S.season++;S.best=Math.max(S.best,S.streak);
   if(before<20&&packCount(S.home,d)>=20){S.double=d+1;msg+=' Pack goal met!'}
+  celebrate(add,S.streak,d);
+  render();toast(`walk done. +${add} treats. such good.${msg}`);return true;
+}
+function celebrate(add,streak,d){
   const p=$('plus');p.textContent='+'+add;p.classList.remove('go');void p.offsetWidth;p.classList.add('go');
   const sc=$('scene');sc.classList.remove('walking');void sc.offsetWidth;sc.classList.add('walking');
   // happy face + a burst of three phrases around the dog for 1.3 s, then back to the side-eye
   happyUntil=Date.now()+1300;
-  $('burst').innerHTML=phHTML([['wow',0],['such walk',1],[S.streak>1?'so streak':'many treats',2]],BURST,hash(d)%6,' b');
+  $('burst').innerHTML=phHTML([['wow',0],['such walk',1],[streak>1?'so streak':'many treats',2]],BURST,hash(d)%6,' b');
   sc.classList.add('bursting');clearTimeout(burstT);
   burstT=setTimeout(()=>{$('burst').innerHTML='';sc.classList.remove('bursting','walking');p.classList.remove('go');render()},1320);
-  render();toast(`walk done. +${add} treats. such good.${msg}`);return true;
+}
+// Live walk: the data layer asks the server; the view animates from its answer and words the outcome
+async function liveWalk(){
+  const m=liveState.me;
+  if(!m.has_dog){toast('pick a doghouse first. wow.');go('village');return}
+  if(m.walked_today){toast('already walked today. come back tomorrow.');return}
+  UI.walkMsg='';
+  const d=curDay(), r=await DL.walk();
+  if(r.ok){
+    const add=N(r.data.treats_awarded);
+    celebrate(add,N(liveState.me.streak),d);render();
+    toast(`walk done. +${add} treats. such good.`+(r.data.double?' Double treats day.':'')+(r.data.freeze_used?' Streak freeze used.':''));
+    setTimeout(DL.refresh,1500); // after the burst, so the trot is not restarted
+    return;
+  }
+  if(r.reason==='busy')return;
+  if(r.reason==='already_walked'){toast('already walked today. come back tomorrow.');return}
+  if(r.reason==='no_dog'){toast('pick a doghouse first. wow.');return}
+  if(r.reason==='bad_local_date'){UI.walkMsg=tzWords();render();toast(UI.walkMsg);return}
+  toast(reasonWords(r.reason,"Your walk wasn't counted."));
+}
+// Live doghouse pick / move (the first pick gives a new player their dog)
+async function liveMove(n,b){
+  if(liveState.moving)return;
+  if(b){b.textContent=liveState.me.has_dog?'Moving…':'Saving…';b.setAttribute('aria-busy','true')}
+  const r=await DL.pickDoghouse(n);
+  closeSheet();
+  if(r.ok){
+    UI.pickLater=false;UI.pickSel=null;render();document.querySelector(`[data-dh="${n}"]`)?.focus();
+    toast(r.data.first?`your puppy lives in No. ${n} now. wow.`:`your puppy moved to No. ${n}. wow.`);
+    return;
+  }
+  if(r.reason==='busy')return;
+  if(r.reason==='doghouse_not_open'||r.reason==='no_such_doghouse'){UI.pickSel=null;render()}
+  toast(r.reason==='owner_cannot_move'?'Your dog has paws, so it stays in its doghouse.':r.reason==='doghouse_not_open'?"That doghouse isn't open yet. Pick another one.":r.reason==='no_such_doghouse'?'That doghouse is gone. Pick another one.':reasonWords(r.reason,'Your dog did not move.'));
+}
+// Live paw packs (play mode: no money)
+async function liveBuy(p,b){
+  if(liveState.buying)return;
+  const h=home();
+  if(b){b.textContent='Getting it…';b.setAttribute('aria-busy','true')}
+  const r=await DL.buyPack(p);
+  if(r.ok){closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus();toast(`such dog. your ${sizeOf(r.data.paws)} has ${r.data.paws} paws.`);return}
+  if(r.reason==='busy')return;
+  if(r.reason==='doghouse_full'){
+    const own=N(liveState.me&&liveState.me.paws)>0;
+    sheet('This doghouse is full',`<p>No. ${h?h.n:''} has no room for ${p} more paw${p>1?'s':''}. ${own?'Your dog stays in its doghouse, so try a smaller pack.':'Pick a doghouse with room in the Village first.'}</p><p class="small">Play mode: nothing was charged.</p><div class="row">${own?'':'<button class="btn main" data-close data-go="village">Open Village</button>'}<button class="btn" data-close>OK</button></div>`);
+    return;
+  }
+  closeSheet();
+  toast(r.reason==='no_dog'?'pick a doghouse first. wow.':reasonWords(r.reason,'Nothing changed.'));
 }
 function nextDay(){
   const d=today(), n=night(d);
@@ -525,17 +905,23 @@ function nextDay(){
 }
 function go(v){S.view=v;render();document.querySelector('.views').scrollTop=0}
 let opener=null;
-function lockBehind(){const sh=$('sheet').classList.contains('on'),on=!!S.onb||sh;document.querySelector('.demo').toggleAttribute('inert',sh);document.querySelectorAll('.phone>.bar,.phone>.demoline,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!S.onb||$('sheet').classList.contains('on'))}
+// the onboarding overlay is up for the demo onboarding, or for a signed-in player with no dog yet (live pick)
+const livePickOn=()=>isLive()&&!liveState.me.has_dog&&!UI.pickLater;
+const onbOn=()=>!!S.onb||livePickOn();
+function lockBehind(){const sh=$('sheet').classList.contains('on'),ob=onbOn(),on=ob||sh;document.querySelector('.demo').toggleAttribute('inert',sh);document.querySelectorAll('.phone>.bar,.phone>.demoline,.phone>.modeline,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!ob||sh)}
 function sheet(t,html){opener=document.activeElement;$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('button')?.focus()}
 function closeSheet(){if(!$('sheet').classList.contains('on'))return;$('sheet').classList.remove('on');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus()}
 
 function buy(p){
   const h=home();
   if(!h){sheet('Pick a doghouse first','<p>Your dog lives in one doghouse. Pick one in the Village, then come back.</p><button class="btn main" data-close data-go="village">Open Village</button>');return}
-  const free=h.cap-h.sold-S.paws;
-  if(p>free){sheet('This doghouse is full',`<p>No. ${h.n} has ${Math.max(0,free)} paws left. A dog lives in one doghouse, so pick one with room first.</p><button class="btn main" data-close data-go="village">Open Village</button>`);return}
-  const nm=sizeOf(S.paws+p);
-  sheet(`${p} paw${p>1?'s':''} for $${p*5}`,`<div class="kv"><span>Your dog after this</span><span>${nm}, ${S.paws+p} paws</span><span>Doghouse</span><span>No. ${h.n} ${h.name}</span><span>Hash</span><span>${(S.paws+p)*25} MH/s</span></div>
+  const live=isLive(), paws=vm().paws;
+  // live: the server's count already includes this dog; the server checks room again (doghouse_full)
+  const free=live?h.cap-h.sold:h.cap-h.sold-S.paws;
+  if(live&&h.cap>0&&p>free&&paws>0){sheet('This doghouse is full',`<p>No. ${h.n} has ${Math.max(0,free)} paws left. Your dog stays in its doghouse, so try a smaller pack.</p><button class="btn" data-close>OK</button>`);return}
+  if((!live||h.cap>0)&&p>free){sheet('This doghouse is full',`<p>No. ${h.n} has ${Math.max(0,free)} paws left. A dog lives in one doghouse, so pick one with room first.</p><button class="btn main" data-close data-go="village">Open Village</button>`);return}
+  const nm=sizeOf(paws+p);
+  sheet(`${p} paw${p>1?'s':''} for $${p*5}`,`<div class="kv"><span>Your dog after this</span><span>${nm}, ${paws+p} paws</span><span>Doghouse</span><span>No. ${h.n} ${esc(h.name)}</span><span>Hash</span><span>${(paws+p)*25} MH/s</span></div>
   <div class="plain">A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. This is not income and not an investment. Proposed: you can change your mind within 14 days.</div>
   <p class="small">Play mode: no money moves, nothing is charged.</p><div class="row"><button class="btn main" data-confirm="${p}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
 }
@@ -553,33 +939,84 @@ const ONB=[
  ['Dog and doghouse','this is your puppy. it lives in a real doghouse. the doghouse is a real machine. real brrr. your dog digs DOGE + LTC every night.'],
  ['Pick a doghouse','pick a doghouse for your puppy. free.'],
  ['Walk','tap walk. walk your puppy. +10 treats. such good.'],
- ['Save your treats','save your treats. sign up with email or Google.'],
+ ['Sign up','sign up with email. get your own dog. wow.'],
  ["What's next",'300 treats = a puppy for a week. or your own puppy from $5. come back tomorrow.']
 ];
+// the real sign-in form: Inter, labelled, register or log in (POST /auth/register | /auth/login)
+function authHTML(){
+  const reg=UI.authMode==='register';
+  return `<form class="auth" id="authForm" novalidate>
+  <div class="seg" role="group" aria-label="Account"><button type="button" data-authmode="register" aria-pressed="${reg}">New account</button><button type="button" data-authmode="login" aria-pressed="${!reg}">I have one</button></div>
+  <label for="aEmail">Email</label><input id="aEmail" name="email" type="email" autocomplete="email" inputmode="email" required>
+  <label for="aPass">Password</label><input id="aPass" name="password" type="password" autocomplete="${reg?'new-password':'current-password'}" minlength="6" required>
+  <p class="aerr" id="authErr" role="alert"></p>
+  <button class="btn main" type="submit" id="authGo">${reg?'Sign up':'Log in'}</button>
+  </form>`;
+}
+let lastOnb='';
 function renderOnb(){
-  const o=$('onb');o.classList.toggle('on',!!S.onb);$('phone').classList.toggle('onbon',!!S.onb);if(!S.onb)return;
-  const i=S.step,[t,line]=ONB[i],nStep=i>=4?(i===4?4:5):i+1, short=i===2;
+  const o=$('onb'),on=onbOn();o.classList.toggle('on',on);$('phone').classList.toggle('onbon',on);if(!on){lastOnb='';return}
+  const lp=livePickOn();
+  // signed in: the demo's pick, walk and sign-up steps are the real thing now, so they are skipped
+  if(!lp&&isLive()&&S.step>=2&&S.step<=4)S.step=5;
+  const i=lp?2:S.step,[t,line]=ONB[i],nStep=i>=4?(i===4?4:5):i+1, short=i===2||(i===4&&!isLive());
   // M6: picture first. Tall steps show the dog at ~2x; the pick step keeps a short header so the list fits
   const words=ONBPH[i].slice(0,short?2:3).map((w,k)=>[w,k]);
   // meet + overflow visible: the whole scene always shows, the extended sky fills whatever height is left
   const pic=`<div class="pic${short?' short':''}"><svg viewBox="80 -10 230 270" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${scene('dig',0,{sc:1,dx:76,hx:-50,nodirt:true})}</svg><div class="phr" aria-hidden="true">${phHTML(words,short?OSHORT:OSLOTS,(i*5+1)%6)}</div></div>`;
   let extra='',foot='';
-  if(i===2){extra=`<div class="pick">${FLEET.filter(x=>x.st!=='closed'&&x.n>=10).map(x=>`<button data-pickdh="${x.n}" aria-pressed="${S.home===x.n}"><b>No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${ST[x.st][0]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next ${S.home?'':'disabled'}>This one</button>`}
+  let stepn=`${i===4?'After step 4':'Step '+nStep+' of 5'} · ${t}`, foot2='Demo: sample doghouses, play mode, no money moves.';
+  if(lp){
+    stepn='Your account · Pick a doghouse';foot2='Live: your account · play mode, no money moves.';
+    const open=fleet().filter(x=>x.open);
+    extra=!liveState.houses?`<div class="plain"><p style="margin:0 0 8px">The doghouses didn't load.</p><button class="btn" data-reloadhouses>Try again</button></div>`
+      :`<div class="pick">${open.map(x=>{const full=x.cap>0&&x.sold>=x.cap;return `<button data-livepick="${x.n}" aria-pressed="${UI.pickSel===x.n}"${full?' disabled':''}><b>No. ${x.n} ${esc(x.name)}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${ST[x.st][0]} · pack of ${x.dogs} dog${x.dogs===1?'':'s'}${full?' · full':''}</span></button>`}).join('')||'<p class="small">No doghouse is open right now.</p>'}</div>`;
+    foot=`<button class="btn main" data-livepick-go ${UI.pickSel?'':'disabled'}>This one</button><button class="btn" data-livepick-later>Not now</button>`;
+  }
+  else if(i===2){extra=`<div class="pick">${FLEET.filter(x=>x.st!=='closed'&&x.n>=10).map(x=>`<button data-pickdh="${x.n}" aria-pressed="${S.home===x.n}"><b>No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${ST[x.st][0]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next ${S.home?'':'disabled'}>This one</button>`}
   else if(i===3){foot=`<button class="walk" data-onb-walk>${S.last===today()?'Walked. wow.':'Walk'}</button>`}
-  else if(i===4){extra='<div class="plain">Sign-up comes here in the real game (email or Google). In this mock it is skipped and your treats stay in this browser.</div>';foot='<button class="btn main" data-onb-next>Continue with email</button><button class="btn" data-onb-next>Continue with Google</button>'}
+  else if(i===4){extra=`<div class="plain">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</div>${authHTML()}`;foot='<button class="btn" data-onb-next>Not now: keep the demo</button>'}
   else{foot=`<button class="btn main" data-onb-next>${i===5?'Done':'Next'}</button>`}
-  o.innerHTML=`${pic}<div class="ob${short?' grow':''}"><span class="stepn">${i===4?'After step 4':'Step '+nStep+' of 5'} · ${t}</span><p class="line">${line}</p>${extra}<div class="foot">${foot}<p class="small" style="margin:4px 0 0;text-align:center">Demo: sample doghouses, play mode, no money moves.</p></div></div>`;
+  const html=`${pic}<div class="ob${short?' grow':''}"><span class="stepn">${stepn}</span><p class="line">${line}</p>${extra}<div class="foot">${foot}<p class="small" style="margin:4px 0 0;text-align:center">${foot2}</p></div></div>`;
+  // rebuild only when something changed, and keep what the player typed into the form
+  const key=html.replace(/dg\d+/g,'');
+  if(key!==lastOnb){
+    const em=o.querySelector('#aEmail')?.value, pw=o.querySelector('#aPass')?.value;
+    o.innerHTML=html;lastOnb=key;
+    if(em!=null&&o.querySelector('#aEmail')){o.querySelector('#aEmail').value=em;o.querySelector('#aPass').value=pw||''}
+  }
   if(!o.contains(document.activeElement))o.querySelector('button:not([disabled])')?.focus({preventScroll:true});
 }
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.type==='submit'&&b.form)return; // the sign-in form has its own submit handler
   if(b.dataset.v)go(b.dataset.v);
-  else if(b.id==='walkBtn')walk();
+  else if(b.id==='walkBtn'){if(isLive())liveWalk();else walk()}
+  else if(b.dataset.authmode){UI.authMode=b.dataset.authmode==='login'?'login':'register';const reg=UI.authMode==='register';
+    // updated in place, so nothing typed is lost
+    document.querySelectorAll('[data-authmode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.authmode===UI.authMode)));
+    document.querySelectorAll('#authGo').forEach(x=>x.textContent=reg?'Sign up':'Log in');
+    document.querySelectorAll('#aPass').forEach(x=>x.setAttribute('autocomplete',reg?'new-password':'current-password'))}
+  else if(b.hasAttribute('data-signin'))sheet('Sign in or sign up',`<p class="small" style="margin:0 0 10px">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</p>${authHTML()}<button class="btn" data-close>Not now</button>`);
+  else if(b.hasAttribute('data-signout')){signingOut=true;DL.signOut();signingOut=false;UI.walkMsg='';UI.pickLater=false;UI.pickSel=null;toast('signed out. back to the demo.')}
+  else if(b.hasAttribute('data-reconnect'))DL.connect().then(r=>toast(r.ok?'your dog is here. wow.':r.reason==='signed_out'?'Your sign-in ended. Sign in again.':"Can't reach the game right now. Try again in a minute."));
+  else if(b.hasAttribute('data-reloadhouses'))DL.loadDoghouses().then(r=>{if(!r.ok)toast("Can't reach the game right now. Try again in a minute.")});
+  else if(b.dataset.livepick){UI.pickSel=+b.dataset.livepick;render()}
+  else if(b.hasAttribute('data-livepick-go')){if(UI.pickSel)liveMove(UI.pickSel,b)}
+  else if(b.hasAttribute('data-livepick-later')){UI.pickLater=true;render();toast('pick a doghouse any time in the Village.')}
   else if(b.id==='next')nextDay();
   else if(b.id==='boost'){S.boost=!S.boost;render();toast(S.boost?'demo: coin prices ×1.25. press Next day to bank a paying night.':'demo: back to the design document\'s prices.')}
   else if(b.id==='reset'){presetSet('new')}
   else if(b.dataset.preset)presetSet(b.dataset.preset);
+  else if(b.dataset.dh&&isLive()){const x=fleet().find(f=>f.n===+b.dataset.dh);if(!x)return;if(x.st==='closed'){toast('not open yet.');return}
+    const h=home(), mine=!!h&&h.n===x.n, owner=N(liveState.me.paws)>0, full=x.cap>0&&x.sold>=x.cap;
+    sheet(`No. ${x.n} ${x.name}`.trim(),`<p><span class="dot st-${x.st}"></span> <b>${ST[x.st][0]}</b>: ${ST[x.st][1]}. <span class="small">(${x.mirror?'follows its real machine':'no reading from its machine yet'})</span></p><div class="kv"><span>Machine</span><span>Antminer L9 ${x.g}G</span><span>Paws sold</span><span>${x.sold} of ${x.cap}</span><span>Pack</span><span>${x.dogs} dog${x.dogs===1?'':'s'}</span></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Play mode: no money moves.</p>
+    <div class="row">${mine?'<button class="btn" data-close>Your dog lives here</button>':owner&&h?'<button class="btn" data-close>Your dog lives in No. '+h.n+'</button>':full?'<button class="btn" data-close>Full: pick another</button>':`<button class="btn main" data-movedh="${x.n}">${h?'Move my puppy here':'Make this my doghouse'}</button>`}<button class="btn" data-close>Close</button></div>`)}
+  else if(b.dataset.movedh&&isLive())liveMove(+b.dataset.movedh,b);
+  else if(b.dataset.confirm&&isLive())liveBuy(+b.dataset.confirm,b);
+  else if(b.id==='tempBtn'&&isLive())toast('Temporary puppies are sample only: not in the live game yet.');
+  else if((b.id==='topupBtn'||b.id==='withdrawBtn')&&isLive())toast('The piggy bank is sample only: not in the live game yet.');
   else if(b.dataset.dh){const x=FLEET.find(f=>f.n===+b.dataset.dh);if(x.st==='closed'){toast('not open yet: opens at 403 paws in No. 13.');return}
     const mine=S.home===x.n, owner=S.paws>0;
     sheet(`No. ${x.n} ${x.name}`,`<p><span class="dot st-${x.st}"></span> <b>${ST[x.st][0]}</b>: ${ST[x.st][1]}. <span class="small">(sample status)</span></p><div class="kv"><span>Machine</span><span>Antminer L9 ${x.g}G</span><span>Paws sold</span><span>${x.sold+(mine?S.paws:0)} of ${x.cap}</span><span>Pack</span><span>${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Proposed: if a machine is down for more than 48 hours, its dogs move to a doghouse with room.</p>
@@ -591,6 +1028,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();toast('temporary puppy for 7 days. +25 MH/s. wow.')}
   else if(b.id==='topupBtn'){toast('needs $5 in the piggy bank for one paw.')}
   else if(b.id==='withdrawBtn'){toast('withdrawals are not part of this mock.')}
+  else if(b.id==='inviteBtn'&&isLive())toast('Frens are sample only: no invite link in the live game yet.');
   else if(b.id==='inviteBtn'){const t='https://example.com/invite/shibe-'+(hash(S.walks+7)%9000+1000);let pr;try{pr=navigator.clipboard.writeText(t)}catch(err){pr=Promise.reject(err)}pr.then(()=>toast('invite link copied (sample link).'),()=>toast('sample invite link: '+t))}
   else if(b.dataset.pickdh){S.home=+b.dataset.pickdh;render()}
   else if(b.hasAttribute('data-onb-walk')){if(S.last===today()||walk()){S.step=4;render()}}
@@ -598,8 +1036,39 @@ document.addEventListener('click',e=>{
 });
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+// sign-in form: the data layer registers or logs in, stores the session as village.html does, then loads the dog
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='authForm')return;
+  e.preventDefault();
+  const f=e.target, msg=f.querySelector('#authErr'), btn=f.querySelector('#authGo');
+  if(UI.authBusy)return;
+  const say=(t,info)=>{msg.textContent=t;msg.classList.toggle('info',!!info)};
+  const email=f.querySelector('#aEmail').value.trim(), pw=f.querySelector('#aPass').value, reg=UI.authMode==='register';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Type your email address.');f.querySelector('#aEmail').focus();return}
+  if(pw.length<6){say('Passwords need at least 6 characters.');f.querySelector('#aPass').focus();return}
+  UI.authBusy=true;btn.disabled=true;btn.textContent=reg?'Signing up…':'Logging in…';say('');
+  // Render's free plan sleeps: say so instead of leaving a silent button
+  const wait=setTimeout(()=>say('Waking the game up. This can take up to a minute.',true),4000);
+  const r=await DL.signIn(email,pw,reg);
+  clearTimeout(wait);UI.authBusy=false;
+  if(document.contains(btn)){btn.disabled=false;btn.textContent=UI.authMode==='register'?'Sign up':'Log in'}
+  if(r.ok){closeSheet();render();toast(r.data.has_dog?'signed in. your dog is here. wow.':'signed in. now pick a doghouse. wow.');return}
+  say(r.signedIn?"You're signed in, but your dog didn't load. Try again from Profile in a minute."
+    :({no_session:"The game didn't sign you in. Try logging in.",
+       network:"Can't reach the game right now. Try again in a minute, or keep playing the demo.",
+       email_taken:'That email already has an account. Choose "I have one" to log in.',
+       bad_credentials:"That email and password don't match.",
+       bad_password:'That password is not accepted. Use at least 6 characters.',
+       rejected:'Check the email and password, then try again.'})[r.reason]||'Something went wrong on our side. Try again in a minute.');
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&isLive())DL.refresh()});
+// the view re-renders on every data-layer change; a session that ends mid-call is said once, in plain words
+let wasLive=false, signingOut=false;
+onStateChange(st=>{const now=st.on&&!!st.me;if(wasLive&&!now&&!DL.hasSession()&&!signingOut)toast('Your sign-in ended. Sign in again from Profile.');wasLive=now;render()});
 $('puppyIcon').innerHTML=dogBody('idle','pi');
 render();
+// a held game session: try Live; any failure leaves the page in Demo, quietly
+if(DL.hasSession())DL.connect().then(r=>{if(!r.ok&&r.reason==='signed_out')toast('Your sign-in ended. Sign in again from Profile.')});
 }
 </script>
 </body>
