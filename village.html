@@ -942,6 +942,10 @@
     return "same";
   }
   var followingKey = false;
+  // A write (purchase, top-up, escape, visit) still out when the key moves is
+  // allowed to land first: the reload waits until no write is in flight, so a
+  // 2xx the server already acted on is never torn off mid-reply (dev-inbox 053).
+  var writesInFlight = 0, reloadWhenIdle = false;
   function followKey() {
     if (!followingKey) {
       followingKey = true;
@@ -953,7 +957,7 @@
       if (!s || !s.access_token) {
         try { sessionStorage.setItem(SS_SESSION_ENDED, SESSION_ENDED_COPY); } catch (e) { /* private mode */ }
       }
-      location.reload();
+      if (writesInFlight > 0) reloadWhenIdle = true; else location.reload();
     }
     // Never settles: nothing awaiting this may act on the identity being left
     // (an endSession() here would clear the key the other page just wrote).
@@ -1087,9 +1091,22 @@
     }
   }
 
+  // dev-inbox 161: counts writes in flight, so followKey() never reloads under one.
   async function apiOnce(path, opts) {
+    var isWrite = ((opts && opts.method) || "GET") !== "GET";
+    if (!isWrite) return apiOnceRaw(path, opts);
+    writesInFlight++;
+    try {
+      return await apiOnceRaw(path, opts);
+    } finally {
+      writesInFlight--;
+      if (!writesInFlight && reloadWhenIdle) setTimeout(function () { location.reload(); }, 0);
+    }
+  }
+
+  async function apiOnceRaw(path, opts) {
     opts = opts || {};
-    var headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    var headers =Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
     if (session && session.access_token) headers.Authorization = "Bearer " + session.access_token;
     var resp = await fetch(API_BASE + path, {
       method: opts.method || "GET",
