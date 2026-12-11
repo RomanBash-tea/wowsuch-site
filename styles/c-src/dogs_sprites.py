@@ -260,128 +260,185 @@ TAIL_S = [  # 8 wide curl: base on the rump, cream on the inner curve, the back 
 ]
 
 
-def face(g, mood):
-    """Edit the eyes / mouth of the scene head (HEAD_DOG, 16 wide) already stamped at (0,0).
-    Eyes: 3 x 3 at x 3..5 / 10..12, rows 7..9. Nose x 7..8 rows 11..12. Mouth corners x 6 / 9, row 13."""
+# Scene heads per size (2026-12-11, Roman testing on his phone: the dog looked sad, and buying the big-dog pack did
+# not make the scene dog bigger). Every size wears the same cheerful face: round open eyes with a highlight, the brow
+# lifted off the eye, and a smile open on a tongue -- the face the Shop puppy and big dog already had.
+# Coordinates are for the LEFT half; the right half is mirrored (x -> hw - 1 - x).
+#   eye:    (x0, y0, w, h) box of the open eye, cleared to fur before ^ / v eyes are drawn
+#   happy / nap: the ^ (smiling shut) and v (asleep) eye pixels
+#   tongue / corners / under: the open mouth; nap closes it on a smile, vet draws it flat
+#   shade:  (x, y0, y1) the face's right column put in shade; blush / tag: single pixels; band: vet bandage rows
+HEADS = {
+    'puppy': dict(eye=(2, 5, 2, 2), happy=[(1, 6), (2, 5), (3, 5), (4, 6)], nap=[(1, 5), (2, 6), (3, 6), (4, 5)],
+                  tongue=[(4, 10), (5, 10)], corners=[], under=[],
+                  shade=(10, 3, 8), blush=[(1, 7)], tag=[], band=(2, 3, 4)),
+    'dog': dict(eye=(3, 7, 3, 3), happy=[(3, 8), (4, 7), (5, 8)], nap=[(3, 8), (4, 9), (5, 8)],
+                tongue=[(7, 12)], corners=[(5, 11), (6, 12)], under=[(7, 13)],
+                shade=(14, 3, 11), blush=[(2, 10)], tag=[(7, 15)], band=(4, 5, 6)),
+    'bigdog': dict(eye=(3, 9, 4, 3), happy=[(3, 10), (4, 9), (5, 9), (6, 10)], nap=[(3, 10), (4, 11), (5, 11), (6, 10)],
+                   tongue=[(8, 16), (9, 16)], corners=[(6, 15), (7, 16)], under=[(8, 17), (9, 17)],
+                   shade=(18, 4, 14), blush=[(2, 12)], tag=[(9, 19)], band=(6, 7, 8)),
+}
+# Body per size, all on the same 4 px pixel: bl body length, bt back row, bb belly row, F paw row, ff far front leg x,
+# nf near front leg x, gap = units between the rump and the house wall L. The 'dog' numbers are the 2026-12-10 shiba
+# exactly; the puppy is shorter and lower, the big dog taller (longer legs, deeper barrel) and a little longer.
+SIZES = {
+    'puppy': dict(bl=10, bt=5, bb=11, F=16, ff=8, nf=3, gap=3),
+    'dog': dict(bl=11, bt=7, bb=16, F=22, ff=9, nf=4, gap=3),
+    'bigdog': dict(bl=12, bt=10, bb=21, F=28, ff=13, nf=4, gap=2),
+}
+
+
+def head_rows(size):
+    return {'puppy': HEAD_PUPPY, 'dog': HEAD_DOG, 'bigdog': HEAD_BIG_S}[size]
+
+
+def face(g, mood, size):
+    """Edit the eyes / mouth of the scene head already stamped at (0,0). idle / dig: open eyes + open smile;
+    happy: ^ eyes + open smile; nap: v eyes, mouth closed on a smile; vet: open eyes, mouth flat (unwell)."""
+    hd, hw = HEADS[size], len(head_rows(size)[0])
+
     def both(x, y, c):
-        g.set(x, y, c); g.set(15 - x, y, c)
+        g.set(x, y, c); g.set(hw - 1 - x, y, c)
     if mood in ('happy', 'nap'):
-        for y in (7, 8, 9):
-            for x in (3, 4, 5):
+        x0, y0, w, h = hd['eye']
+        for y in range(y0, y0 + h):
+            for x in range(x0, x0 + w):
                 both(x, y, 'O')
-    if mood == 'happy':
-        # smiling closed eyes (^) and the mouth open on a tongue
-        both(3, 8, 'K'); both(4, 7, 'K'); both(5, 8, 'K')
-        both(6, 12, 'K'); g.set(7, 13, 'R'); g.set(8, 13, 'R')
-    elif mood == 'nap':
-        # sleeping eyes (v), mouth closed
-        both(3, 8, 'K'); both(4, 9, 'K'); both(5, 8, 'K')
-        both(6, 13, 'C')
-    if mood not in ('happy', 'nap'):
-        # eye highlights, light from the upper right on both eyes
-        g.set(10, 8, 'K'); g.set(12, 8, 'W')
+        for (x, y) in hd[mood]:
+            both(x, y, 'K')
+    if mood == 'nap':
+        for (x, y) in hd['tongue'] + hd['under']:
+            both(x, y, 'C')
+    if mood == 'vet':
+        for (x, y) in hd['tongue']:
+            both(x, y, 'K' if hd['corners'] else 'c')
+        for (x, y) in hd['corners'][:1] + hd['under']:
+            both(x, y, 'C')
 
 
-def make_shiba(pose='dig', mood='idle'):
-    """pose: dig (front paw thrown forward mid-scoop) | stand | lie.  mood: idle | happy | nap | vet."""
-    g = Grid(30, 26)
+def make_shiba(pose='dig', mood='idle', size='dog'):
+    """pose: dig (front paw thrown forward mid-scoop) | stand | lie.  mood: idle | happy | nap | vet.
+    size: puppy | dog | bigdog -- each is drawn with more or fewer pixels of the same 4 px size, never scaled."""
+    s, hd, head = SIZES[size], HEADS[size], head_rows(size)
+    hw, hh = len(head[0]), len(head) - 1 if size != 'puppy' else len(head)
+    bx, bt, bb, F, ff, nf = hw - 1, s['bt'], s['bb'], s['F'], s['ff'], s['nf']
+    ex = bx + s['bl']
+    g = Grid(ex + 4, F + 4)
     lie = pose == 'lie'
     # back and barrel
-    g.rows({7: (19, 24), 8: (17, 26)}, 'O')
-    g.rect(15, 9, 26, 16, 'O')
-    g.rows({8: (17, 20), 9: (15, 18), 10: (15, 16)}, 'H')
-    g.rows({12: (26, 26), 13: (26, 26), 14: (26, 26), 15: (25, 26), 16: (23, 26)}, 'D')
+    g.rows({bt: (bx + 4, ex - 2), bt + 1: (bx + 2, ex)}, 'O')
+    g.rect(bx, bt + 2, ex, bb, 'O')
+    g.rows({bt + 1: (bx + 2, bx + 5), bt + 2: (bx, bx + 3), bt + 3: (bx, bx + 1)}, 'H')
+    g.rows({bb - 4: (ex, ex), bb - 3: (ex, ex), bb - 2: (ex, ex), bb - 1: (ex - 1, ex), bb: (ex - 3, ex)}, 'D')
+    cy0 = hh - 4                                                               # chest top, behind the chin
     if not lie:
-        g.rows({15: (16, 20), 16: (17, 20)}, 'C')                              # belly
-        g.rect(9, 16, 11, 21, 'D'); g.hline(8, 11, 22, 'c')                    # far front leg
-        g.rect(16, 16, 18, 21, 'D'); g.hline(15, 18, 22, 'c')                  # far hind leg
+        g.rows({bb - 1: (bx + 1, bx + 5), bb: (bx + 2, bx + 5)}, 'C')          # belly
+        g.rect(ff, bb, ff + 2, F - 1, 'D'); g.hline(ff - 1, ff + 2, F, 'c')    # far front leg
+        g.rect(ex - 10, bb, ex - 8, F - 1, 'D'); g.hline(ex - 11, ex - 8, F, 'c')   # far hind leg
         # near hind leg: thigh, shin, paw
-        g.rows({13: (21, 25), 14: (20, 25), 15: (20, 25), 16: (20, 25), 17: (21, 25)}, 'O')
-        g.rows({13: (21, 23), 14: (20, 22)}, 'H')
-        g.rect(22, 18, 25, 20, 'O'); g.rect(25, 18, 25, 20, 'D')
-        g.rect(21, 21, 26, 22, 'C'); g.hline(21, 26, 22, 'c')
-        g.rect(3, 12, 14, 17, 'C'); g.hline(5, 12, 18, 'C')                     # chest
+        g.rows({bb - 3: (ex - 5, ex - 1), bb - 2: (ex - 6, ex - 1), bb - 1: (ex - 6, ex - 1), bb: (ex - 6, ex - 1),
+                bb + 1: (ex - 5, ex - 1)}, 'O')
+        g.rows({bb - 3: (ex - 5, ex - 3), bb - 2: (ex - 6, ex - 4)}, 'H')
+        g.rect(ex - 4, bb + 2, ex - 1, F - 2, 'O'); g.rect(ex - 1, bb + 2, ex - 1, F - 2, 'D')
+        g.rect(ex - 5, F - 1, ex, F, 'C'); g.hline(ex - 5, ex, F, 'c')
+        g.rect(3, cy0, hw - 2, bb + 1, 'C'); g.hline(5, hw - 4, bb + 2, 'C')      # chest
     else:
         # lying: haunch on the side, belly on the ground, two front paws out in front
-        g.rows({13: (21, 25), 14: (20, 26), 15: (20, 26), 16: (19, 26), 17: (16, 26)}, 'O')
-        g.rows({13: (21, 23), 14: (20, 22)}, 'H')
-        g.rows({16: (24, 26), 17: (22, 26)}, 'D')
-        g.rect(3, 12, 15, 17, 'C')
-        g.rect(1, 16, 6, 17, 'C'); g.hline(1, 6, 17, 'c')
-        g.rect(8, 16, 13, 17, 'C'); g.hline(8, 13, 17, 'c')
+        g.rows({bb - 3: (ex - 5, ex - 1), bb - 2: (ex - 6, ex), bb - 1: (ex - 6, ex), bb: (ex - 7, ex),
+                bb + 1: (bx + 1, ex)}, 'O')
+        g.rows({bb - 3: (ex - 5, ex - 3), bb - 2: (ex - 6, ex - 4)}, 'H')
+        g.rows({bb: (ex - 2, ex), bb + 1: (ex - 4, ex)}, 'D')
+        g.rect(3, cy0, hw - 1, bb + 1, 'C')
+        g.rect(1, bb, 6, bb + 1, 'C'); g.hline(1, 6, bb + 1, 'c')
+        g.rect(hw - 8, bb, hw - 3, bb + 1, 'C'); g.hline(hw - 8, hw - 3, bb + 1, 'c')
     if pose == 'dig':
-        g.rect(4, 17, 7, 18, 'C'); g.rect(4, 17, 4, 18, 'c')
-        g.hline(2, 6, 19, 'C')
-        g.hline(1, 5, 20, 'c')
+        g.rect(nf, bb + 1, nf + 3, F - 4, 'C'); g.rect(nf, bb + 1, nf, F - 4, 'c')
+        g.hline(nf - 2, nf + 2, F - 3, 'C')
+        g.hline(nf - 3, nf + 1, F - 2, 'c')
     elif pose == 'stand':
-        g.rect(4, 17, 7, 21, 'C'); g.rect(4, 17, 4, 21, 'c')
-        g.hline(3, 7, 22, 'c')
-    g.ascii(HEAD_DOG[:16], 0, 0)
-    face(g, mood)
-    for y in range(3, 9):                 # right side of the face in shade
-        if g.get(14, y) == 'O':
-            g.set(14, y, 'D')
-    for y in range(9, 12):
-        if g.get(14, y) == 'C':
-            g.set(14, y, 'c')
-    g.set(2, 10, 'p'); g.set(13, 10, 'p')                                      # blush
-    g.set(7, 15, 'Y'); g.set(8, 15, 'Y')                                       # collar tag
-    g.ascii(TAIL_S, 19, 3)
+        g.rect(nf, bb + 1, nf + 3, F - 1, 'C'); g.rect(nf, bb + 1, nf, F - 1, 'c')
+        g.hline(nf - 1, nf + 3, F, 'c')
+    g.ascii(head[:hh], 0, 0)
+    face(g, mood, size)
+    sx, sy0, sy1 = hd['shade']
+    for y in range(sy0, sy1 + 1):         # right side of the face in shade
+        c = g.get(sx, y)
+        if c in ('O', 'C'):
+            g.set(sx, y, 'D' if c == 'O' else 'c')
+    for (x, y) in hd['blush']:
+        g.set(x, y, 'p'); g.set(hw - 1 - x, y, 'p')
+    for (x, y) in hd['tag']:                                                   # collar tag
+        g.set(x, y, 'Y'); g.set(hw - 1 - x, y, 'Y')
+    g.ascii(TAIL_S, ex - 7, bt - 4)
     if mood == 'vet':
         # a white bandage round the crown, red cross on the front
-        g.hline(1, 14, 4, 'W'); g.hline(1, 14, 5, 'W'); g.hline(1, 14, 6, 'g')
-        g.hline(7, 8, 4, 'R'); g.hline(6, 9, 5, 'R'); g.hline(7, 8, 6, 'R')
+        r0, r1, r2 = hd['band']; c = hw // 2 - 1
+        g.hline(1, hw - 2, r0, 'W'); g.hline(1, hw - 2, r1, 'W'); g.hline(1, hw - 2, r2, 'g')
+        g.hline(c, c + 1, r0, 'R'); g.hline(c - 1, c + 2, r1, 'R'); g.hline(c, c + 1, r2, 'R')
         # and a plaster on the near hind shin
         if not lie:
-            g.hline(22, 25, 18, 'W'); g.hline(22, 25, 19, 'g')
+            g.hline(ex - 4, ex - 1, bb + 2, 'W'); g.hline(ex - 4, ex - 1, bb + 3, 'g')
     g.outline()
     if pose == 'dig':
-        g.set(2, 20, 'K'); g.set(4, 20, 'K')
+        g.set(nf - 2, F - 2, 'K'); g.set(nf, F - 2, 'K')
     if pose == 'stand':
-        g.set(5, 22, 'K')
+        g.set(nf + 1, F, 'K')
     if not lie:
-        g.set(23, 22, 'K')
-        for y in range(18, 21):
-            g.set(21, y, 'K')
+        g.set(ex - 3, F, 'K')
+        for y in range(bb + 2, F - 1):
+            g.set(ex - 5, y, 'K')
     else:
-        g.set(3, 17, 'K'); g.set(10, 17, 'K')
+        g.set(3, bb + 1, 'K'); g.set(hw - 6, bb + 1, 'K')
     return g
 
 
-DOGX = 32                 # 8 for the 46-wide dog, 20 for the smaller one; 32 puts its rump 3 units from the house wall L
-                          # (design review 2026-12-10 S-1: the dog stands at its own door); the pile moved to its far side
+def dog_width(size):
+    return max(x for (x, _) in make_shiba('stand', 'idle', size).px) + 1
 
 
-def place_dog(pose, mood):
-    d = make_shiba(pose, mood)
+def dogx(size):
+    """The rump stands SIZES[size]['gap'] units from the house wall L (design review 2026-12-10 S-1: the dog stands at
+    its own door); the dig pile sits on its far side. 'dog' gives 32, the 2026-12-10 value."""
+    return L - SIZES[size]['gap'] - dog_width(size)
+
+
+def place_dog(pose, mood, size='dog'):
+    d = make_shiba(pose, mood, size)
     h = max(y for (_, y) in d.px) + 1
     g = Grid(W, SH)
-    g.stamp(d, DOGX, FEET - h + 1)
+    g.stamp(d, dogx(size), FEET - h + 1)
     return g, FEET - h + 1
 
 
-def dog_shadow():
+def dog_shadow(size='dog'):
+    x, w = dogx(size), dog_width(size)
     g = Grid(W, SH)
-    g.rows({FEET: (DOGX + 5, DOGX + 28), FEET + 1: (DOGX + 7, DOGX + 26)}, 'mt')
+    g.rows({FEET: (x + 5, x + w), FEET + 1: (x + 7, x + w - 2)}, 'mt')
     return g
 
 
-def lie_shadow():
+def lie_shadow(size='dog'):
+    x, w = dogx(size), dog_width(size)
     g = Grid(W, SH)
-    g.rows({FEET + 1: (DOGX + 1, DOGX + 28), FEET + 2: (DOGX + 3, DOGX + 26)}, 'mt')
+    g.rows({FEET + 1: (x + 1, x + w), FEET + 2: (x + 3, x + w - 2)}, 'mt')
     return g
 
 
-def make_dig_site():
+def make_dig_site(size='dog'):
     """Dug hole under the scooping paw + dirt pile with a bone on the dog's far side (in front of its nose), so nothing
-    stands between the dog and its doghouse door (S-1). The pile spans x 11..29, inside the 360 px phone crop (11..101)."""
+    stands between the dog and its doghouse door (S-1). The pile's right foot sits 3 units left of the dog; for the
+    'dog' size it spans x 11..29, inside the 360 px phone crop (11..101); the puppy's sits further right, the big
+    dog's at 7..25 (its bone stays inside the crop)."""
+    DX = dogx(size)
+    HX0 = DX + SIZES[size]['nf'] - 4          # the hole follows the scooping paw
     g = Grid(W, SH)
-    for y, (a, b) in {FEET - 2: (DOGX - 2, DOGX + 9), FEET - 1: (DOGX - 3, DOGX + 11), FEET: (DOGX - 3, DOGX + 11),
-                      FEET + 1: (DOGX - 2, DOGX + 10), FEET + 2: (DOGX, DOGX + 8)}.items():
+    for y, (a, b) in {FEET - 2: (HX0 - 2, HX0 + 9), FEET - 1: (HX0 - 3, HX0 + 11), FEET: (HX0 - 3, HX0 + 11),
+                      FEET + 1: (HX0 - 2, HX0 + 10), FEET + 2: (HX0, HX0 + 8)}.items():
         g.hline(a, b, y, 'b')
-    for y, (a, b) in {FEET - 1: (DOGX - 1, DOGX + 7), FEET: (DOGX - 2, DOGX + 9), FEET + 1: (DOGX, DOGX + 7)}.items():
+    for y, (a, b) in {FEET - 1: (HX0 - 1, HX0 + 7), FEET: (HX0 - 2, HX0 + 9), FEET + 1: (HX0, HX0 + 7)}.items():
         g.hline(a, b, y, 'B')
-    ox, oy = 11 - 47, FEET - 1 - 95          # build.py's pile spans x 47..65, base row 95; placed at x 11..29
+    ox, oy = DX - 3 - 65, FEET - 1 - 95      # build.py's pile spans x 47..65, base row 95; its right foot at DX - 3
     pile = Grid(W, SH)
     for y, (a, b) in {88: (55, 57), 89: (53, 59), 90: (51, 61), 91: (50, 62), 92: (49, 63),
                       93: (48, 64), 94: (48, 65), 95: (47, 65)}.items():
@@ -400,12 +457,17 @@ def make_dig_site():
     pile.outline()
     g.stamp(pile, 0, 0)
     for (x, y) in [(12, -3), (13, -2), (14, -1), (9, -2)]:                    # loose dirt right of the hole
-        g.set(x + DOGX, y + FEET, 'b')
+        g.set(x + HX0, y + FEET, 'b')
     return g
 
 
-# flying dirt, kicked back under the belly between the front and hind legs (x rel. DOGX, y rel. FEET)
+# flying dirt, kicked back under the belly between the front and hind legs (x rel. the 'dog' size's x, y rel. FEET);
+# other sizes shift it with their far front leg
 SPECKS = [(12, -2), (13, -4), (15, -5), (16, -3), (14, -1), (17, -2)]
+
+
+def specks_x0(size):
+    return dogx(size) + SIZES[size]['ff'] - 9
 
 
 # ======================================================================================================
@@ -606,24 +668,53 @@ HEAD_PUPPY = [l + l[::-1] for l in [
     "..KKRR",
     "...KKK",
 ]]
+# 2026-12-11: redrawn cheerful (Roman: the $20 dog looked sad next to the puppy and the big dog). Before, the brow sat
+# right on the inner corner of a square eye and the mouth was a frown (centre up, corners down). Now: brow lifted one
+# row clear of a rounded eye with its highlight, and a smile open on a tongue (corners up, tongue, chin line under it),
+# the same build as dog.py's big head.
 HEAD_DOG = [l + l[::-1] for l in [
     "..KK....",
     ".KOOK...",
     ".KOpOK..",
     "KOOppOKK",
     "KOOppOOO",
-    "KOOOOOOH",
-    "KOOOCCOO",
-    "KOOKKKOO",
+    "KOOOCCOH",
+    "KOOOOOOO",
+    "KOOOKKOO",
     "KOOKKWOO",
-    "KCCKKKOO",
-    "KCCCCOOO",
+    "KCCOKKOO",
     "KCCCCCCK",
+    "KCCCCKCK",
+    ".KCCCCKR",
     ".KCCCCCK",
-    ".KCCCCKC",
     "..KRRRRR",
     "...KMMMM",
     "....KKKK",
+]]
+# the scene's big dog: 20 wide, between HEAD_DOG (16) and dog.py's head (24, the 38-unit dog that was too big for its
+# doghouse); same face as both
+HEAD_BIG_S = [l + l[::-1] for l in [
+    "...KK.....",
+    "..KOOK....",
+    "..KOpOK...",
+    ".KOppOK...",
+    ".KOppOOKKK",
+    "KOOppOOOOO",
+    "KOOOOOOOOH",
+    "KOOOCCCOOO",
+    "KOOOOOOOOO",
+    "KOOOKKKOOO",
+    "KOOKKKWOOO",
+    "KCCOKKKOOO",
+    "KCCCCOOOOO",
+    "KCCCCCCOKK",
+    "KCCCCCCCCK",
+    ".KCCCCKCCK",
+    ".KCCCCCKRR",
+    "..KCCCCCKK",
+    "...KRRRRRR",
+    "....KMMMMM",
+    ".....KKKKK",
 ]]
 # dog.py's head with the same eye highlights make_dog() adds
 HEAD_BIG = [r[:6] + 'W' + r[7:17] + 'W' + r[18:] if i == 12 else r for i, r in enumerate(HEAD)]
@@ -636,6 +727,10 @@ BEGIN = '/* ===== PIXEL SPRITES: generated by dogs-styles styles/c-src/dogs_spri
 END = '/* ===== END PIXEL SPRITES ===== */'
 
 
+MOODS = {'dig': ('dig', 'idle'), 'happy': ('stand', 'happy'), 'idle': ('stand', 'idle'),
+         'vet': ('stand', 'vet'), 'nap': ('lie', 'nap')}
+
+
 def build():
     world, overlay = make_world()
     houses = {}
@@ -644,24 +739,25 @@ def build():
         g.stamp(ground_shadow(st), 0, 0)
         g.stamp(make_house(st), 0, 0)
         houses[st] = paths(g)
-    dogs, tops = {}, {}
-    for key, (pose, mood) in {'dig': ('dig', 'idle'), 'happy': ('stand', 'happy'), 'idle': ('stand', 'idle'),
-                              'vet': ('stand', 'vet'), 'nap': ('lie', 'nap')}.items():
-        dg, top = place_dog(pose, mood)
-        sh = dog_shadow()
-        if pose == 'lie':
-            sh = lie_shadow()
-        dogs[key] = paths(sh) + '<g class="dogmove">' + paths(dg) + '</g>'
-        tops[key] = top
-    dig_site = paths(make_dig_site())
-    specks = ''.join(f'M{x + DOGX} {y + FEET}h1v1h-1z' for x, y in SPECKS)
+    # PX.dog[size][mood], size = puppy | dog | bigdog (the page maps sizeOf(paws) onto it); PX.digSite[size] likewise
+    dogs, tops, sites = {}, {}, {}
+    for size in SIZES:
+        dogs[size], tops[size] = {}, {}
+        for key, (pose, mood) in MOODS.items():
+            dg, top = place_dog(pose, mood, size)
+            sh = lie_shadow(size) if pose == 'lie' else dog_shadow(size)
+            dogs[size][key] = paths(sh) + '<g class="dogmove">' + paths(dg) + '</g>'
+            tops[size][key] = top
+        x0 = specks_x0(size)
+        specks = ''.join(f'M{x + x0} {y + FEET}h1v1h-1z' for x, y in SPECKS)
+        sites[size] = paths(make_dig_site(size)) + f'<path class="specks qb" d="{specks}"/>'
     data = {
         'U': U, 'W': W, 'H': SH,
         'world': paths(world) + paths(overlay),
         'house': houses,
         'dog': dogs,
         'dogTop': tops,
-        'digSite': dig_site + f'<path class="specks qb" d="{specks}"/>',
+        'digSite': sites,
         'led': {'x': LED[0], 'y': LED[1]},
         'plaque': {'x': (L + 2) * U, 'y': (EAVE + 3) * U, 'w': (R - L - 3) * U},
         'tag': {'x': TAG[0] * U, 'y': TAG[1] * U},
@@ -731,17 +827,22 @@ if __name__ == '__main__':
     if '--preview' in sys.argv:
         pv = Path(sys.argv[sys.argv.index('--preview') + 1])
         pv.mkdir(parents=True, exist_ok=True)
-        for st, mood in (('dig', ('dig', 'idle')), ('nap', ('lie', 'nap')), ('vet', ('stand', 'vet')), ('closed', ('stand', 'idle'))):
-            gs = [world[0], world[1], ground_shadow(st), make_house(st)]
-            dg, _ = place_dog(*mood)
-            gs += [dog_shadow(), dg]
-            if st == 'dig':
-                gs.insert(4, make_dig_site())
-            preview(pv / f'world-{st}.png', gs)
-        dg, _ = place_dog('stand', 'happy'); preview(pv / 'world-happy.png', [world[0], world[1], ground_shadow('dig'), make_house('dig'), dog_shadow(), dg])
+        for size in SIZES:
+            for st, mood in (('dig', ('dig', 'idle')), ('idle', ('stand', 'idle')), ('happy', ('stand', 'happy')),
+                             ('nap', ('lie', 'nap')), ('vet', ('stand', 'vet')), ('closed', ('stand', 'idle'))):
+                hs = 'dig' if st in ('idle', 'happy') else st
+                gs = [world[0], world[1], ground_shadow(hs), make_house(hs)]
+                dg, _ = place_dog(*mood, size)
+                gs += [lie_shadow(size) if mood[0] == 'lie' else dog_shadow(size), dg]
+                if st == 'dig':
+                    gs.insert(4, make_dig_site(size))
+                preview(pv / f'world-{size}-{st}.png', gs)
         preview_rows(pv / 'icons.png', [BONE, FLAME_S, FLAME_A, FLAME_B, FLAME_OFF, SHIELD_ON, SHIELD_OFF, COIN_DOGE, COIN_LTC,
                                         ROCKET, MOON, SHOVEL, kennel('dig'), kennel('nap'), kennel('vet'), kennel('closed'),
                                         HEAD_PUPPY, HEAD_DOG, HEAD_BIG])
+        preview_rows(pv / 'shop-heads.png', [HEAD_PUPPY, HEAD_DOG, HEAD_BIG])
+        preview_rows(pv / 'scene-dogs.png', [grid_rows(make_shiba(p, m, sz)) for sz in SIZES
+                                             for p, m in (('dig', 'idle'), ('stand', 'happy'), ('lie', 'nap'), ('stand', 'vet'))])
     if '--splice' in sys.argv:
         target = Path(sys.argv[sys.argv.index('--splice') + 1])
         src = target.read_text(encoding='utf-8')
