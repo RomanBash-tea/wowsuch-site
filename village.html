@@ -925,12 +925,20 @@
        'moved'   -- another account, or no session at all: never write ours back;
                     follow the key with a reload, WITHOUT clearing it.
      A re-read at the moment of refresh, not a `storage` listener: no new timers. */
-  function syncStoredSession() {
+  // `ours` is the refresh token this page last stored or sent (default: the one
+  // in memory). After a refresh, pass the token the request SENT: if the write
+  // of its answer failed, the key still holds that token and must read 'same',
+  // never 'adopted' (which would roll memory back to the rotated-away pair).
+  function syncStoredSession(ours) {
     if (!session) return "same";
+    if (ours === undefined) ours = session.refresh_token;
     var s = loadSession();
     if (!s || !s.access_token) return "moved";
     if (s.user_id && session.user_id && s.user_id !== session.user_id) return "moved";
-    if (s.refresh_token && s.refresh_token !== session.refresh_token) { session = s; return "adopted"; }
+    // Without a user_id on both sides the account cannot be proven the same:
+    // a different session is followed (reload), never adopted into this page.
+    if ((!s.user_id || !session.user_id) && s.refresh_token !== ours) return "moved";
+    if (s.refresh_token && s.refresh_token !== ours) { session = s; return "adopted"; }
     return "same";
   }
   var followingKey = false;
@@ -938,6 +946,13 @@
     if (!followingKey) {
       followingKey = true;
       clearTimeout(balanceRetryTimer); // dev-inbox 129
+      // The key was removed elsewhere (signed out, or a dead session cleared by
+      // another page): say so across the reload, with the sentence endSession()
+      // already uses. Another account in the key is not an ended session.
+      var s = loadSession();
+      if (!s || !s.access_token) {
+        try { sessionStorage.setItem(SS_SESSION_ENDED, SESSION_ENDED_COPY); } catch (e) { /* private mode */ }
+      }
       location.reload();
     }
     // Never settles: nothing awaiting this may act on the identity being left
@@ -968,7 +983,7 @@
         });
         if (!data || !data.session || !data.session.access_token) return false;
         // The key may have moved while the refresh was out: never overwrite it.
-        var after = syncStoredSession();
+        var after = syncStoredSession(mine);
         if (after === "moved") return followKey();
         if (after === "adopted") return true;
         applySession(data.session, data.user_id || (session && session.user_id), data.email || (session && session.email));
@@ -976,7 +991,7 @@
       } catch (e) {
         // Lost a rotation race: another page may have refreshed with the same
         // token a moment earlier and stored the result.
-        var again = syncStoredSession();
+        var again = syncStoredSession(mine);
         if (again === "moved") return followKey();
         return again === "adopted";
       } finally {
@@ -1044,6 +1059,7 @@
        - no refresh token held -> rethrow, there is nothing to recover with. */
   async function api(path, opts) {
     opts = opts || {};
+    var sent = session && session.access_token;
     try {
       return await apiOnce(path, opts);
     } catch (err) {
@@ -1051,6 +1067,12 @@
       if (opts.noAuthRetry) throw err;
       if (String(path).indexOf("/auth/") === 0) throw err;
       if (!session || !session.refresh_token) throw err;
+      // dev-inbox 161: another call already renewed or adopted this session
+      // while this one was out (a page-load burst of 401s on one stale token):
+      // retry once with the token now held, never rotate a second time.
+      if (sent && session.access_token && session.access_token !== sent) {
+        return await apiOnce(path, Object.assign({}, opts, { noAuthRetry: true }));
+      }
       var renewed = await refreshSession();
       if (!renewed) throw err;
       // apiOnce() reads the module-level `session` when it builds the header,
