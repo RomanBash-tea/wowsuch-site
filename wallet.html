@@ -449,7 +449,9 @@
       if (res && res.ok) {
         lastAttempt = null;
         if (status) status.textContent = "";
-        /* dev-inbox 164 (WS3 (a), 2026-12-11): no wallet exists yet, so the form joins a waitlist and stays here */
+        /* dev-inbox 164 (WS3 (a), 2026-12-11): no wallet exists yet, so the form joins a waitlist and stays here.
+           The form is cleared, so a second click cannot send the same sign-up again as a new lead. */
+        form.reset();
         W.showToast("You're on the list. We'll email you when the wallet opens.");
       } else {
         try {
