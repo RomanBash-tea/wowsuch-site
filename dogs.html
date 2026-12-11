@@ -544,9 +544,13 @@ const DL=(()=>{
      The shared key was kept for the Village; this page does not take that same session up again, in this tab or on a
      later load: each take-up would rotate the shared token once more and end signed out again. A new session in the key
      (the Village renewing it, a sign-in) carries a new refresh token and is taken up as usual. */
+  // the marker holds only a short FNV-1a digest of the refresh token, never the token itself, and is cleared on an
+  // explicit sign-out or a sign-in here
   const LS_STOP='muchVillageDogsStopped';
+  const tokDigest=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return 'f'+h.toString(36)+'.'+t.length};
   const stoppedTok=()=>{try{return localStorage.getItem(LS_STOP)}catch(e){return null}};
-  const usable=s=>s&&s.access_token&&!(s.refresh_token&&s.refresh_token===stoppedTok())?s:null;
+  const clearStop=()=>{try{localStorage.removeItem(LS_STOP)}catch(e){}};
+  const usable=s=>s&&s.access_token&&!(s.refresh_token&&tokDigest(String(s.refresh_token))===stoppedTok())?s:null;
   let session=usable(loadSession());
   /* gen: the account generation. It moves on every 'moved', every dropSession (sign-out here, a 401 that ended the
      session) and every signIn. Each async call captures it before its first await; a result that comes back under
@@ -679,7 +683,8 @@ const DL=(()=>{
     return data;
   }
   function dropSession(force,keepKey){
-    if(keepKey&&session&&session.refresh_token){try{localStorage.setItem(LS_STOP,session.refresh_token)}catch(e){}}
+    if(keepKey&&session&&session.refresh_token){try{localStorage.setItem(LS_STOP,tokDigest(String(session.refresh_token)))}catch(e){}}
+    if(force)clearStop();
     gen++;dropReason=force?null:'signed_out';if(!keepKey)clearSession(force);session=null;
     Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false})}
   // error -> reason code; a 401 that survived the refresh ends the session
@@ -778,7 +783,9 @@ const DL=(()=>{
     if(g!==gen)return {ok:false,reason:'account_changed'};
     if(!data||!data.session||!data.session.access_token)return {ok:false,reason:'no_session'};
     // a new account generation: anything still in flight for the previous session is discarded when it lands
-    gen++;dropReason=null;
+    gen++;dropReason=null;clearStop();
+    // a call still out for the previous account never leaves this account's buttons busy (its end clears nothing here)
+    Object.assign(state,{walking:false,moving:false,buying:false});
     applySession(data.session,data.user_id,data.email||email);
     const r=await connect();
     if(r.ok&&!state.me)return {ok:false,reason:'account_changed'}; // signed out or switched in the same instant
