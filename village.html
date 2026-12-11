@@ -916,22 +916,69 @@
      token the first one had already rotated away -- turning one recoverable
      expiry into a burst of failures. Shared promise: the first caller does the
      work, the rest await the same answer. */
+  /* dev-inbox 161. The stored key is SHARED: dashboard.html and dogs.html also
+     refresh, reactively, on a 401, and the server rotates refresh tokens. This
+     page reads the key once at load, so before it refreshes it looks again:
+       'same'    -- the key still holds our session: refresh as before;
+       'adopted' -- the same account, renewed by another page: take its tokens,
+                    and never replay the refresh token that page already rotated;
+       'moved'   -- another account, or no session at all: never write ours back;
+                    follow the key with a reload, WITHOUT clearing it.
+     A re-read at the moment of refresh, not a `storage` listener: no new timers. */
+  function syncStoredSession() {
+    if (!session) return "same";
+    var s = loadSession();
+    if (!s || !s.access_token) return "moved";
+    if (s.user_id && session.user_id && s.user_id !== session.user_id) return "moved";
+    if (s.refresh_token && s.refresh_token !== session.refresh_token) { session = s; return "adopted"; }
+    return "same";
+  }
+  var followingKey = false;
+  function followKey() {
+    if (!followingKey) {
+      followingKey = true;
+      clearTimeout(balanceRetryTimer); // dev-inbox 129
+      location.reload();
+    }
+    // Never settles: nothing awaiting this may act on the identity being left
+    // (an endSession() here would clear the key the other page just wrote).
+    return new Promise(function () {});
+  }
+  // An adopted session whose access token is still comfortably alive needs no
+  // refresh at all; one near expiry is refreshed with the ADOPTED (newest) token.
+  function adoptedIsFresh() {
+    return !session.expires_at || Date.now() < session.expires_at - REFRESH_MARGIN_MS;
+  }
+
   var refreshInFlight = null;
   function refreshSession() {
     if (refreshInFlight) return refreshInFlight;
+    if (followingKey) return new Promise(function () {});
+    var sync = syncStoredSession();
+    if (sync === "moved") return followKey();
+    if (sync === "adopted" && adoptedIsFresh()) return Promise.resolve(true);
     if (!session || !session.refresh_token) return Promise.resolve(false);
+    var mine = session.refresh_token;
     refreshInFlight = (async function () {
       try {
         var data = await api("/auth/refresh", {
           method: "POST",
-          body: { refresh_token: session.refresh_token },
+          body: { refresh_token: mine },
           noAuthRetry: true   // a 401 here IS the answer, not something to retry
         });
         if (!data || !data.session || !data.session.access_token) return false;
+        // The key may have moved while the refresh was out: never overwrite it.
+        var after = syncStoredSession();
+        if (after === "moved") return followKey();
+        if (after === "adopted") return true;
         applySession(data.session, data.user_id || (session && session.user_id), data.email || (session && session.email));
         return true;
       } catch (e) {
-        return false;
+        // Lost a rotation race: another page may have refreshed with the same
+        // token a moment earlier and stored the result.
+        var again = syncStoredSession();
+        if (again === "moved") return followKey();
+        return again === "adopted";
       } finally {
         refreshInFlight = null;
       }
@@ -956,7 +1003,11 @@
      mysteriously logged out. */
   function endSession(message) {
     clearTimeout(balanceRetryTimer); // dev-inbox 129: no balance retry outlives the session
-    clearSession();
+    // dev-inbox 161: remove the key only while it still holds OUR session (or is
+    // unreadable); one another page just renewed or signed into is not ours to
+    // clear. Log out is the forced clear and does not come through here.
+    var stored = loadSession();
+    if (!stored ? localStorage.getItem(LS_SESSION) !== null : !!(session && stored.refresh_token === session.refresh_token)) clearSession();
     try { sessionStorage.setItem(SS_SESSION_ENDED, message || SESSION_ENDED_COPY); }
     catch (e) { /* private mode: the reload still happens, just wordlessly */ }
     location.reload();
