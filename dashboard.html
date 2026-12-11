@@ -328,7 +328,7 @@
   var acctId = byId("acctId"), acctStatus = byId("acctStatus");
   if (acctId) acctId.textContent = WA ? (WA.accountId || "—") : "—";
   if (acctStatus) {
-    if (WA) { acctStatus.className = "status live"; acctStatus.innerHTML = '<span class="d"></span> active'; }
+    if (WA) { acctStatus.className = "status soon"; acctStatus.textContent = "⏳ on the waitlist"; }
     else { acctStatus.className = "status soon"; acctStatus.textContent = "⏳ not yet activated"; }
   }
 

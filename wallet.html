@@ -416,7 +416,7 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { fail("Add a valid email — your wallet details go there."); return; }
     var consent = byId("waConsent");
     if (consent && !consent.checked) { fail("Please accept the Terms to continue."); return; }
-    if (status) { status.className = "form-status"; status.textContent = "Creating your wallet…"; }
+    if (status) { status.className = "form-status"; status.textContent = "Sending…"; }
     var submitBtn = byId("waSubmit");
     if (submitBtn) submitBtn.setAttribute("disabled", "disabled");
     sending = true;
@@ -449,8 +449,8 @@
       if (res && res.ok) {
         lastAttempt = null;
         if (status) status.textContent = "";
-        W.showToast("Wallet created — redirecting to your dashboard. Wow.");
-        setTimeout(function () { location.href = "dashboard.html?src=wallet"; }, 900);
+        /* dev-inbox 164 (WS3 (a), 2026-12-11): no wallet exists yet, so the form joins a waitlist and stays here */
+        W.showToast("You're on the list. We'll email you when the wallet opens.");
       } else {
         try {
           if (prevWallet === null) localStorage.removeItem("wowsuch_wallet");
