@@ -81,7 +81,9 @@ svg{display:block}
 .phone{position:relative;isolation:isolate;width:100%;max-width:400px;margin:0 auto;background:light-dark(#7a4430,#4a2a1f) var(--soil-tile) 0 0/64px 64px;overflow:hidden;height:min(860px,calc(100svh - 48px));min-height:640px;display:flex;flex-direction:column;
  box-shadow:0 -8px 0 #1a1c2c,0 8px 0 #1a1c2c,-8px 0 0 #1a1c2c,8px 0 0 #1a1c2c,0 -12px 0 #333c57,0 12px 0 #333c57,-12px 0 0 #333c57,12px 0 0 #333c57,12px 20px 0 var(--fdrop),20px 12px 0 var(--fdrop)}
 @media(min-width:900px){.stage{grid-template-columns:minmax(0,1fr) 400px;align-items:start;gap:72px;padding:32px 48px 48px}.demo{order:0;position:sticky;top:32px}.phone{order:1;height:min(860px,calc(100svh - 64px))}}
-@media(max-width:600px){.stage{padding:0 0 32px;gap:28px}.phone{max-width:none;height:100svh;min-height:600px;box-shadow:none}.demo{padding:0 16px}}
+@media(max-width:600px){.stage{padding:0 0 32px;gap:28px}.phone{max-width:none;height:100svh;min-height:600px;box-shadow:none}.demo{display:none}}
+/* 2026-12-11, Roman's feedback from his phone, verbatim: «Надпись снизу Much Village всё время внизу, не пропадает и выглядит криво».
+   On a phone the page IS the phone frame: the "About this mock" panel (title, demo clock, presets) is not shown below it. */
 /* ---------- header: where + chips, then ONE mode label ---------- */
 .top{flex:none;background:var(--K);color:var(--W);box-shadow:inset 0 -4px 0 var(--N);padding:8px 12px 12px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
