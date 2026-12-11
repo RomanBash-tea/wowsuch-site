@@ -348,7 +348,8 @@ def make_shiba(pose='dig', mood='idle'):
     return g
 
 
-DOGX = 20                 # was 8 for the 46-wide dog; the smaller dog moves right to stay by its doghouse and dirt pile
+DOGX = 32                 # 8 for the 46-wide dog, 20 for the smaller one; 32 puts its rump 3 units from the house wall L
+                          # (design review 2026-12-10 S-1: the dog stands at its own door); the pile moved to its far side
 
 
 def place_dog(pose, mood):
@@ -372,14 +373,15 @@ def lie_shadow():
 
 
 def make_dig_site():
-    """Dug hole under the scooping paw + dirt pile with a bone between the dog and the doghouse."""
+    """Dug hole under the scooping paw + dirt pile with a bone on the dog's far side (in front of its nose), so nothing
+    stands between the dog and its doghouse door (S-1). The pile spans x 11..29, inside the 360 px phone crop (11..101)."""
     g = Grid(W, SH)
     for y, (a, b) in {FEET - 2: (DOGX - 2, DOGX + 9), FEET - 1: (DOGX - 3, DOGX + 11), FEET: (DOGX - 3, DOGX + 11),
                       FEET + 1: (DOGX - 2, DOGX + 10), FEET + 2: (DOGX, DOGX + 8)}.items():
         g.hline(a, b, y, 'b')
     for y, (a, b) in {FEET - 1: (DOGX - 1, DOGX + 7), FEET: (DOGX - 2, DOGX + 9), FEET + 1: (DOGX, DOGX + 7)}.items():
         g.hline(a, b, y, 'B')
-    ox, oy = 56 - 47, FEET - 1 - 95          # build.py's pile spans x 47..65, base row 95
+    ox, oy = 11 - 47, FEET - 1 - 95          # build.py's pile spans x 47..65, base row 95; placed at x 11..29
     pile = Grid(W, SH)
     for y, (a, b) in {88: (55, 57), 89: (53, 59), 90: (51, 61), 91: (50, 62), 92: (49, 63),
                       93: (48, 64), 94: (48, 65), 95: (47, 65)}.items():
