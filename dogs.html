@@ -1123,9 +1123,10 @@ function go(v){S.view=v;render();document.querySelector('.views').scrollTop=0}
 let opener=null;
 // the onboarding overlay is up for the demo onboarding, or for a signed-in player with no dog yet (live pick)
 const livePickOn=()=>isLive()&&!liveState.me.has_dog&&!UI.pickLater;
-// a session held on arrival (signed in on the Village, demo onboarding never started here) skips the demo onboarding;
-// one that signed up from inside it (step 2 or later) still ends it at "What's next"
-const onbOn=()=>livePickOn()||(!!S.onb&&!(isLive()&&S.step<2));
+// a session held on arrival (signed in on the Village, demo onboarding never started here) skips the demo onboarding,
+// from the first paint on, not only once Live has connected (a cold game takes up to a minute); one that signed up from
+// inside it (step 2 or later) still ends it at "What's next"
+const onbOn=()=>livePickOn()||(!!S.onb&&!(DL.hasSession()&&S.step<2));
 function lockBehind(){const sh=$('sheet').classList.contains('on'),ob=onbOn(),on=ob||sh;document.querySelector('.demo').toggleAttribute('inert',sh);document.querySelectorAll('.phone>.top,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!ob||sh)}
 // one bottom sheet; a sheet opened from inside the sheet (Verify) keeps the first opener, so focus goes home on close
 function sheet(t,html,kind){if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('#sheetB button')?.focus()}
