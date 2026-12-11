@@ -368,7 +368,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <p class="lead" id="shopLead"></p>
         <p class="pm" id="shopPm"><b>Play mode.</b> Buying here only grows your demo dog: no money moves and nothing is charged.</p>
         <div class="packs" id="packs"></div>
-        <div class="px plain"><b>In plain words.</b> A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. This is not income and not an investment.</div>
+        <div class="px plain"><b>In plain words.</b> A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. Rewards can fall to zero, and no profit, payout, or coin amount is promised.</div>
         <h3 class="sub">Treats</h3>
         <div class="px pack wide"><span class="ic" data-px="puppy" aria-hidden="true"></span><div><b class="nm">Temporary puppy, 7 days</b><div class="small">+25 MH/s in your doghouse. Its dig goes to your piggy bank. The company pays its electricity (proposed). One at a time.</div></div><button class="btn main" id="tempBtn">300 treats</button></div>
         <h3 class="sub">Piggy bank</h3>
@@ -1189,7 +1189,7 @@ function buy(p){
   if((!live||h.cap>0)&&p>free){sheet('This doghouse is full',`<p>No. ${h.n} has ${Math.max(0,free)} paws left. A dog lives in one doghouse, so pick one with room first.</p><button class="btn main" data-close data-go="village">Open Village</button>`);return}
   const nm=sizeOf(paws+p);
   sheet(`${p} paw${p>1?'s':''} for $${p*5}`,`<div class="px"><div class="kv"><span>Your dog after this</span><span>${nm}, ${paws+p} paws</span><span>Doghouse</span><span>No. ${h.n} ${esc(h.name)}</span><span>Hash</span><span>${(paws+p)*25} MH/s</span></div></div>
-  <div class="px plain">A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. This is not income and not an investment. Proposed: you can change your mind within 14 days.</div>
+  <div class="px plain">A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. Rewards can fall to zero, and no profit, payout, or coin amount is promised. Proposed: you can change your mind within 14 days.</div>
   <p class="small">Play mode: no money moves, nothing is charged.</p><div class="row"><button class="btn main" data-confirm="${p}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
 }
 function presetSet(k){
