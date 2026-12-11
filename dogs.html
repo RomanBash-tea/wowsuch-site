@@ -540,7 +540,14 @@ const DL=(()=>{
      another tab stored since we loaded ours before we refresh, and (2) a failure only clears the key if it still
      holds OUR session, never one another tab has just refreshed. An explicit sign-out (force) always clears it. */
   const clearSession=force=>{try{const s=loadSession();if(force||!s||(session&&s.refresh_token===session.refresh_token))localStorage.removeItem(LS_SESSION)}catch(e){}};
-  let session=loadSession();
+  /* LS_STOP: the refresh token of a session the GAME refused right after renewing it (a 401 on the retry, see api()).
+     The shared key was kept for the Village; this page does not take that same session up again, in this tab or on a
+     later load: each take-up would rotate the shared token once more and end signed out again. A new session in the key
+     (the Village renewing it, a sign-in) carries a new refresh token and is taken up as usual. */
+  const LS_STOP='muchVillageDogsStopped';
+  const stoppedTok=()=>{try{return localStorage.getItem(LS_STOP)}catch(e){return null}};
+  const usable=s=>s&&s.access_token&&!(s.refresh_token&&s.refresh_token===stoppedTok())?s:null;
+  let session=usable(loadSession());
   /* gen: the account generation. It moves on every 'moved', every dropSession (sign-out here, a 401 that ended the
      session) and every signIn. Each async call captures it before its first await; a result that comes back under
      another gen belongs to an account this tab no longer shows, so it is discarded (no state write) and the call
@@ -557,12 +564,12 @@ const DL=(()=>{
   const MOVED=()=>Object.assign(new Error('account moved'),{moved:true});
   function syncSession(){
     if(!storageOk)return 'same';
-    const s=loadSession(), valid=!!(s&&s.access_token);
+    const s=usable(loadSession()), valid=!!(s&&s.access_token);
     if(!session)return valid?(session=s,'adopted'):'same';
     if(!valid||(s.user_id&&session.user_id&&s.user_id!==session.user_id)){
       gen++;dropReason=null;
       session=valid?s:null;
-      Object.assign(state,{on:false,me:null,houses:null,failed:false});
+      Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false});
       setTimeout(()=>{emit();if(session)connect()},0);
       return 'moved';
     }
@@ -671,7 +678,10 @@ const DL=(()=>{
     if(unreadable){const err=new Error('reply lost');err.status=resp.status;err.bodyUnreadable=true;throw err}
     return data;
   }
-  function dropSession(force,keepKey){gen++;dropReason=force?null:'signed_out';if(!keepKey)clearSession(force);session=null;Object.assign(state,{on:false,me:null,houses:null,failed:false})}
+  function dropSession(force,keepKey){
+    if(keepKey&&session&&session.refresh_token){try{localStorage.setItem(LS_STOP,session.refresh_token)}catch(e){}}
+    gen++;dropReason=force?null:'signed_out';if(!keepKey)clearSession(force);session=null;
+    Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false})}
   // error -> reason code; a 401 that survived the refresh ends the session
   function fail(e,codes){
     // account_changed: the shared key moved under us (signed out, or another account, in another tab); syncSession()
@@ -699,15 +709,20 @@ const DL=(()=>{
     return {elsewhere,until:Number.isFinite(until)?new Date(until):null};
   }
   // g = the caller's account generation (default: now); an answer that arrives under another gen is never written
+  // meSeq: every /dogs/me ask takes a number when it is sent; an answer is written only if no answer to a LATER ask has
+  // been written already, so a day-1 answer that lands after day 2's never replaces it (two refreshes can be out across
+  // midnight: refresh() is single-flight per walk day)
+  let meSeq=0, meWrote=0;
+  const putMe=(s,m)=>{if(s>=meWrote){state.me=m;meWrote=s}};
   async function fetchMe(g=gen){
     await ensureFreshSession();chkGen(g);
-    const c1=dayCtx();
+    const c1=dayCtx(), s1=++meSeq;
     let me=await api('/dogs/me?local_date='+encodeURIComponent(c1.local_date));chkGen(g);
     if(!me||typeof me!=='object')throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
-    state.me=me;
+    putMe(s1,me);
     // the first ask may not know the pin yet: if the pin moves the day, ask again for the pinned day
     const c2=dayCtx();
-    if(c2.local_date!==c1.local_date){me=await api('/dogs/me?local_date='+encodeURIComponent(c2.local_date));chkGen(g);if(me&&typeof me==='object')state.me=me}
+    if(c2.local_date!==c1.local_date){const s2=++meSeq;me=await api('/dogs/me?local_date='+encodeURIComponent(c2.local_date));chkGen(g);if(me&&typeof me==='object')putMe(s2,me)}
   }
   async function housesRaw(g=gen){
     try{const r=await api('/dogs/doghouses');if(g!==gen)return false;if(r&&Array.isArray(r.doghouses)){state.houses=r.doghouses;return true}return false}
@@ -717,6 +732,12 @@ const DL=(()=>{
   function bumpHouse(n,dp){const x=(state.houses||[]).find(h=>N(h.doghouse_no)===n);if(x&&dp)x.paws_sold=N(x.paws_sold)+dp}
   const live=()=>state.on&&!!state.me;
   const notLive={ok:false,reason:'no_session'}, busy={ok:false,reason:'busy'};
+  // a busy flag belongs to the account generation that set it: a POST still out for the previous account never makes
+  // the new account's tap answer 'busy', and its end never clears a flag the new account set meanwhile
+  const busyGen={walking:-1,moving:-1,buying:-1};
+  const isBusy=f=>state[f]&&busyGen[f]===gen;
+  const setBusy=(f,g)=>{state[f]=true;busyGen[f]=g};
+  const endBusy=(f,g)=>{if(busyGen[f]===g)state[f]=false};
 
   // connGen: the generation whose connect() owns the 'connecting' flag; a stale connect never clears a newer one's flag,
   // and never writes on/me over what the newer connect (or a sign-out) set
@@ -778,12 +799,12 @@ const DL=(()=>{
   async function loadDoghouses(){const ok=await housesRaw();emit();return ok?{ok:true}:{ok:false,reason:'network'}}
   async function walk(){
     if(!live())return notLive;
-    if(state.walking)return busy;
+    if(isBusy('walking'))return busy;
     const m=state.me;
     if(!m.has_dog)return {ok:false,reason:'no_dog'};
     if(m.walked_today)return {ok:false,reason:'already_walked'};
-    state.walking=true;emit();
     const ctx=dayCtx(), g=gen;
+    setBusy('walking',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
       const r=await api('/dogs/me/walk',{method:'POST',body:{local_date:ctx.local_date,tz_offset_min:ctx.tz}})||{};chkGen(g);
@@ -802,13 +823,13 @@ const DL=(()=>{
       if(r.reason==='already_walked')(state.me||m).walked_today=true;
       if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'||r.reason==='no_dog')await fetchMe(g).catch(()=>{});
       return r;
-    }finally{state.walking=false;emit()}
+    }finally{endBusy('walking',g);emit()}
   }
   async function pickDoghouse(n){
     if(!live())return notLive;
-    if(state.moving)return busy;
-    state.moving=true;emit();
+    if(isBusy('moving'))return busy;
     const first=!state.me.has_dog, g=gen;
+    setBusy('moving',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
       await api('/dogs/me/doghouse',{method:'POST',body:{doghouse_no:n}});chkGen(g);
@@ -821,13 +842,13 @@ const DL=(()=>{
       if(r.reason==='owner_cannot_move')await fetchMe(g).catch(()=>{});
       if(r.reason==='doghouse_not_open'||r.reason==='no_such_doghouse')await housesRaw(g);
       return r;
-    }finally{state.moving=false;emit()}
+    }finally{endBusy('moving',g);emit()}
   }
   async function buyPack(p){
     if(!live())return notLive;
-    if(state.buying)return busy;
-    state.buying=true;emit();
+    if(isBusy('buying'))return busy;
     const n=N(state.me.doghouse_no), g=gen;
+    setBusy('buying',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
       const r=await api('/dogs/me/paws',{method:'POST',body:{pack:p}})||{};chkGen(g);
@@ -847,7 +868,7 @@ const DL=(()=>{
       // the pack may have been bought: show what the game now holds, so a re-tap is not a blind second buy
       if(r.reason==='lost_reply')await Promise.all([fetchMe(g).catch(()=>{}),housesRaw(g)]);
       return r;
-    }finally{state.buying=false;emit()}
+    }finally{endBusy('buying',g);emit()}
   }
   state.email=session&&session.email||null;
   return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,dayCtx,pinState,
