@@ -1070,8 +1070,14 @@
       // dev-inbox 161: another call already renewed or adopted this session
       // while this one was out (a page-load burst of 401s on one stale token):
       // retry once with the token now held, never rotate a second time.
+      // If that token is itself being refreshed (adopted near expiry), wait for
+      // the refresh in flight; retry at once only with a token that is fresh.
       if (sent && session.access_token && session.access_token !== sent) {
-        return await apiOnce(path, Object.assign({}, opts, { noAuthRetry: true }));
+        if (refreshInFlight) {
+          if (!(await refreshInFlight)) throw err;
+          return await apiOnce(path, Object.assign({}, opts, { noAuthRetry: true }));
+        }
+        if (adoptedIsFresh()) return await apiOnce(path, Object.assign({}, opts, { noAuthRetry: true }));
       }
       var renewed = await refreshSession();
       if (!renewed) throw err;
