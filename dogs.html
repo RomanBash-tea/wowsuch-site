@@ -81,7 +81,10 @@ svg{display:block}
 .phone{position:relative;isolation:isolate;width:100%;max-width:400px;margin:0 auto;background:light-dark(#7a4430,#4a2a1f) var(--soil-tile) 0 0/64px 64px;overflow:hidden;height:min(860px,calc(100svh - 48px));min-height:640px;display:flex;flex-direction:column;
  box-shadow:0 -8px 0 #1a1c2c,0 8px 0 #1a1c2c,-8px 0 0 #1a1c2c,8px 0 0 #1a1c2c,0 -12px 0 #333c57,0 12px 0 #333c57,-12px 0 0 #333c57,12px 0 0 #333c57,12px 20px 0 var(--fdrop),20px 12px 0 var(--fdrop)}
 @media(min-width:900px){.stage{grid-template-columns:minmax(0,1fr) 400px;align-items:start;gap:72px;padding:32px 48px 48px}.demo{order:0;position:sticky;top:32px}.phone{order:1;height:min(860px,calc(100svh - 64px))}}
-@media(max-width:600px){.stage{padding:0 0 32px;gap:28px}.phone{max-width:none;height:100svh;min-height:600px;box-shadow:none}.demo{display:none}}
+@media(max-width:600px){.stage{padding:0 0 32px;gap:28px}.phone{max-width:none;height:100svh;min-height:600px;box-shadow:none}}
+/* below the two-column layout (900 px) the demo panel would stack under the phone frame: not shown at all, as on phones
+   (CoS order, dev shift 6, 2026-12-11; .98 so a fractional width under browser zoom cannot fall between the two rules) */
+@media(max-width:899.98px){.demo{display:none}}
 /* 2026-12-11, Roman's feedback from his phone, verbatim: «Надпись снизу Much Village всё время внизу, не пропадает и выглядит криво».
    On a phone the page IS the phone frame: the "About this mock" panel (title, demo clock, presets) is not shown below it. */
 /* ---------- header: where + chips, then ONE mode label ---------- */
@@ -126,6 +129,8 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .vbtn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--K)}
 /* the big dog's head is 6 units (24 px) taller: the speech box and its tail sit 16 px higher for it, the +10 beside its head */
 #scene[data-size=bigdog] .say{bottom:164px}#scene[data-size=bigdog] .saytail{top:220px}#scene[data-size=bigdog] .plus{left:206px;top:232px}
+/* the puppy is 24 px shorter than the dog: its speech box and tail sit 24 px lower, so the tail ends 8 px above its head as for the dog; its +10 drops with the head (CoS order, dev shift 6, 2026-12-11) */
+#scene[data-size=puppy] .say{bottom:124px}#scene[data-size=puppy] .saytail{top:260px}#scene[data-size=puppy] .plus{left:188px;top:268px}
 .plus{position:absolute;left:188px;top:244px;font:900 30px/1 var(--sans);color:var(--Y);text-shadow:var(--ol);opacity:0;pointer-events:none}
 .plus.go{animation:up 1.3s steps(6)}
 @keyframes up{0%{opacity:0;transform:translateY(12px)}15%{opacity:1}100%{opacity:0;transform:translateY(-48px)}}
@@ -1238,7 +1243,7 @@ function renderOnb(){
   // picture first: the pixel world, bottom-anchored, under a star-dotted sky that continues its top band; the pick
   // and sign-up steps keep a short header so the list fits
   const words=ONBPH[i].slice(0,short?2:3).map((w,k)=>[w,k]);
-  const pic=`<div class="pic${short?' short':''}"><div class="world"><svg viewBox="0 0 ${PX.W} ${PX.H}" width="${PX.W*PX.U}" height="${PX.H*PX.U}" shape-rendering="crispEdges" aria-hidden="true">${worldSVG('dig','idle',false)}</svg></div><div class="phr" aria-hidden="true">${phHTML(words,short?OSHORT:OSLOTS,(i*5+1)%6)}</div></div>`;
+  const pic=`<div class="pic${short?' short':''}"><div class="world"><svg viewBox="0 0 ${PX.W} ${PX.H}" width="${PX.W*PX.U}" height="${PX.H*PX.U}" shape-rendering="crispEdges" aria-hidden="true">${worldSVG('dig','idle',false,'puppy')}</svg></div><div class="phr" aria-hidden="true">${phHTML(words,short?OSHORT:OSLOTS,(i*5+1)%6)}</div></div>`;
   let extra='',foot='';
   let stepn=`${i===4?'After step 4':'Step '+nStep+' of 5'} · ${t}`, foot2='Demo: sample doghouses, play mode, no money moves.';
   if(lp){
