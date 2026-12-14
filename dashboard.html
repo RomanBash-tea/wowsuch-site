@@ -410,6 +410,19 @@
   function feedTile(label, val) {
     return '<div class="feed-tile"><span class="ft-lab">' + esc(label) + '</span><span class="ft-val">' + esc(val) + '</span></div>';
   }
+  /* The charts' two end labels: the feed's own first and last date, "Dec 1" and
+     "Dec 12". Read from the text, never through Date(), which would move the day in
+     a timezone west of UTC. Dates missing or not matching the points -> no labels:
+     an unlabelled axis is better than a wrong one. */
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function chartEnds(dates, points) {
+    function day(d) {
+      var m = /^\d{4}-(\d\d)-(\d\d)/.exec(d || "");
+      return m && MONTHS[m[1] - 1] ? MONTHS[m[1] - 1] + " " + Number(m[2]) : "";
+    }
+    if (!Array.isArray(dates) || dates.length !== points.length) return ["", ""];
+    return [day(dates[0]), day(dates[dates.length - 1])];
+  }
   function renderFeed(detail) {
     if (!feedBody) return;
     var status = detail && detail.status, data = detail && detail.data;
@@ -482,12 +495,12 @@
       '</div></div>';
 
     feedBody.innerHTML = '<div class="feed-tiles">' + tiles + '</div>' + restingNote + charts;
-    if (canChartGhs) W.renderChart(byId("feedChartGhs"), ghs, "#C77A08", "rgba(199,122,8,0.16)");
+    if (canChartGhs) W.renderChart(byId("feedChartGhs"), ghs, "#C77A08", "rgba(199,122,8,0.16)", null, chartEnds(series.dates, ghs));
     // dev-inbox 084 §1: the 5th argument is the BELOW-ZERO fill. Without it a
     // losing stretch would still be painted in the gain colour, which is the
     // whole defect. Only this chart passes it — the hashrate series cannot go
     // negative, so it keeps the two-colour-free path.
-    if (canChartNet) W.renderChart(byId("feedChartNet"), netUsd, "#1E8A4C", "rgba(30,138,76,0.16)", "rgba(176,42,42,0.20)");
+    if (canChartNet) W.renderChart(byId("feedChartNet"), netUsd, "#1E8A4C", "rgba(30,138,76,0.16)", "rgba(176,42,42,0.20)", chartEnds(series.dates, netUsd));
   }
   document.addEventListener("wow:feed", function (e) { renderFeed(e.detail); });
   if (W.fetchFeed) W.fetchFeed();

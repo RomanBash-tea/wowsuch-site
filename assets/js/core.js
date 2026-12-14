@@ -525,10 +525,16 @@
          come out identical the precision is raised until they do not.
 
      `lossFill` is optional so the existing all-positive callers (buy.html's
-     difficulty and price charts) are unaffected. */
+     difficulty and price charts) are unaffected.
+
+     `ends` is optional too: [left, right], the text under the first and the last
+     point. Without it the labels are "12 mo ago" and "now", which is true of
+     buy.html's twelve monthly points and of nothing else: the dashboard's points
+     are days, so it passes the feed's own dates. */
   var _chartGradSeq = 0;
-  function renderChart(svg, data, color, fill, lossFill) {
+  function renderChart(svg, data, color, fill, lossFill, ends) {
     if (!svg) return;
+    ends = ends || ["12 mo ago", "now"];
     var W = 520, H = 240, pl = 44, pr = 14, pt = 18, pb = 30;
     var min = Math.min.apply(null, data), max = Math.max.apply(null, data);
     var hasNegative = data.some(function (v) { return v < 0; });
@@ -590,8 +596,8 @@
       '<path d="' + area + '" fill="' + areaFill + '"/>' +
       '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + color + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>' +
       '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="5.5" fill="' + color + '" stroke="#2B1D05" stroke-width="2.5"/>' +
-      '<text x="' + pl + '" y="' + (H - 8) + '" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#6A5224">12 mo ago</text>' +
-      '<text x="' + (W - pr) + '" y="' + (H - 8) + '" text-anchor="end" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#6A5224">now</text>';
+      '<text x="' + pl + '" y="' + (H - 8) + '" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#6A5224">' + esc(ends[0]) + '</text>' +
+      '<text x="' + (W - pr) + '" y="' + (H - 8) + '" text-anchor="end" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#6A5224">' + esc(ends[1]) + '</text>';
   }
 
   /* ---------- public API ---------- */
