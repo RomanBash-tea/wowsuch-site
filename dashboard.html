@@ -438,8 +438,10 @@
        in the account but has NO active machine is switched off, not live: say so
        instead of a green "live" over zeros. Strictly `=== 0` -- an ABSENT
        active_miners field is not evidence the machines are off, and must not
-       paint a resting state the feed never reported. */
-    var resting = fleet.active_miners === 0;
+       paint a resting state the feed never reported.
+       The first trigger is the human declaration (spec 158, W2 follow-up,
+       2026-12-13): a stopped fleet can still be counted as active by the feed. */
+    var resting = fleetDeclaredDark || fleet.active_miners === 0;
     if (feedStatus) {
       if (resting) { feedStatus.className = "status soon"; feedStatus.textContent = "⏸ resting"; }
       else { feedStatus.className = "status live"; feedStatus.innerHTML = '<span class="d"></span> live'; }
@@ -489,7 +491,33 @@
     // negative, so it keeps the two-colour-free path.
     if (canChartNet) W.renderChart(byId("feedChartNet"), netUsd, "#1E8A4C", "rgba(30,138,76,0.16)", "rgba(176,42,42,0.20)");
   }
-  document.addEventListener("wow:feed", function (e) { renderFeed(e.detail); });
+
+  /* spec 158, W2 follow-up (2026-12-13): "switched off" is something a person
+     declares, so it is read from the game service's public status answer, never
+     guessed from the feed's figures. Both are asked at once. The first paint waits
+     up to GAME_STATUS_HOLD_MS for the status; a sleeping game service can take far
+     longer, so after that the feed is painted as it is and the panel switches once,
+     if and when the answer says "declared". No answer, an error or an unreadable
+     value all mean "not declared". */
+  var GAME_STATUS_URL = "https://wowsuch-game.onrender.com/";
+  var GAME_STATUS_HOLD_MS = 1500;
+  var fleetDeclaredDark = false, feedDetail = null, feedHeld = true;
+  function releaseFeed() {
+    if (!feedHeld) return;
+    feedHeld = false;
+    if (feedDetail) renderFeed(feedDetail);
+  }
+  function isInstant(v) { return typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) && !isNaN(Date.parse(v)); }
+  document.addEventListener("wow:feed", function (e) {
+    feedDetail = e.detail;
+    if (!feedHeld) renderFeed(feedDetail);
+  });
+  setTimeout(releaseFeed, GAME_STATUS_HOLD_MS);
+  W.fetchJSON(GAME_STATUS_URL).then(function (j) {
+    if (!j || !isInstant(j.fleet_dark_declared_since)) return;
+    fleetDeclaredDark = true;
+    if (!feedHeld && feedDetail) renderFeed(feedDetail);
+  }).catch(function () { /* not declared */ }).then(releaseFeed);
   if (W.fetchFeed) W.fetchFeed();
 
   /* ---- game-balance chain (dev-inbox #026 / Asana [backend] Player UI) ----
