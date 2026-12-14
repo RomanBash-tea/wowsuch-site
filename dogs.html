@@ -870,6 +870,18 @@ const DL=(()=>{
       return r;
     }finally{endBusy('moving',g);emit()}
   }
+  /* dev-inbox 162: packs still on their way to the game, by ACCOUNT. The busy flag above ends with the account
+     generation, so after a sign-out and a sign-in as the same account it would let a second pack out while the first is
+     unanswered, and the dog would grow twice. A tap that finds an earlier pack of this account still out sends nothing
+     until that one has ended: refused -> this pack goes as usual; otherwise the dog is re-read and this tap reports
+     what the game now holds. This tab only: two tabs or devices, or a reload, are not covered (162 option a). */
+  const packsOut=new Map(); // user_id -> Promise<'answered'|'refused'|'unknown'>, never rejects
+  async function settledPack(earlier,g){
+    const before=N(state.me.paws), end=await earlier;chkGen(g);
+    if(end==='refused')return null;
+    let seen=true;await Promise.all([fetchMe(g).catch(()=>{seen=false}),housesRaw(g)]);chkGen(g);
+    return seen&&(end==='answered'||N(state.me.paws)>before)?{ok:true,data:{paws:N(state.me.paws)}}:{ok:false,reason:'lost_reply'};
+  }
   async function buyPack(p){
     if(!live())return notLive;
     if(isBusy('buying'))return busy;
@@ -877,7 +889,14 @@ const DL=(()=>{
     setBusy('buying',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
-      const r=await api('/dogs/me/paws',{method:'POST',body:{pack:p}})||{};chkGen(g);
+      const uid=session.user_id, earlier=uid&&packsOut.get(uid);
+      if(earlier){const done=await settledPack(earlier,g);if(done)return done}
+      const post=api('/dogs/me/paws',{method:'POST',body:{pack:p}});
+      if(uid){
+        const out=post.then(()=>'answered',e=>e&&e.status>=400&&e.status<500?'refused':'unknown');
+        packsOut.set(uid,out);out.then(()=>{if(packsOut.get(uid)===out)packsOut.delete(uid)});
+      }
+      const r=await post||{};chkGen(g);
       // a reply without a paw count is re-read, never guessed (N(undefined)=0 would shrink the dog and the doghouse)
       if(typeof r.paws!=='number'||!Number.isFinite(r.paws)){
         // the pack may have been bought: re-read; if even that fails, say the reply was lost rather than confirm a buy we cannot see
