@@ -12,7 +12,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/dogs-favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/img/dogs-favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/dogs-apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Much Village">
+<script src="assets/js/pwa.js" defer></script>
 <meta name="theme-color" content="#3b5dc9">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -127,7 +129,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 @keyframes blinkv{50%{fill:#b13e53}}
 .specks{animation:fly .9s steps(3) infinite}
 @keyframes fly{0%{transform:translate(0,2px)}100%{transform:translate(-3px,-3px)}}
-.status{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:4px 10px 6px 8px;background:var(--K);color:var(--W);font:800 14px/1.3 var(--sans);clip-path:var(--notch);box-shadow:inset 0 -3px 0 var(--N)}
+.status{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:4px 10px 6px 8px;background:var(--K);color:var(--W);font:800 14px/1.3 var(--sans);clip-path:var(--notch);box-shadow:inset 0 -3px 0 var(--N),inset 0 0 0 4px light-dark(var(--K),var(--N))}
 .say{position:absolute;left:52px;bottom:148px;max-width:184px;padding:4px 10px 8px;background:var(--W);color:var(--K);font:400 24px/22px var(--say);box-shadow:var(--bd),inset 0 -4px 0 var(--g)}
 .saytail{position:absolute;left:132px;top:236px}
 .plaque{position:absolute;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 4px 4px 10px;background:var(--C);color:var(--K);box-shadow:var(--bd),inset 0 -3px 0 var(--c)}
@@ -1256,12 +1258,15 @@ function renderOnb(){
   let stepn=`${i===4?'After step 4':'Step '+nStep+' of 5'} · ${t}`, foot2='Demo: sample doghouses, play mode, no money moves.';
   if(lp){
     stepn='Your account · Pick a doghouse';foot2='Your account · play mode · no real money.';
-    const open=fleet().filter(x=>x.open);
+    const open=fleet().filter(x=>x.open),full=x=>x.cap>0&&x.sold>=x.cap;
+    // the first open doghouse with room is chosen on arrival, so "This one" is usable at once; a choice that has since
+    // closed, filled or gone falls back to it. The button carries the number it shows, and the click sends that number.
+    const sel=(open.find(x=>x.n===UI.pickSel&&!full(x))||open.find(x=>!full(x))||{}).n;
     extra=!liveState.houses?`<div class="px"><p>The doghouses didn't load.</p><button class="btn" data-reloadhouses>Try again</button></div>`
-      :`<div class="pick">${open.map(x=>{const full=x.cap>0&&x.sold>=x.cap;return `<button data-livepick="${x.n}" aria-pressed="${UI.pickSel===x.n}"${full?' disabled':''}><b>No. ${x.n} ${esc(x.name)}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${ST[x.st][0]} · pack of ${x.dogs} dog${x.dogs===1?'':'s'}${full?' · full':''}</span></button>`}).join('')||'<p class="small">No doghouse is open right now.</p>'}</div>`;
-    foot=`<button class="btn main" data-livepick-go ${UI.pickSel?'':'disabled'}>This one</button><button class="btn" data-livepick-later>Not now</button>`;
+      :`<div class="pick">${open.map(x=>`<button data-livepick="${x.n}" aria-pressed="${sel===x.n}"${full(x)?' disabled':''}><b>No. ${x.n} ${esc(x.name)}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${ST[x.st][0]} · pack of ${x.dogs} dog${x.dogs===1?'':'s'}${full(x)?' · full':''}</span></button>`).join('')||'<p class="small">No doghouse is open right now.</p>'}</div>`;
+    foot=`<button class="btn main" data-livepick-go="${sel||''}" ${sel?'':'disabled'}>This one</button><button class="btn" data-livepick-later>Not now</button>`;
   }
-  else if(i===2){extra=`<div class="pick">${FLEET.filter(x=>x.st!=='closed'&&x.n>=10).map(x=>`<button data-pickdh="${x.n}" aria-pressed="${S.home===x.n}"><b>No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${ST[x.st][0]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next ${S.home?'':'disabled'}>This one</button>`}
+  else if(i===2){const open=FLEET.filter(x=>x.st!=='closed'&&x.n>=10),sel=(open.find(x=>x.n===S.home)||open[0]).n;extra=`<div class="pick">${open.map(x=>`<button data-pickdh="${x.n}" aria-pressed="${sel===x.n}"><b>No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${ST[x.st][0]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next data-home="${sel}">This one</button>`}
   else if(i===3){const wl=S.last===today()?'Walked. wow.':'Walk';foot=`<button class="walk${wl.length>8?' long':''}" data-onb-walk>${wl}</button>`}
   else if(i===4){extra=`<div class="px plain">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</div>${authHTML()}`;foot='<button class="btn" data-onb-next>Not now: keep the demo</button>'}
   else{foot=`<button class="btn main" data-onb-next>${i===5?'Done':'Next'}</button>`}
@@ -1297,7 +1302,7 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-reconnect'))DL.connect().then(r=>toast(r.ok?'Your dog is here. wow.':r.reason==='signed_out'?'Your sign-in ended. Sign in again.':r.reason==='account_changed'?reasonWords(r.reason,''):"Can't reach the game right now. Try again in a minute."));
   else if(b.hasAttribute('data-reloadhouses'))DL.loadDoghouses().then(r=>{if(!r.ok)toast("Can't reach the game right now. Try again in a minute.")});
   else if(b.dataset.livepick){UI.pickSel=+b.dataset.livepick;render()}
-  else if(b.hasAttribute('data-livepick-go')){if(UI.pickSel)liveMove(UI.pickSel,b)}
+  else if(b.hasAttribute('data-livepick-go')){if(b.dataset.livepickGo)liveMove(+b.dataset.livepickGo,b)}
   else if(b.hasAttribute('data-livepick-later')){UI.pickLater=true;render();toast('Pick a doghouse any time in the Village.')}
   else if(b.id==='next')nextDay();
   else if(b.id==='boost'){S.boost=!S.boost;render();toast(S.boost?'Demo: coin prices ×1.25. Press Next day to bank a paying night.':'Demo: back to the design document\'s prices.')}
@@ -1319,7 +1324,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='inviteBtn'){const t='https://example.com/invite/shibe-'+(hash(S.walks+7)%9000+1000);let pr;try{pr=navigator.clipboard.writeText(t)}catch(err){pr=Promise.reject(err)}pr.then(()=>toast('Invite link copied (sample link).'),()=>toast('Sample invite link: '+t))}
   else if(b.dataset.pickdh){S.home=+b.dataset.pickdh;render()}
   else if(b.hasAttribute('data-onb-walk')){if(S.last===today()||walk()){S.step=4;render()}}
-  else if(b.hasAttribute('data-onb-next')){if(S.step>=5){S.onb=false;S.view='dog'}else S.step++;render()}
+  else if(b.hasAttribute('data-onb-next')){if(b.dataset.home)S.home=+b.dataset.home;if(S.step>=5){S.onb=false;S.view='dog'}else S.step++;render()}
 });
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});

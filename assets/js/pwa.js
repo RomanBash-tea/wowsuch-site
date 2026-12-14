@@ -1,4 +1,4 @@
-/* Registers the shell worker - dev-inbox 156. Loaded by village.html and dashboard.html only. */
+/* Registers the shell worker - dev-inbox 156. Loaded by village.html, dashboard.html and dogs.html only. */
 (function () {
   if (!("serviceWorker" in navigator)) return;
   window.addEventListener("load", function () {
