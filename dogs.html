@@ -664,7 +664,7 @@ const DL=(()=>{
       if(!err||err.status!==401)throw err;
       if(opts.noAuthRetry)throw err;
       if(String(path).indexOf('/auth/')===0)throw err;
-      if(g!==gen)throw MOVED();
+      if(g!==gen)throw Object.assign(MOVED(),{refused:true}); // the game answered 401: nothing was applied (buyPack reads this)
       if(!session||!session.refresh_token)throw err;
       // another call renewed (or adopted) this account's session while this one was out: retry with it, never rotate twice
       // (once: if that token is refused too, the retry goes the normal way, through one refresh)
@@ -876,10 +876,13 @@ const DL=(()=>{
      until that one has ended: refused -> this pack goes as usual; otherwise the dog is re-read and this tap reports
      what the game now holds. This tab only: two tabs or devices, or a reload, are not covered (162 option a). */
   const packsOut=new Map(); // user_id -> Promise<'answered'|'refused'|'unknown'>, never rejects
+  const PACK_WAIT_MS=75000; // a cold start took 36.7 s (2026-12-06); past this the tap gives up, and the next one waits again
   async function settledPack(earlier,g){
-    const before=N(state.me.paws), end=await earlier;chkGen(g);
+    const before=N(state.me.paws);let t;
+    const end=await Promise.race([earlier,new Promise(ok=>{t=setTimeout(ok,PACK_WAIT_MS,'unknown')})]);clearTimeout(t);chkGen(g);
     if(end==='refused')return null;
     let seen=true;await Promise.all([fetchMe(g).catch(()=>{seen=false}),housesRaw(g)]);chkGen(g);
+    // unproven: "check your dog", never the network words ("Nothing changed"), which would invite a second blind pack
     return seen&&(end==='answered'||N(state.me.paws)>before)?{ok:true,data:{paws:N(state.me.paws)}}:{ok:false,reason:'lost_reply'};
   }
   async function buyPack(p){
@@ -893,7 +896,7 @@ const DL=(()=>{
       if(earlier){const done=await settledPack(earlier,g);if(done)return done}
       const post=api('/dogs/me/paws',{method:'POST',body:{pack:p}});
       if(uid){
-        const out=post.then(()=>'answered',e=>e&&e.status>=400&&e.status<500?'refused':'unknown');
+        const out=post.then(()=>'answered',e=>e&&(e.refused||(e.status>=400&&e.status<500))?'refused':'unknown');
         packsOut.set(uid,out);out.then(()=>{if(packsOut.get(uid)===out)packsOut.delete(uid)});
       }
       const r=await post||{};chkGen(g);
