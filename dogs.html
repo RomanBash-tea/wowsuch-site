@@ -107,6 +107,9 @@ svg{display:block}
 .modeline{width:fit-content;max-width:100%;margin:8px auto 0;padding:4px 10px 6px;background:var(--C);color:var(--K);font:800 14px/1.25 var(--sans);text-align:center;clip-path:var(--notch);box-shadow:inset 0 -3px 0 var(--c)}
 .connline{margin:6px 0 0;text-align:center;font:700 14px/1.3 var(--sans);color:var(--g)}
 .views{flex:1;overflow-y:auto;overscroll-behavior:contain}
+/* the "simulated data" strip: in normal flow above the view (and above the signed-in pick), never fixed, no close button */
+.sim{flex:none;margin:0;padding:5px 12px 7px;background:var(--panel);color:var(--ink);border:4px solid var(--p);font:600 16px/1.3 var(--sans)}
+.sim b{font-weight:900}
 .view{display:none;padding:0 16px 24px}
 .view.on{display:block}
 .view>.small,.view>.lead,.view>.pm,.view .onsoil{color:var(--onsoil)}
@@ -267,6 +270,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .sheet .kg{display:inline-block;vertical-align:middle}
 .sh-row{display:flex;align-items:center;gap:12px;margin:0 0 10px}
 .sh-row p{margin:0}
+.sh-row .kg{flex:none} /* the little house keeps its width: squeezed, it lay over the first words */
 /* ---------- onboarding: picture first, then a dialog panel ---------- */
 .onb{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;background:var(--panel)}
 .onb.on{display:flex}
@@ -351,6 +355,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
       <p class="connline" id="connLine" hidden></p>
     </header>
     <div class="views">
+      <p class="sim" id="simBand" hidden></p>
       <section class="view on" id="v-dog" aria-label="Dog">
         <div class="scene" id="scene">
           <div class="world">
@@ -444,6 +449,11 @@ const FLEET=[
    ST's second column is the Demo story and stays in Demo. */
 const STL={dig:'at the last hourly check its machine was mining',nap:'at the last hourly check its machine was not mining or sent no reading',vet:'at the last hourly check its machine reported a fault'};
 const stWords=(st,mirror)=>isLive()&&mirror===false&&st!=='closed'?'no machine is linked to this doghouse yet':(isLive()&&STL[st])||ST[st][1];
+/* While the game replays recorded readings (a doghouse row with sample:true), the page says so with two texts Roman
+   approved word for word on 2026-12-14 (dev-inbox 166, block REDUCED). simNote is the strip, SIM_ROW the doghouse's own line. */
+const simOn=()=>isLive()&&fleet().some(x=>x.sample);
+const simNote=()=>{const hs=fleet();return `Test village: ${hs.length} doghouses from the game, play mode. <b>Miner data is simulated for now</b>: recorded readings of our L9s, replayed.${hs.some(x=>x.demo>0)?' Paw counts include test paws.':''}`};
+const SIM_ROW="This status is simulated for now: it replays recorded readings of another of our L9s, not this doghouse's own machine.";
 const ST={dig:['digging','the machine is mining tonight'],nap:['napping','the machine is not mining right now'],vet:['at the vet','the machine is being repaired; the company pays'],closed:['not open yet','opens when the newest doghouse has 403 paws sold']};
 const GLOSS=[['Shibe','The player'],['Doghouse','One real L9 miner with a serial number; the pack\'s home'],['Dog','What the player buys. Size: puppy (1–3 paws), dog (4–19), big dog (20+)'],['Paw','The price and hash unit: 25 MH/s = $5. Paws make up the dog'],['Doghouse pack','The dogs of every player in that doghouse (owned and guest)'],['Treats','The only in-game currency; not a coin, not withdrawable'],['Night dig','The night\'s result of the whole fleet in DOGE and LTC, split by paws'],['Piggy bank','Coins accumulated until the withdrawal threshold'],['Moonrocket','The shared season goal with a donation']];
 const SAY={dig:['such dig. very brrr.','wow. much hum tonight.','many bones. wow.'],nap:['zzz. doghouse resting.','very nap. such quiet.'],vet:['at the vet. pack covers. wow.','vet day. not your fault.']};
@@ -519,7 +529,8 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
      me          the last GET /dogs/me answer: {local_date, has_dog, doghouse_no, paws, treats, streak, walks,
                  walked_today, freeze_ready, pack_today, double_today, tz_offset_min, tz_pinned_until}
      houses      the last GET /dogs/doghouses rows (raw: doghouse_no, name, variant, capacity_paws, paws_sold,
-                 demo_paws_sold, real_dogs, open, status, mirrors_a_machine), or null if not loaded
+                 demo_paws_sold, real_dogs, open, status, mirrors_a_machine, and sample: true while that
+                 status is replayed from recorded readings), or null if not loaded
      walking · moving · buying   a call of that kind is in flight
    EVENTS  DL.onStateChange(fn): fn(state) after every change; returns an unsubscribe function
    CALLS   each resolves {ok:true, data?} or {ok:false, reason}; none throws
@@ -940,7 +951,7 @@ const curDay=()=>{if(!isLive())return today();const [y,mo,dd]=DL.dayCtx().local_
 const STMAP={digging:'dig',napping:'nap',at_the_vet:'vet',not_open:'closed'};
 function mapHouse(x){
   const cap=N(x.capacity_paws),st=x.open===false?'closed':(STMAP[x.status]||'nap');
-  return {n:N(x.doghouse_no),name:String(x.name??''),g:Math.round(cap/40),cap,sold:N(x.paws_sold),st,open:st!=='closed',dogs:N(x.real_dogs),mirror:!!x.mirrors_a_machine};
+  return {n:N(x.doghouse_no),name:String(x.name??''),g:Math.round(cap/40),cap,sold:N(x.paws_sold),st,open:st!=='closed',dogs:N(x.real_dogs),mirror:!!x.mirrors_a_machine,sample:x.sample===true,demo:N(x.demo_paws_sold)};
 }
 const fleet=()=>isLive()?(liveState.houses||[]).map(mapHouse).sort((a,b)=>a.n-b.n):FLEET;
 // one view of the player, whichever mode
@@ -1069,7 +1080,8 @@ function render(){
   const houses=fleet();
   $('map').innerHTML=live&&!liveState.houses?`<div class="px" style="grid-column:1/-1"><p>The village didn't load. Your dog is fine.</p><button class="btn" data-reloadhouses>Try again</button></div>`
   :houses.map(x=>{const mine=live?!!h&&h.n===x.n:S.home===x.n,sold=live?x.sold:x.sold+(mine?S.paws:0),closed=x.st==='closed',full=!closed&&x.cap>0&&sold>=x.cap;return `<button class="px dh${mine?' home':''}${closed?' closed':''}" data-dh="${x.n}"${closed?' aria-disabled="true"':''}>${kennel(x.st)}${mine?`<span class="pawb" aria-hidden="true">${PX.glyph.paw}</span>`:''}<span class="n">No. ${x.n} ${esc(x.name)}</span><span class="k"><span class="dot st-${x.st}"></span>${ST[x.st][0]}${mine?' · your dog':''}</span><span class="k paws">${closed?(live?'no paws yet':'opens at 403 paws in No. 13'):`${sold} of ${x.cap} paws · <span class="nw">L9${live?'':` ${x.g}G`}</span>`}</span>${full?'<span class="full">full</span>':`<span class="cells" aria-hidden="true">${cells(closed||!x.cap?0:Math.min(1,sold/x.cap),10)}</span>`}</button>`}).join('');
-  $('villageNote').textContent=live?`Live village: ${houses.length} doghouses from the game, play mode. A status follows its real machine only where the doghouse says so.`:'Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.';
+  const sim=simOn();
+  $('villageNote').textContent=sim?'':live?`Live village: ${houses.length} doghouses from the game, play mode. A status follows its real machine only where the doghouse says so.`:'Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.';
   // shop: the shiba head grows with the pack (puppy, dog, big dog), drawn on the same pixel
   $('shopPm').innerHTML=live?'<b>Play mode.</b> Buying here grows your account\'s dog in play mode: no money moves and nothing is charged.':'<b>Play mode.</b> Buying here only grows your demo dog: no money moves and nothing is charged.';
   $('shopLead').textContent=v.paws>0&&h?`Your ${sizeOf(v.paws)} has ${v.paws} paw${v.paws>1?'s':''} in No. ${h.n}. More paws grow the same dog.`:'Your own puppy from $5. It lives in your doghouse and digs every night.';
@@ -1094,6 +1106,8 @@ function render(){
   $('gloss').innerHTML=GLOSS.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
   document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.v===S.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
+  // on the two views that show a doghouse's status; Shop and Profile show none
+  const band=sim&&(S.view==='dog'||S.view==='village');$('simBand').hidden=!band;$('simBand').innerHTML=band?simNote():'';
   renderOnb();
   lockBehind();
   save();
@@ -1206,7 +1220,7 @@ function closeSheet(){if(!$('sheet').classList.contains('on'))return;$('sheet').
 function openHouse(n){
   if(isLive()){const x=fleet().find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast('Not open yet.');return}
     const h=home(), mine=!!h&&h.n===x.n, owner=N(liveState.me.paws)>0, full=x.cap>0&&x.sold>=x.cap;
-    sheet(`No. ${x.n} ${x.name}`.trim(),`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${ST[x.st][0]}</b>: ${stWords(x.st,x.mirror)}. <span class="small">(${x.mirror?'follows its real machine':'no reading from a machine yet'})</span></p></div><div class="px"><div class="kv">${x.mirror?'<span>Machine</span><span>Antminer L9</span>':''}<span>Paws sold</span><span>${x.sold} of ${x.cap}</span><span>Pack</span><span>${x.dogs} dog${x.dogs===1?'':'s'}</span></div></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Play mode: no money moves.</p>
+    sheet(`No. ${x.n} ${x.name}`.trim(),`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${ST[x.st][0]}</b>: ${stWords(x.st,x.mirror)}. <span class="small">${x.sample?SIM_ROW:x.mirror?'(follows its real machine)':'(no reading from a machine yet)'}</span></p></div><div class="px"><div class="kv">${x.mirror?'<span>Machine</span><span>Antminer L9</span>':''}<span>Paws sold</span><span>${x.sold} of ${x.cap}</span><span>Pack</span><span>${x.dogs} dog${x.dogs===1?'':'s'}</span></div></div><p class="small">${x.sample?'':'Your dog\'s status only mirrors this machine. '}Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Play mode: no money moves.</p>
     <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner&&h?'<button class="btn" data-close>Your dog lives in No. '+h.n+'</button>':full?'<button class="btn" data-close>Full: pick another</button>':`<button class="btn main" data-movedh="${x.n}">${h?'Move my puppy here':'Make this my doghouse'}</button>`}<button class="btn" data-close>Close</button></div>`);return}
   const x=FLEET.find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast('Not open yet: opens at 403 paws in No. 13.');return}
   const mine=S.home===x.n, owner=S.paws>0;
@@ -1217,7 +1231,9 @@ function openHouse(n){
 // proof data (hashrate, pool) is a placeholder line. No sample numbers here, in either mode.
 function openVerify(n,fromSheet){
   const live=isLive(), x=fleet().find(f=>f.n===n);if(!x)return;
-  const what=live?(x.mirror
+  const what=live?(x.sample
+      ?`<p class="vline">${kennel(x.st)}<span>Simulated for now · status: ${ST[x.st][0]}</span></p><p>In plain words: ${stWords(x.st)}. ${SIM_ROW}</p>`
+      :x.mirror
       ?`<p class="vline">${kennel(x.st)}<span>Mirrors a real Antminer L9 · status: ${ST[x.st][0]}</span></p><p>In plain words: ${stWords(x.st)}. This doghouse's status follows that machine.</p>`
       :`<p class="vline">${kennel(x.st)}<span>Not linked to a machine yet</span></p><p>This doghouse is not linked to a machine yet, so its status comes from the game, not from a machine.</p>`)
     :`<p><span class="vtag">Demo · sample doghouse</span></p><p class="vline">${kennel(x.st)}<span>Not linked to a machine</span></p><p>This is a sample doghouse in the demo, so it is not linked to a machine. In the live game, Verify says whether a doghouse mirrors a real Antminer L9 and what that machine is doing.</p>`;
@@ -1296,7 +1312,7 @@ function renderOnb(){
   // the game explaining itself, so it is plain Nunito on the panel (design review 2026-12-10 S-2)
   const said=line.replace(/[$+]?\d+(?:[.,]\d+)*/g,m=>`<span class="num">${m}</span>`);
   const body=!lp&&i===0?`<div class="dlg"><p class="line">${said}</p><span class="nxt" aria-hidden="true">${sp('next')}</span></div>`:`<p class="narr">${line}</p>`;
-  const html=`${pic}<div class="ob"><span class="stepn">${stepn}</span>${body}${extra}<div class="foot">${foot}<p class="small">${foot2}</p></div></div>`;
+  const html=`${lp&&simOn()?`<p class="sim">${simNote()}</p>`:''}${pic}<div class="ob"><span class="stepn">${stepn}</span>${body}${extra}<div class="foot">${foot}<p class="small">${foot2}</p></div></div>`;
   // rebuild only when something changed, and keep what the player typed into the form
   const key=html;
   if(key!==lastOnb){
