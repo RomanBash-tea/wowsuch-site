@@ -99,6 +99,8 @@ svg{display:block}
 /* D88 item 7a: the phone frame's own main heading, read only where the desktop panel (and its h1) is hidden */
 .phone>h1.sr{display:none;margin:0}
 @media(max-width:899.98px){.phone>h1.sr{display:block}}
+.pnext{width:calc(100% - 12px);margin-top:0}
+@media(min-width:900px){.pnext,.pdemo{display:none}} /* the desktop panel has these controls */
 /* 2026-12-11, phone feedback: the "Much Village" caption stayed stuck at the bottom and looked broken.
    On a phone the page IS the phone frame: the "About this mock" panel (title, demo clock, presets) is not shown below it. */
 /* ---------- header: where + chips, then ONE mode label ---------- */
@@ -431,6 +433,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         </div>
         <div class="px hero" id="hero"></div>
         <button class="walk" id="walkBtn">Walk</button>
+        <button class="btn pnext" id="nextPhone" data-next hidden>Next day</button>
         <p class="note" id="walkNote"></p>
         <button type="button" class="btn feed" id="feedBtn"></button>
         <p class="note feednote" id="feedNote" hidden></p>
@@ -484,6 +487,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <div class="badges" id="badges"></div>
         <h3 class="sub">Little dictionary</h3>
         <div class="px"><table class="gloss" id="gloss"></table></div>
+        <div class="pdemo" id="demoPhone" hidden><h3 class="sub">Demo</h3><div class="row"><button class="btn" data-restart>Start over</button><button class="btn" data-preset="new">New shibe</button><button class="btn" data-preset="guest">Free player, day 20</button><button class="btn" data-preset="owner">Owner of a dog</button></div></div>
         <!-- director's D89 (2026-12-26): the three texts the player can close are always found again here, word for word,
              in plain small print: the switched-off notice (switched-off.js fills it while a switch-off is declared), the
              mode label (its own text: "Play mode: no money moves" is on this tab only when signed in), and the
@@ -1457,6 +1461,8 @@ function render(){
   // Next day, Start over and the presets drive the demo only
   ['next','reset'].forEach(id=>{$(id).disabled=live});document.querySelectorAll('[data-preset]').forEach(b=>{b.disabled=live});
   $('liveOff').hidden=!live;
+  // the phone's copies of those controls: demo only, never while a sign-in is held
+  const demoOnly=!live&&!DL.hasSession();$('nextPhone').hidden=!demoOnly||!v.walked;$('demoPhone').hidden=!demoOnly;
   // ONE honest label: Demo, or your account; both in play mode with no real money
   $('modeLine').textContent=$('modePrint').textContent=live?'Your account · play mode · no real money':'Demo · play mode · no real money';
   $('modeWrap').hidden=closedText('mode');
@@ -1756,6 +1762,8 @@ function toHouse(){
   const v=document.querySelector('.views'),r=e.getBoundingClientRect(),q=v.getBoundingClientRect();v.scrollTop+=r.top-q.top-(q.height-r.height)/2;
   e.focus({preventScroll:true});
 }
+// the phone's demo buttons hide themselves or leave their view: back to the top, and the focus goes to Walk
+function toTop(){document.querySelector('.views').scrollTop=0;if(!onbOn())$('walkBtn').focus({preventScroll:true})}
 let opener=null;
 var acctHtml=null; // the account box's last markup (D88 item 2); var, so a render before this line finds it declared
 // the onboarding overlay is up for the demo onboarding, or for a signed-in player with no dog yet (live pick)
@@ -2030,9 +2038,11 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-livepick-go')){if(b.dataset.livepickGo)liveMove(+b.dataset.livepickGo,b)}
   else if(b.hasAttribute('data-livepick-later')){UI.pickLater=true;render();toast('Pick a doghouse any time in the Village.')}
   else if(b.id==='next')nextDay();
+  else if(b.hasAttribute('data-next')){nextDay();toTop()}
+  else if(b.hasAttribute('data-restart')){presetSet('new');toTop()}
   else if(b.id==='boost'&&MONEY_LAYER){S.boost=!S.boost;render();toast(S.boost?'Demo: coin prices ×1.25. Press Next day to bank a paying night.':'Demo: back to the design document\'s prices.')}
   else if(b.id==='reset'){presetSet('new')}
-  else if(b.dataset.preset)presetSet(b.dataset.preset);
+  else if(b.dataset.preset){presetSet(b.dataset.preset);if(b.closest('.pdemo'))toTop()}
   else if(b.dataset.dh)openHouse(+b.dataset.dh);
   else if(b.dataset.movedh&&isLive())liveMove(+b.dataset.movedh,b);
   else if(b.dataset.confirm&&isLive())liveBuy(+b.dataset.confirm,b);
