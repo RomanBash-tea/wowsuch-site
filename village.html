@@ -1006,18 +1006,18 @@
   // page's session the moment it changes the password, so a read that answers 401
   // in that gap must wait for the new session, not declare the old one dead.
   var passwordInFlight = null;
-  // The answer to a change was lost, so if this session turns out to be dead, every
-  // place that says "log in again" must also say which password to try. Stored, so a
-  // reload or a new tab still knows. The mark is the expiry stamp of the session that
-  // asked, never a token: it stops applying by itself as soon as a newer session
-  // exists, because a session that could still be renewed was not dropped by a change.
-  var LS_PW_UNSURE = "wowsuch_game_pw_unsure";
-  var PW_UNSURE_COPY = "We could not confirm the change, so your password may or may not have changed. Log in with the new password. If that fails, use the old one.";
-  function passwordUnsure() {
-    try {
-      var mark = localStorage.getItem(LS_PW_UNSURE);
-      return mark !== null && (!session || mark === String(session.expires_at));
-    } catch (e) { return false; }
+  // A password change went out and no answer proved how it ended. For a day, this
+  // page's log-in screen then adds which password to try, also after a reload. The
+  // mark is only the time of the attempt: no account, no token. Whoever reads the
+  // sentence on a shared browser, it is true for them, hence the "if". The dog page
+  // has a log-in form of its own, which does not show it.
+  var LS_PW_UNSURE = "wowsuch_game_pw_unsure", PW_UNSURE_MS = 24 * 60 * 60 * 1000;
+  var PW_HINT_COPY = "If you have just tried to change your password, it may or may not have changed: log in with the new one, and if that fails, with the old one.";
+  function withPasswordHint(msg) {
+    var at = 0;
+    try { at = Number(localStorage.getItem(LS_PW_UNSURE)); } catch (e) { /* storage refused: no hint */ }
+    if (!at || Date.now() - at > PW_UNSURE_MS) return msg;
+    return msg ? msg + " " + PW_HINT_COPY : PW_HINT_COPY;
   }
   var refreshInFlight = null;
   function refreshSession() {
@@ -1078,7 +1078,7 @@
     // clear. Log out is the forced clear and does not come through here.
     var stored = loadSession();
     if (!stored ? localStorage.getItem(LS_SESSION) !== null : !!(session && stored.refresh_token === session.refresh_token)) clearSession();
-    try { sessionStorage.setItem(SS_SESSION_ENDED, passwordUnsure() ? PW_UNSURE_COPY : message || SESSION_ENDED_COPY); }
+    try { sessionStorage.setItem(SS_SESSION_ENDED, message || SESSION_ENDED_COPY); }
     catch (e) { /* private mode: the reload still happens, just wordlessly */ }
     location.reload();
   }
@@ -1087,7 +1087,7 @@
   // quoting. Anything else keeps its own message: a full chain, a 403 gate and
   // a lost reply all carry sentences this page wrote deliberately.
   function moneyPathError(err) {
-    if (err && err.status === 401) return passwordUnsure() ? PW_UNSURE_COPY : SESSION_ENDED_COPY;
+    if (err && err.status === 401) return withPasswordHint(SESSION_ENDED_COPY);
     return String((err && err.message) || err);
   }
   var currentBody = null;   // {body_id, class_code, capacity, chain, ...}
@@ -3825,8 +3825,8 @@
       var sent = session.refresh_token;
       // Marked before it goes out, so a closed tab, or another tab that meets the
       // dead session first and clears the key, still leads to the right sentence.
-      var wasUnsure = passwordUnsure();
-      try { localStorage.setItem(LS_PW_UNSURE, String(session.expires_at)); } catch (e) { /* storage refused: this page still says it */ }
+      var wasUnsure = withPasswordHint("") !== "";
+      try { localStorage.setItem(LS_PW_UNSURE, String(Date.now())); } catch (e) { /* storage refused: only the dialog says it */ }
       var stop = new AbortController();
       var timer = setTimeout(function () { stop.abort(); }, ANSWER_WAIT_MS);
       var call = api("/auth/password", {
@@ -3883,7 +3883,7 @@
         if (status === 400 || status === 429) fail(err.message, fields[0]);
         else if (status >= 400 && status < 500) fail("Your password was not changed. Please reload the page and try again.");
         else {
-          fail(PW_UNSURE_COPY);
+          fail("We could not confirm the change, so your password may or may not have changed. Log in with the new password. If that fails, use the old one.");
           byId("pwSubmit").classList.add("aw-hidden");
           byId("pwRelogin").classList.remove("aw-hidden");
         }
@@ -3912,9 +3912,8 @@
     try {
       msg = sessionStorage.getItem(SS_SESSION_ENDED);
       if (msg) sessionStorage.removeItem(SS_SESSION_ENDED);
-    } catch (e) { return; }
-    // dev-inbox 086: outlives that one reload, until somebody logs in.
-    if (!session && passwordUnsure()) { msg = PW_UNSURE_COPY; setMode("login"); }
+    } catch (e) { /* private mode: no sentence was handed across */ }
+    if (!session) msg = withPasswordHint(msg); // dev-inbox 086
     if (msg) showAuthError(msg);
   })();
 
