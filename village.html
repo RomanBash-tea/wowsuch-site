@@ -332,6 +332,13 @@
     padding:6px 8px;font-family:inherit;font-size:.8rem;font-weight:700;color:var(--amber-ink);
     text-decoration:underline;cursor:pointer;}
   .aw-hidden{display:none !important;}
+  /* dev-inbox 086: the change-password dialog borrows the Codex panel's look */
+  #pwDialog{position:fixed;margin:auto;width:min(460px,calc(100% - 32px));color:var(--ink);}
+  #pwDialog::backdrop{background:rgba(20,14,4,.62);}
+  #pwDialog h2{padding-right:28px;font-size:1.6rem;}
+  #pwDialog #pwShow{color:var(--amber-ink);margin-top:10px;}
+  #pwFor{overflow-wrap:anywhere;}
+  #pwButtons{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;}
   @media (max-width:640px){ .aw-choices{grid-template-columns:1fr;} }
 </style>
 </head>
@@ -488,7 +495,7 @@
          the chip and the ledger answer the same question and belong to the same
          glance. This one needs no visibility wiring: #villageStage is itself
          hidden until a session exists. -->
-    <p>Practice energy, not real money — watch how it moves. <a class="aw-wallet-link" href="dashboard.html">Your dashboard</a> · <button type="button" class="aw-wallet-link" id="logoutLink">Log out</button></p>
+    <p>Practice energy, not real money — watch how it moves. <a class="aw-wallet-link" href="dashboard.html">Your dashboard</a> · <button type="button" class="aw-wallet-link" id="logoutLink">Log out</button> · <button type="button" class="aw-wallet-link" id="pwOpen">Change password</button></p>
 
     <!-- ============ dev-inbox 091: the escape arc =========================
          Four surfaces, all of them ABOVE the map and none of them covering it.
@@ -758,6 +765,31 @@
   </div>
 </div>
 
+<!-- ============ dev-inbox 086: change a password you still know ============
+     The new password is asked for twice because a typo in it is not recoverable:
+     there is no email reset yet. -->
+<dialog class="vg-codex-panel vg-panel" id="pwDialog" aria-labelledby="pwHeading">
+  <button type="button" class="vg-codex-close" id="pwClose" aria-label="Close">✕</button>
+  <h2 id="pwHeading">Change password</h2>
+  <form id="pwForm">
+    <p class="vg-codex-intro" id="pwFor"></p>
+    <input type="email" id="pwEmail" class="aw-hidden" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
+    <label>Current password <input type="password" id="pwCurrent" required autocomplete="current-password"></label>
+    <label>New password (at least 6 characters) <input type="password" id="pwNew" required autocomplete="new-password"></label>
+    <label>New password again <input type="password" id="pwAgain" required autocomplete="new-password"></label>
+    <button type="button" class="aw-wallet-link" id="pwShow" aria-pressed="false">Show passwords</button>
+    <p class="vg-codex-closing">You stay signed in here. Any other device or browser will need the new password.</p>
+    <p class="vg-error aw-hidden" id="pwError" role="alert"></p>
+    <div id="pwButtons"><button type="submit" class="btn sm" id="pwSubmit">Change password</button>
+      <button type="button" class="btn sm alt" id="pwCancel">Cancel</button>
+      <button type="button" class="btn sm aw-hidden" id="pwRelogin">Log in again</button></div>
+  </form>
+  <div id="pwDone" class="aw-hidden">
+    <p class="vg-codex-intro" role="status" id="pwDoneMsg"></p>
+    <button type="button" class="btn sm" id="pwDoneBtn">Back to the Village</button>
+  </div>
+</dialog>
+
 <script src="assets/js/core.js"></script>
 <script>
 (function () {
@@ -969,8 +1001,16 @@
     return !session.expires_at || Date.now() < session.expires_at - REFRESH_MARGIN_MS;
   }
 
+  // dev-inbox 086: set while a password change is out. The server drops this
+  // page's session the moment it changes the password, so a read that answers 401
+  // in that gap must wait for the new session, not declare the old one dead.
+  var passwordInFlight = null;
+  // Set when the answer to a change was lost: if this session then turns out to be
+  // dead, the login screen must say which password to try, not just "log in again".
+  var passwordUnsureCopy = null;
   var refreshInFlight = null;
   function refreshSession() {
+    if (passwordInFlight) return passwordInFlight.then(function (changed) { return changed || refreshSession(); });
     if (refreshInFlight) return refreshInFlight;
     if (followingKey) return new Promise(function () {});
     var sync = syncStoredSession();
@@ -1027,7 +1067,7 @@
     // clear. Log out is the forced clear and does not come through here.
     var stored = loadSession();
     if (!stored ? localStorage.getItem(LS_SESSION) !== null : !!(session && stored.refresh_token === session.refresh_token)) clearSession();
-    try { sessionStorage.setItem(SS_SESSION_ENDED, message || SESSION_ENDED_COPY); }
+    try { sessionStorage.setItem(SS_SESSION_ENDED, passwordUnsureCopy || message || SESSION_ENDED_COPY); }
     catch (e) { /* private mode: the reload still happens, just wordlessly */ }
     location.reload();
   }
@@ -3705,6 +3745,138 @@
     clearSession();
     location.reload();
   });
+
+  /* ---------------- dev-inbox 086: CHANGE PASSWORD ----------------
+     What the server's answer proves (app/routers/auth.py, change_password):
+       200        changed, and the answer carries the ONE session that survives.
+                  It must replace ours: the session this page called with is gone.
+       400 / 429  nothing changed, and the sentence is written for the player.
+       401        this session is dead; nothing changed.
+       other 4xx  nothing changed (a server without this route answers 404).
+       anything else, or no answer: it may or may not have changed. Never say
+                  "not changed" there -- the player would walk away with a
+                  password that no longer works, and there is no email reset. */
+  (function changePassword() {
+    var dialog = byId("pwDialog"), form = byId("pwForm"), error = byId("pwError");
+    var fields = [byId("pwCurrent"), byId("pwNew"), byId("pwAgain")];
+    var ANSWER_WAIT_MS = 60000;
+    var UNSURE_COPY = "The answer from the server was lost, so your password may or may not have changed. Log in with the new password. If that fails, use the old one.";
+    var busy = false;
+
+    function show(on) {
+      fields.forEach(function (f) { f.type = on ? "text" : "password"; });
+      byId("pwShow").textContent = on ? "Hide passwords" : "Show passwords";
+      byId("pwShow").setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function fail(msg, field) {
+      error.textContent = msg;
+      error.classList.remove("aw-hidden");
+      if (field) field.focus();
+    }
+    function setBusy(on) {
+      busy = on;
+      byId("pwSubmit").disabled = byId("pwCancel").disabled = byId("pwClose").disabled = on;
+      byId("pwSubmit").textContent = on ? "Changing…" : "Change password";
+    }
+    function reset() {
+      form.reset(); show(false);
+      error.classList.add("aw-hidden");
+      form.classList.remove("aw-hidden");
+      byId("pwDone").classList.add("aw-hidden");
+      byId("pwSubmit").classList.remove("aw-hidden");
+      byId("pwRelogin").classList.add("aw-hidden");
+    }
+    function close() { if (!busy) dialog.close(); }
+
+    byId("pwOpen").addEventListener("click", function () {
+      if (!session) return;
+      reset();
+      byId("pwFor").textContent = session.email || "";
+      byId("pwEmail").value = session.email || "";
+      dialog.showModal();
+      fields[0].focus();
+    });
+    byId("pwShow").addEventListener("click", function () { show(fields[0].type === "password"); });
+    ["pwClose", "pwCancel", "pwDoneBtn"].forEach(function (id) { byId(id).addEventListener("click", close); });
+    byId("pwRelogin").addEventListener("click", function () { endSession(); });
+    dialog.addEventListener("close", reset); // no password stays in the page
+    // Escape closes this layer only; the map's own Escape handler stands down. On
+    // the document, capturing: while a change is out every button is disabled, so
+    // the focus, and with it the key press, can be outside the dialog. Stopping the
+    // key press is what holds: a browser lets a page refuse `cancel` only once.
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !dialog.open) return;
+      e.vgEscapeHandled = true;
+      if (busy) e.preventDefault();
+    }, true);
+    dialog.addEventListener("cancel", function (e) { if (busy) e.preventDefault(); });
+
+    function send(current, next) {
+      var sent = session.refresh_token;
+      var stop = new AbortController();
+      var timer = setTimeout(function () { stop.abort(); }, ANSWER_WAIT_MS);
+      var call = api("/auth/password", {
+        method: "POST", body: { current_password: current, new_password: next }, signal: stop.signal
+      }).then(function (data) {
+        if (!data || !data.session || !data.session.access_token) throw new Error("no session in the answer");
+        // Signed out, or into another account, in another tab meanwhile: follow
+        // the key, never write this account back over it.
+        if (syncStoredSession(sent) === "moved") return followKey();
+        applySession(data.session, data.user_id, data.email);
+        passwordUnsureCopy = null;
+      }).catch(function (err) {
+        // Set here, before any read waiting on passwordInFlight can end the session.
+        if (!err || !(err.status >= 400 && err.status < 500)) passwordUnsureCopy = UNSURE_COPY;
+        throw err;
+      }).finally(function () { clearTimeout(timer); passwordInFlight = null; });
+      passwordInFlight = call.then(function () { return true; }, function () { return false; });
+      return call;
+    }
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (busy) return;
+      error.classList.add("aw-hidden");
+      show(false);
+      var current = fields[0].value, next = fields[1].value;
+      if (next.length < 6) return fail("Passwords need at least 6 characters.", fields[1]);
+      // The auth server's limit is 72 BYTES, and its refusal has no wording of ours.
+      if (new TextEncoder().encode(next).length > 72) return fail("Passwords can have at most 72 characters.", fields[1]);
+      if (next !== fields[2].value) return fail("The two new passwords are not the same.", fields[2]);
+      if (next === current) return fail("The new password is the same as the current one.", fields[1]);
+      setBusy(true);
+      try {
+        if (syncStoredSession() === "moved") return void followKey();
+        await ensureFreshSession();
+        try {
+          await send(current, next);
+        } catch (err) {
+          // A 401 is refused before anything is tried, so one renewal and one
+          // more try is safe. Nothing else is ever sent twice.
+          if (!err || err.status !== 401) throw err;
+          if (!(await refreshSession())) return endSession();
+          await send(current, next);
+        }
+        form.reset();
+        form.classList.add("aw-hidden");
+        byId("pwDoneMsg").textContent = "Your password is changed.";
+        byId("pwDone").classList.remove("aw-hidden");
+        byId("pwDoneBtn").focus();
+      } catch (err) {
+        var status = err && err.status;
+        if (status === 401) return endSession();
+        if (status === 400 || status === 429) fail(err.message, fields[0]);
+        else if (status >= 400 && status < 500) fail("Your password was not changed. Please reload the page and try again.");
+        else {
+          fail(UNSURE_COPY);
+          byId("pwSubmit").classList.add("aw-hidden");
+          byId("pwRelogin").classList.remove("aw-hidden");
+        }
+      } finally {
+        setBusy(false);
+      }
+    });
+  })();
 
   byId("yr") && (byId("yr").textContent = new Date().getFullYear());
 
