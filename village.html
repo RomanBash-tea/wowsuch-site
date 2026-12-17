@@ -3823,6 +3823,10 @@
 
     function send(current, next) {
       var sent = session.refresh_token;
+      // Marked before it goes out, so a closed tab, or another tab that meets the
+      // dead session first and clears the key, still leads to the right sentence.
+      var wasUnsure = passwordUnsure();
+      try { localStorage.setItem(LS_PW_UNSURE, String(session.expires_at)); } catch (e) { /* storage refused: this page still says it */ }
       var stop = new AbortController();
       var timer = setTimeout(function () { stop.abort(); }, ANSWER_WAIT_MS);
       var call = api("/auth/password", {
@@ -3834,9 +3838,9 @@
         if (syncStoredSession(sent) === "moved") return followKey();
         applySession(data.session, data.user_id, data.email);
       }).catch(function (err) {
-        // Set here, before any read waiting on passwordInFlight can end the session.
-        if (!err || !(err.status >= 400 && err.status < 500)) {
-          try { localStorage.setItem(LS_PW_UNSURE, String(session.expires_at)); } catch (e) { /* storage refused: this page still says it */ }
+        // A 4xx is the one answer that proves this attempt changed nothing.
+        if (!wasUnsure && err && err.status >= 400 && err.status < 500) {
+          try { localStorage.removeItem(LS_PW_UNSURE); } catch (e) { /* nothing was stored either */ }
         }
         throw err;
       }).finally(function () { clearTimeout(timer); passwordInFlight = null; });
