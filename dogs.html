@@ -484,7 +484,7 @@ window.claude?.hot?.snapshot?.(()=>S);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=()=>base+S.off;
 const dateOf=d=>new Date((d)*864e5);
-const fmtDay=d=>dateOf(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+const fmtDay=d=>dateOf(d).toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 // mode-aware: in Live mode the dog's doghouse comes from /dogs/me + /dogs/doghouses, in Demo from the fixture
 const home=()=>{
   if(!isLive())return FLEET.find(x=>x.n===S.home)||null;
@@ -515,7 +515,7 @@ function night(d,hOver){
   return {pf,H,up,doge,ltc,gross,elec,net,h,you:{doge:doge*(1-POOL)*f*h/H,ltc:ltc*(1-POOL)*f*h/H,usd:Math.max(0,net)*h/H}};
 }
 const usd=(x,dp=2)=>(x<0?'−$':'$')+Math.abs(x).toFixed(dp);
-const num=(x,dp)=>x.toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const num=(x,dp)=>x.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp});
 let toastT;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
 
@@ -971,7 +971,7 @@ function reasonWords(reason,what){
 }
 function tzWords(){
   const p=DL.pinState();
-  return p.elsewhere?`Your day is still counted in your previous time zone until ${p.until.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}.`
+  return p.elsewhere?`Your day is still counted in your previous time zone until ${p.until.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})}.`
     :"Your device's date looks off. Check its date and time, then try again.";
 }
 
