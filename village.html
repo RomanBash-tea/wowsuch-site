@@ -940,6 +940,7 @@
       email: email
     };
     saveSession(session);
+    try { localStorage.removeItem(LS_PW_UNSURE); } catch (e) { /* nothing was stored either */ }
   }
 
   /* SINGLE-FLIGHT. A page load fires several authenticated calls at once, so an
@@ -1005,9 +1006,19 @@
   // page's session the moment it changes the password, so a read that answers 401
   // in that gap must wait for the new session, not declare the old one dead.
   var passwordInFlight = null;
-  // Set when the answer to a change was lost: if this session then turns out to be
-  // dead, the login screen must say which password to try, not just "log in again".
-  var passwordUnsureCopy = null;
+  // The answer to a change was lost, so if this session turns out to be dead, every
+  // place that says "log in again" must also say which password to try. Stored, so a
+  // reload or a new tab still knows. The mark is the expiry stamp of the session that
+  // asked, never a token: it stops applying by itself as soon as a newer session
+  // exists, because a session that could still be renewed was not dropped by a change.
+  var LS_PW_UNSURE = "wowsuch_game_pw_unsure";
+  var PW_UNSURE_COPY = "We could not confirm the change, so your password may or may not have changed. Log in with the new password. If that fails, use the old one.";
+  function passwordUnsure() {
+    try {
+      var mark = localStorage.getItem(LS_PW_UNSURE);
+      return mark !== null && (!session || mark === String(session.expires_at));
+    } catch (e) { return false; }
+  }
   var refreshInFlight = null;
   function refreshSession() {
     if (passwordInFlight) return passwordInFlight.then(function (changed) { return changed || refreshSession(); });
@@ -1067,7 +1078,7 @@
     // clear. Log out is the forced clear and does not come through here.
     var stored = loadSession();
     if (!stored ? localStorage.getItem(LS_SESSION) !== null : !!(session && stored.refresh_token === session.refresh_token)) clearSession();
-    try { sessionStorage.setItem(SS_SESSION_ENDED, passwordUnsureCopy || message || SESSION_ENDED_COPY); }
+    try { sessionStorage.setItem(SS_SESSION_ENDED, passwordUnsure() ? PW_UNSURE_COPY : message || SESSION_ENDED_COPY); }
     catch (e) { /* private mode: the reload still happens, just wordlessly */ }
     location.reload();
   }
@@ -1076,7 +1087,7 @@
   // quoting. Anything else keeps its own message: a full chain, a 403 gate and
   // a lost reply all carry sentences this page wrote deliberately.
   function moneyPathError(err) {
-    if (err && err.status === 401) return SESSION_ENDED_COPY;
+    if (err && err.status === 401) return passwordUnsure() ? PW_UNSURE_COPY : SESSION_ENDED_COPY;
     return String((err && err.message) || err);
   }
   var currentBody = null;   // {body_id, class_code, capacity, chain, ...}
@@ -3760,7 +3771,6 @@
     var dialog = byId("pwDialog"), form = byId("pwForm"), error = byId("pwError");
     var fields = [byId("pwCurrent"), byId("pwNew"), byId("pwAgain")];
     var ANSWER_WAIT_MS = 60000;
-    var UNSURE_COPY = "The answer from the server was lost, so your password may or may not have changed. Log in with the new password. If that fails, use the old one.";
     var busy = false;
 
     function show(on) {
@@ -3823,10 +3833,11 @@
         // the key, never write this account back over it.
         if (syncStoredSession(sent) === "moved") return followKey();
         applySession(data.session, data.user_id, data.email);
-        passwordUnsureCopy = null;
       }).catch(function (err) {
         // Set here, before any read waiting on passwordInFlight can end the session.
-        if (!err || !(err.status >= 400 && err.status < 500)) passwordUnsureCopy = UNSURE_COPY;
+        if (!err || !(err.status >= 400 && err.status < 500)) {
+          try { localStorage.setItem(LS_PW_UNSURE, String(session.expires_at)); } catch (e) { /* storage refused: this page still says it */ }
+        }
         throw err;
       }).finally(function () { clearTimeout(timer); passwordInFlight = null; });
       passwordInFlight = call.then(function () { return true; }, function () { return false; });
@@ -3868,7 +3879,7 @@
         if (status === 400 || status === 429) fail(err.message, fields[0]);
         else if (status >= 400 && status < 500) fail("Your password was not changed. Please reload the page and try again.");
         else {
-          fail(UNSURE_COPY);
+          fail(PW_UNSURE_COPY);
           byId("pwSubmit").classList.add("aw-hidden");
           byId("pwRelogin").classList.remove("aw-hidden");
         }
@@ -3898,6 +3909,8 @@
       msg = sessionStorage.getItem(SS_SESSION_ENDED);
       if (msg) sessionStorage.removeItem(SS_SESSION_ENDED);
     } catch (e) { return; }
+    // dev-inbox 086: outlives that one reload, until somebody logs in.
+    if (!session && passwordUnsure()) { msg = PW_UNSURE_COPY; setMode("login"); }
     if (msg) showAuthError(msg);
   })();
 
