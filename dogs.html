@@ -1078,10 +1078,14 @@ function scenePhrases(st,d,walked,streak){
   return out;
 }
 let phKey='', burstT;
+// the picture alone. The minute tick calls it when the face turns, never render(): render() also saves this tab's demo (over a
+// walk made in another tab) and rebuilds the other views (which drops the keyboard focus)
+function paintScene(v,st){
+  const sz=dogSize(v.paws), mood=moodOf(st);faceSt=st;faceKey=faceOf(st,v);
+  $('sceneSvg').innerHTML=worldSVG(st,mood,st==='dig',sz,mood==='happy'?'':facePatch(st,sz,faceKey))+(v.pup?friendSVG(mood):'');
+}
 function drawScene(v,d,st,h){
-  const sz=dogSize(v.paws);$('scene').dataset.size=sz;
-  const mood=moodOf(st);faceSt=st;faceKey=faceOf(st,v);
-  $('sceneSvg').innerHTML=worldSVG(st,mood,st==='dig',sz,mood==='happy'?'':facePatch(st,sz,faceKey))+(v.pup?friendSVG(moodOf(st)):'');
+  $('scene').dataset.size=dogSize(v.paws);paintScene(v,st);
   const key=[st,d,v.walked,v.streak,!!v.pup].join('|');
   if(key!==phKey){phKey=key;$('phr').innerHTML=phHTML(scenePhrases(st,d,v.walked,v.streak).filter(([,slot])=>!v.pup||slot<3),SLOTS,hash(d*7+(v.walked?1:0))%6)}
   // the plaque on the doghouse: its number and the Verify button
@@ -1492,12 +1496,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 // and a temporary puppy whose time is up: ask the game, which then says it is gone. If it still says "here" (this device's
 // clock runs ahead) or the ask fails, the next asks wait 1, 2, 4, 8, then 10 minutes each
 let pupNext=0, pupWait=55e3; // a little under the tick, so the first wait is one tick and not two
-// and the dog's face turning at its hour, in the demo too: repaint
-setInterval(()=>{const m=isLive()&&liveState.me, turned=faceOf(faceSt,vm())!==faceKey;
-  if(!m){if(turned)render();return}
+// and the dog's face turning at its hour, in the demo too: only the picture is painted again
+setInterval(()=>{const m=isLive()&&liveState.me, v=vm();
+  if(faceOf(faceSt,v)!==faceKey)paintScene(v,faceSt);
+  if(!m)return;
   const now=Date.now(), over=!!m.puppy&&now>=Date.parse(m.puppy.ends_at);
   if(!over){pupNext=0;pupWait=55e3}
-  if(turned||m.local_date!==DL.dayCtx().local_date)render();
+  if(m.local_date!==DL.dayCtx().local_date)render();
   else if(over&&now>=pupNext){pupNext=now+pupWait;pupWait=Math.min(pupWait*2,57e4);DL.refresh()}},60000);
 // the view re-renders on every data-layer change; a session that ends mid-call is said once, in plain words
 let wasLive=false, signingOut=false;
