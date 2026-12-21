@@ -757,19 +757,21 @@ const DL=(()=>{
   // meSeq: every /dogs/me ask takes a number when it is sent; an answer is written only if no answer to a LATER ask has
   // been written already, so a day-1 answer that lands after day 2's never replaces it (two refreshes can be out across
   // midnight: refresh() is single-flight per walk day)
-  let meSeq=0, meWrote=0;
+  let meSeq=0, meWrote=0, sealedAt=0;
   const putMe=(s,m)=>{if(s>=meWrote){state.me=m;meWrote=s}};
   // after an answer that changed the dog: a /dogs/me asked before it may not know the change, so it is not written over it
-  const sealMe=()=>{meWrote=++meSeq};
+  const sealMe=()=>{sealedAt=meWrote=++meSeq};
+  // asks again, at most twice, when the answer moved the day (the first ask may not know the pin yet) or was thrown away
+  // because of a seal: it may have been the only ask about a new day
   async function fetchMe(g=gen){
     await ensureFreshSession();chkGen(g);
-    const c1=dayCtx(), s1=++meSeq;
-    let me=await api('/dogs/me?local_date='+encodeURIComponent(c1.local_date));chkGen(g);
-    if(!me||typeof me!=='object')throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
-    putMe(s1,me);
-    // the first ask may not know the pin yet: if the pin moves the day, ask again for the pinned day
-    const c2=dayCtx();
-    if(c2.local_date!==c1.local_date){const s2=++meSeq;me=await api('/dogs/me?local_date='+encodeURIComponent(c2.local_date));chkGen(g);if(me&&typeof me==='object')putMe(s2,me)}
+    for(let n=0;n<3;n++){
+      const day=dayCtx().local_date, s=++meSeq;
+      const me=await api('/dogs/me?local_date='+encodeURIComponent(day));chkGen(g);
+      if(me&&typeof me==='object')putMe(s,me);
+      else if(!n)throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
+      if(s>sealedAt&&dayCtx().local_date===day)return;
+    }
   }
   async function housesRaw(g=gen){
     try{const r=await api('/dogs/doghouses');if(g!==gen)return false;if(r&&Array.isArray(r.doghouses)){state.houses=r.doghouses;return true}return false}
