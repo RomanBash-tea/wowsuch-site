@@ -548,6 +548,8 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
      pickDoghouse(n)                 POST /dogs/me/doghouse (first pick or a move); data = {first}
      buyPack(p)                      POST /dogs/me/paws, p = 1 | 4 | 20 (play mode, no money); data = {paws}
      dayCtx()                        {local_date, tz, pinned}: the walk day and the offset to send
+     recordVisit                     POST /me/visit, page 'dogs' (dev-inbox 168): a signed-in player opened or came back to
+                                     this page. At most one a UTC hour per tab; silent; never called from a timer
      hasSession()                    is a game session held (whether or not Live has connected yet)
      pinState()                      {elsewhere, until}: is the day pinned to another offset, and until when
    REASONS network · server · lost_reply · signed_out · account_changed · no_session · busy · bad_credentials · email_taken ·
@@ -609,7 +611,7 @@ const DL=(()=>{
       gen++;dropReason=null;
       session=valid?s:null;
       Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false});
-      setTimeout(()=>{emit();if(session)connect()},0);
+      setTimeout(()=>{emit();if(session)connect(true)},0);
       return 'moved';
     }
     if(s.refresh_token!==session.refresh_token){session=s;return 'adopted'}
@@ -784,13 +786,14 @@ const DL=(()=>{
   // single-flight per generation: a second connect (Try again while connecting) joins the first, so a late failure of
   // one can never undo the other's success
   let connGen=-1, connInFlight=null;
-  function connect(){
+  // background = true: the reconnect after the shared key moved, which a timer's refresh can set off; it records no visit
+  function connect(background){
     if(!session||!session.access_token)return Promise.resolve(notLive);
     if(connInFlight&&connGen===gen)return connInFlight;
     const g=gen;connGen=g;
     state.connecting=true;state.failed=false;emit();
     const p=(async()=>{
-      try{const hp=housesRaw(g);await fetchMe(g);await hp;chkGen(g);state.on=true;return {ok:true}}
+      try{const hp=housesRaw(g);await fetchMe(g);await hp;chkGen(g);state.on=true;if(!background)recordVisit();return {ok:true}}
       catch(e){
         if(g!==gen)return staleRes();
         state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out'&&r.reason!=='account_changed')state.failed=true;return r}
@@ -798,6 +801,14 @@ const DL=(()=>{
     })();
     connInFlight=p;
     return p;
+  }
+  // the UTC hour (and account) of this tab's last visit the game took; the game keeps one row per player per hour anyway
+  let visitHour=null, visitGen=-1;
+  async function recordVisit(){
+    const hour=Math.floor(Date.now()/36e5), g=gen;
+    if(!live()||(visitHour===hour&&visitGen===g))return;
+    try{await api('/me/visit',{method:'POST',body:{page:'dogs'}});visitHour=hour;visitGen=g}
+    catch(e){console.debug('visit not recorded')}
   }
   async function signIn(email,password,isNew){
     const g=gen;
@@ -935,7 +946,7 @@ const DL=(()=>{
     }finally{endBusy('buying',g);emit()}
   }
   state.email=session&&session.email||null;
-  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,dayCtx,pinState,
+  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,recordVisit,dayCtx,pinState,
     hasSession:()=>!!(session&&session.access_token)};
 })();
 const liveState=DL.state, onStateChange=DL.onStateChange;
@@ -1102,7 +1113,7 @@ function render(){
   $('acct').innerHTML=live?`<p>Signed in as <b>${esc(liveState.email||'your account')}</b>. Play mode: no money moves.</p><button class="btn" data-signout>Sign out</button><p class="small" style="margin:8px 0 0">Signing out here also signs you out of the village game in this browser: it is the same account.</p>`
     :DL.hasSession()?`<p>${liveState.connecting?'Connecting to your account…':'Your account is out of reach right now, so this is the demo.'}</p><div class="row"><button class="btn main" data-reconnect>Try again</button><button class="btn" data-signout>Sign out</button></div>`
     :`<p>Demo: sample data, kept in this browser only.</p><button class="btn main" data-signin>Sign in or sign up</button>`;
-  $('profileKv').innerHTML=live?`<span>Your dog</span><span>${sizeOf(v.paws)}${v.paws?`, ${v.paws} paw${v.paws>1?'s':''}`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${v.treats}</span><span>Streak</span><span>${v.streak}</span><span>Walks</span><span>${v.walks}</span><span>Streak freeze</span><span>${v.freeze?'ready':'used this week'}</span>`
+  $('profileKv').innerHTML=live?`<span>Your dog</span><span>${sizeOf(v.paws)}${v.paws?`, ${v.paws} paw${v.paws>1?'s':''}`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${v.treats}</span><span>Streak</span><span>${v.streak}</span><span>Walks</span><span>${v.walks}</span><span>Streak freeze</span><span>${v.noDog?'—':v.freeze?'ready':'used this week'}</span>`
     :`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span><span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
   $('sizeV').textContent=sizeOf(v.paws);$('sizeBar').innerHTML=cells(Math.min(1,v.paws/20),20);
   $('frensN').textContent=live?'Sample: frens are not in the live game yet':S.frens?`${S.frens} fren in your pack`:'No frens yet';
@@ -1397,7 +1408,7 @@ document.addEventListener('submit',async e=>{
        bad_password:'That password is not accepted. Use at least 6 characters.',
        rejected:'Check the email and password, then try again.'})[r.reason]||'Something went wrong on our side. Try again in a minute.');
 });
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&isLive())DL.refresh()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&isLive()){DL.refresh();DL.recordVisit()}});
 // a visible tab crossing midnight: re-render once the walk day moves (render() then asks the game once); no request otherwise
 setInterval(()=>{if(isLive()&&liveState.me&&liveState.me.local_date!==DL.dayCtx().local_date)render()},60000);
 // the view re-renders on every data-layer change; a session that ends mid-call is said once, in plain words
