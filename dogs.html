@@ -1473,7 +1473,7 @@ setInterval(()=>{const m=isLive()&&liveState.me;if(!m)return;
   const now=Date.now(), over=!!m.puppy&&now>=Date.parse(m.puppy.ends_at);
   if(!over){pupNext=0;pupWait=55e3}
   if(m.local_date!==DL.dayCtx().local_date)render();
-  else if(over&&now>=pupNext){pupNext=now+pupWait;pupWait=Math.min(pupWait*2,595e3);DL.refresh()}},60000);
+  else if(over&&now>=pupNext){pupNext=now+pupWait;pupWait=Math.min(pupWait*2,57e4);DL.refresh()}},60000);
 // the view re-renders on every data-layer change; a session that ends mid-call is said once, in plain words
 let wasLive=false, signingOut=false;
 onStateChange(st=>{const now=st.on&&!!st.me;if(wasLive&&!now&&!DL.hasSession()&&!signingOut)toast('Your sign-in ended. Sign in again from Profile.');wasLive=now;render()});
