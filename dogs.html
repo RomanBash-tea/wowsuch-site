@@ -1466,7 +1466,10 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(isLive())DL.refresh();DL.recordVisit()});
 // a visible tab crossing midnight: re-render once the walk day moves (render() then asks the game once); no request otherwise
-setInterval(()=>{if(isLive()&&liveState.me&&liveState.me.local_date!==DL.dayCtx().local_date)render()},60000);
+// and a temporary puppy whose time is up: ask the game, which then says it is gone (a failed ask is repeated a minute later)
+setInterval(()=>{const m=isLive()&&liveState.me;if(!m)return;
+  if(m.local_date!==DL.dayCtx().local_date)render();
+  else if(m.puppy&&Date.now()>=Date.parse(m.puppy.ends_at))DL.refresh()},60000);
 // the view re-renders on every data-layer change; a session that ends mid-call is said once, in plain words
 let wasLive=false, signingOut=false;
 onStateChange(st=>{const now=st.on&&!!st.me;if(wasLive&&!now&&!DL.hasSession()&&!signingOut)toast('Your sign-in ended. Sign in again from Profile.');wasLive=now;render()});
