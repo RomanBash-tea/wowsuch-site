@@ -342,7 +342,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
     <div class="px card">
       <h2>What this is</h2>
       <p class="small" style="margin:0 0 6px">Play mode. Sample doghouses and numbers taken from the design document's 28 Nov economics. No money moves and nothing is charged; progress stays in this browser only.</p>
-      <p class="small" style="margin:0 0 6px">Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, treats, streak, walks, the village and paw packs then come from the game; the night dig, piggy bank, Moonrocket, temporary puppy and frens stay sample.</p>
+      <p class="small" style="margin:0 0 6px">Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, treats, streak, walks, the village, paw packs and the puppy friend then come from the game; the night dig, piggy bank, Moonrocket and frens stay sample.</p>
       <p class="small" style="margin:0 0 6px">Not in this mock: real purchases, withdrawals, the 09:00 push, frens joining, the doghouse Telegram group.</p>
       <p class="small" style="margin:0">It sits beside the current village game, which is unchanged.</p>
     </div>
@@ -376,7 +376,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <button class="walk" id="walkBtn">Walk</button>
         <p class="note" id="walkNote"></p>
         <div class="duo">
-          <div class="px tbox"><span data-px="bone" aria-hidden="true"></span><p style="margin:0"><span class="tnum" id="treatsN"></span><span class="tl">treats</span></p></div>
+          <div class="px tbox"><span data-px="bone" aria-hidden="true"></span><p style="margin:0"><span class="tnum" id="treatsN"></span><span class="tl">treats</span></p><p class="tl" id="pupN" style="margin:0" hidden></p></div>
           <div class="px m"><b>Pack goal today</b><span class="v" id="packV"></span><div class="cells" id="packBar" aria-hidden="true"></div><span class="small" id="packNote"></span></div>
         </div>
         <div class="px m"><b>Moonrocket, season 1</b><span class="v" id="rocketV"></span><div class="rk-row"><div class="rk"><div class="cells" id="rocketBar" aria-hidden="true"></div><span class="rocket" id="rocketGlyph" data-px="rocket" aria-hidden="true"></span></div><span class="moon" aria-hidden="true"><span data-px="moon"></span>to the moon</span></div><span class="small" id="rocketNote"></span></div>
@@ -397,7 +397,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <div class="packs" id="packs"></div>
         <div class="px plain"><b>In plain words.</b> A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. Rewards can fall to zero, and no profit, payout, or coin amount is promised.</div>
         <h3 class="sub">Treats</h3>
-        <div class="px pack wide"><span class="ic" data-px="puppy" aria-hidden="true"></span><div><b class="nm">Temporary puppy, 7 days</b><div class="small">+25 MH/s in your doghouse. Its dig goes to your piggy bank. The company pays its electricity (proposed). One at a time.</div></div><button class="btn main" id="tempBtn">300 treats</button></div>
+        <div class="px pack wide"><span class="ic" data-px="puppy" aria-hidden="true"></span><div><b class="nm">Temporary puppy, 7 days</b><div class="small" id="tempDesc"></div></div><button class="btn main" id="tempBtn">300 treats</button></div>
         <h3 class="sub">Piggy bank</h3>
         <div class="px piggy">
           <div class="bones" id="piggyBones"></div>
@@ -532,11 +532,12 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
      failed      a session is held but the API did not answer (the view stays in Demo)
      email       the signed-in email, or null
      me          the last GET /dogs/me answer: {local_date, has_dog, doghouse_no, paws, treats, streak, walks,
-                 walked_today, freeze_ready, pack_today, double_today, tz_offset_min, tz_pinned_until}
+                 walked_today, freeze_ready, pack_today, double_today, tz_offset_min, tz_pinned_until,
+                 puppy: {started_at, ends_at} of the temporary puppy that is here now, or null}
      houses      the last GET /dogs/doghouses rows (raw: doghouse_no, name, variant, capacity_paws, paws_sold,
                  demo_paws_sold, real_dogs, open, status, mirrors_a_machine, and sample: true while that
                  status is replayed from recorded readings), or null if not loaded
-     walking · moving · buying   a call of that kind is in flight
+     walking · moving · buying · gettingPuppy   a call of that kind is in flight
    EVENTS  DL.onStateChange(fn): fn(state) after every change; returns an unsubscribe function
    CALLS   each resolves {ok:true, data?} or {ok:false, reason}; none throws
      connect()                       try Live with the held session (called once at start)
@@ -547,6 +548,8 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
      walk()                          POST /dogs/me/walk for dayCtx(); data = the server's answer
      pickDoghouse(n)                 POST /dogs/me/doghouse (first pick or a move); data = {first}
      buyPack(p)                      POST /dogs/me/paws, p = 1 | 4 | 20 (play mode, no money); data = {paws}
+     getPuppy()                      POST /dogs/me/puppy: 300 treats for a temporary puppy, 7 days (dev-inbox 169); data = the
+                                     server's answer {treats, started_at, ends_at}
      dayCtx()                        {local_date, tz, pinned}: the walk day and the offset to send
      recordVisit                     POST /me/visit, page 'dogs' (dev-inbox 168): a signed-in player opened or came back to
                                      this page. At most one a UTC hour per tab; silent; never called from a timer
@@ -554,7 +557,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
      pinState()                      {elsewhere, until}: is the day pinned to another offset, and until when
    REASONS network · server · lost_reply · signed_out · account_changed · no_session · busy · bad_credentials · email_taken ·
            bad_password · rejected · already_walked · bad_local_date · date_before_last_walk · no_dog · owner_cannot_move ·
-           doghouse_not_open · no_such_doghouse · doghouse_full
+           doghouse_not_open · no_such_doghouse · doghouse_full · not_enough_treats · puppy_active
 
    Requests copy village.html's pattern (dev-inbox 082) rather than importing it:
    - api() = ONE refresh and ONE retry, and ONLY on a 401 (never on "the call failed": a lost 2xx must not
@@ -610,14 +613,14 @@ const DL=(()=>{
     if(!valid||(s.user_id&&session.user_id&&s.user_id!==session.user_id)){
       gen++;dropReason=null;
       session=valid?s:null;
-      Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false});
+      Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false,gettingPuppy:false});
       setTimeout(()=>{emit();if(session)connect(true)},0);
       return 'moved';
     }
     if(s.refresh_token!==session.refresh_token){session=s;return 'adopted'}
     return 'same';
   }
-  const state={on:false,connecting:false,failed:false,email:null,me:null,houses:null,walking:false,moving:false,buying:false};
+  const state={on:false,connecting:false,failed:false,email:null,me:null,houses:null,walking:false,moving:false,buying:false,gettingPuppy:false};
   const listeners=new Set();
   const onStateChange=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
   const emit=()=>{state.email=session&&session.email||null;listeners.forEach(fn=>fn(state))};
@@ -723,7 +726,7 @@ const DL=(()=>{
     if(keepKey&&session&&session.refresh_token){try{localStorage.setItem(LS_STOP,tokDigest(String(session.refresh_token)))}catch(e){}}
     if(force)clearStop();
     gen++;dropReason=force?null:'signed_out';if(!keepKey)clearSession(force);session=null;
-    Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false})}
+    Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false,gettingPuppy:false})}
   // error -> reason code; a 401 that survived the refresh ends the session
   function fail(e,codes){
     // account_changed: the shared key moved under us (signed out, or another account, in another tab); syncSession()
@@ -776,7 +779,7 @@ const DL=(()=>{
   const notLive={ok:false,reason:'no_session'}, busy={ok:false,reason:'busy'};
   // a busy flag belongs to the account generation that set it: a POST still out for the previous account never makes
   // the new account's tap answer 'busy', and its end never clears a flag the new account set meanwhile
-  const busyGen={walking:-1,moving:-1,buying:-1};
+  const busyGen={walking:-1,moving:-1,buying:-1,gettingPuppy:-1};
   const isBusy=f=>state[f]&&busyGen[f]===gen;
   const setBusy=(f,g)=>{state[f]=true;busyGen[f]=g};
   const endBusy=(f,g)=>{if(busyGen[f]===g)state[f]=false};
@@ -834,7 +837,7 @@ const DL=(()=>{
     // a new account generation: anything still in flight for the previous session is discarded when it lands
     gen++;dropReason=null;clearStop();
     // a call still out for the previous account never leaves this account's buttons busy (its end clears nothing here)
-    Object.assign(state,{walking:false,moving:false,buying:false});
+    Object.assign(state,{walking:false,moving:false,buying:false,gettingPuppy:false});
     applySession(data.session,data.user_id,data.email||email);
     const r=await connect();
     if(r.ok&&!state.me)return {ok:false,reason:'account_changed'}; // signed out or switched in the same instant
@@ -948,8 +951,34 @@ const DL=(()=>{
       return r;
     }finally{endBusy('buying',g);emit()}
   }
+  /* dev-inbox 169: the price, the balance and the end time are the server's; nothing is changed here before its 201. A
+     second spend is refused by the server while a puppy is here, so a tap after a lost answer can never pay twice. */
+  async function getPuppy(){
+    if(!live())return notLive;
+    if(isBusy('gettingPuppy'))return busy;
+    const g=gen;
+    setBusy('gettingPuppy',g);emit();
+    try{
+      await ensureFreshSession();chkGen(g);
+      const r=await api('/dogs/me/puppy',{method:'POST'});chkGen(g);
+      if(!r||typeof r.treats!=='number'||!Number.isFinite(Date.parse(r.ends_at)))throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
+      Object.assign(state.me,{treats:r.treats,puppy:{started_at:r.started_at,ends_at:r.ends_at}});
+      meWrote=++meSeq; // a /dogs/me asked before this answer may not know the spend: it is not written over it
+      return {ok:true,data:r};
+    }catch(e){
+      if(g!==gen)return staleRes();
+      const had=!!state.me.puppy, r=fail(e,['not_enough_treats','puppy_active','no_dog']);
+      // the game refused, or its answer was lost: show what it holds now
+      if(['not_enough_treats','puppy_active','no_dog','lost_reply'].includes(r.reason)){
+        await fetchMe(g).catch(()=>{});
+        if(g!==gen)return staleRes();
+        if(r.reason==='lost_reply'&&!had&&state.me.puppy)return {ok:true,data:{treats:N(state.me.treats),...state.me.puppy}};
+      }
+      return r;
+    }finally{endBusy('gettingPuppy',g);emit()}
+  }
   state.email=session&&session.email||null;
-  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,recordVisit,dayCtx,pinState,
+  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,getPuppy,recordVisit,dayCtx,pinState,
     hasSession:()=>!!(session&&session.access_token)};
 })();
 const liveState=DL.state, onStateChange=DL.onStateChange;
@@ -974,9 +1003,13 @@ function mapHouse(x){
 }
 const fleet=()=>isLive()?(liveState.houses||[]).map(mapHouse).sort((a,b)=>a.n-b.n):FLEET;
 // one view of the player, whichever mode
+// whole days left of the temporary puppy, rounded up, from the server's end time; it is here until the game says it is
+// not (the next /dogs/me), so never under 1, and never over 7 on a device whose clock is behind
+const pupLeft=m=>m.puppy?Math.min(7,Math.max(1,Math.ceil((Date.parse(m.puppy.ends_at)-Date.now())/864e5)||1)):0;
+const days=k=>`${k} day${k===1?'':'s'}`;
 function vm(){
-  if(isLive()){const m=liveState.me;return {live:true,paws:N(m.paws),treats:N(m.treats),streak:N(m.streak),walked:!!m.walked_today,dbl:!!m.double_today,pack:N(m.pack_today),freeze:!!m.freeze_ready,walks:N(m.walks),best:N(m.streak),noDog:!m.has_dog}}
-  const d=today();return {live:false,paws:S.paws,treats:S.treats,streak:streakNow(d),walked:S.last===d,dbl:isDouble(d),pack:S.home?packCount(S.home,d):0,freeze:freezeReady(d),walks:S.walks,best:S.best};
+  if(isLive()){const m=liveState.me;return {live:true,paws:N(m.paws),treats:N(m.treats),streak:N(m.streak),walked:!!m.walked_today,dbl:!!m.double_today,pack:N(m.pack_today),freeze:!!m.freeze_ready,walks:N(m.walks),best:N(m.streak),noDog:!m.has_dog,pup:m.has_dog?pupLeft(m):0}}
+  const d=today();return {live:false,paws:S.paws,treats:S.treats,streak:streakNow(d),walked:S.last===d,dbl:isDouble(d),pack:S.home?packCount(S.home,d):0,freeze:freezeReady(d),walks:S.walks,best:S.best,pup:0};
 }
 function reasonWords(reason,what){
   if(reason==='network')return `Can't reach the game right now. ${what} Try again in a minute.`;
@@ -1004,6 +1037,9 @@ function worldSVG(st,mood,dig,sz){
   const D=PX.dog[sz]||PX.dog.dog; // unknown or missing size: the middle size, the 2026-12-10 dog
   return PX.world+(PX.house[st]||PX.house.dig)+(dig?(PX.digSite[sz]||PX.digSite.dog):'')+led+(D[mood]||D.idle);
 }
+// the temporary puppy: the puppy drawing, in front of the doghouse's foot, clear of the dig site in all three dog sizes.
+// The same mood as the dog, except that it never digs (it digs nothing)
+const friendSVG=mood=>`<g transform="translate(26 4)">${PX.dog.puppy[mood==='dig'?'idle':mood]||PX.dog.puppy.idle}</g>`;
 function moodOf(st){return st==='vet'?'vet':Date.now()<happyUntil?'happy':st==='nap'?'nap':st==='dig'?'dig':'idle'}
 // segmented bar: n cells, frac 0..1; the cell a fraction lands in is half-lit
 const cells=(frac,n)=>Array.from({length:n},(_,i)=>{const r=frac*n-i;return `<i${r>=1-1e-9?' class="on"':r>0?' class="part"':''}></i>`}).join('');
@@ -1022,9 +1058,9 @@ function scenePhrases(st,d,walked,streak){
 let phKey='', burstT;
 function drawScene(v,d,st,h){
   const sz=dogSize(v.paws);$('scene').dataset.size=sz;
-  $('sceneSvg').innerHTML=worldSVG(st,moodOf(st),st==='dig',sz);
-  const key=[st,d,v.walked,v.streak].join('|');
-  if(key!==phKey){phKey=key;$('phr').innerHTML=phHTML(scenePhrases(st,d,v.walked,v.streak),SLOTS,hash(d*7+(v.walked?1:0))%6)}
+  $('sceneSvg').innerHTML=worldSVG(st,moodOf(st),st==='dig',sz)+(v.pup?friendSVG(moodOf(st)):'');
+  const key=[st,d,v.walked,v.streak,!!v.pup].join('|');
+  if(key!==phKey){phKey=key;$('phr').innerHTML=phHTML(scenePhrases(st,d,v.walked,v.streak).filter(([,slot])=>!v.pup||slot<3),SLOTS,hash(d*7+(v.walked?1:0))%6)}
   // the plaque on the doghouse: its number and the Verify button
   const pl=$('plaque');
   const want=h?`<b>No. ${h.n}</b><button class="vbtn" data-verify="${h.n}">${PX.glyph.look}Verify</button>`:'';
@@ -1070,6 +1106,7 @@ function render(){
   $('say').textContent=v.walked?'such walk. wow. see u tomorrow.':!stKnown?(h?'no news from the doghouse yet.':'pick a doghouse. wow.'):says[hash(d+v.paws)%says.length];
   $('hero').innerHTML=heroHTML(v);
   $('treatsN').textContent=v.treats;
+  $('pupN').hidden=!v.pup;$('pupN').innerHTML=v.pup?`Puppy friend: <span class="nw">${days(v.pup)} left</span>`:'';
   const walked=v.walked, dbl=v.dbl;
   $('walkBtn').textContent=live&&liveState.walking?'Walking…':walked?'Walked today':dbl?'Walk  ×2 treats':'Walk';
   $('walkBtn').classList.toggle('long',$('walkBtn').textContent.length>8);
@@ -1105,9 +1142,13 @@ function render(){
   $('shopPm').innerHTML=live?'<b>Play mode.</b> Buying here grows your account\'s dog in play mode: no money moves and nothing is charged.':'<b>Play mode.</b> Buying here only grows your demo dog: no money moves and nothing is charged.';
   $('shopLead').textContent=v.paws>0&&h?`Your ${sizeOf(v.paws)} has ${v.paws} paw${v.paws>1?'s':''} in No. ${h.n}. More paws grow the same dog.`:'Your own puppy from $5. It lives in your doghouse and digs every night.';
   $('packs').innerHTML=[[1,5,'puppy'],[4,20,'dog'],[20,100,'big dog']].map(([p,c,nm])=>`<div class="px pack"><span class="ic" aria-hidden="true">${sp(nm==='big dog'?'bigdog':nm)}</span><div><b class="nm">${nm}</b><div class="small">${p} paw${p>1?'s':''} · ${p*25} MH/s</div></div><button class="btn main" data-buy="${p}">$${c}</button></div>`).join('');
-  // temporary puppy, piggy bank: sample in Live mode (enabled, so a tap explains rather than doing nothing)
-  $('tempBtn').disabled=!live&&(S.treats<300||tempOn(d)||!h);
-  $('tempBtn').textContent=live?'300 treats · sample':tempOn(d)?`Active till ${fmtDay(S.temp.to)}`:'300 treats';
+  // temporary puppy (dev-inbox 169): a game effect only, wording W-1..W-10 PROPOSED, not ruled yet
+  const getting=live&&liveState.gettingPuppy;
+  $('tempDesc').textContent=live?'A puppy friend stays beside your dog for 7 days. Just for fun: it digs nothing and earns nothing. One at a time.':'+25 MH/s in your doghouse. Its dig goes to your piggy bank. The company pays its electricity (proposed). One at a time.';
+  $('tempBtn').disabled=live?getting||!!v.pup||v.treats<300||v.noDog:S.treats<300||tempOn(d)||!h;
+  $('tempBtn').textContent=live?getting?'Getting puppy…':v.pup?`Here ${v.pup} more day${v.pup===1?'':'s'}`:v.treats<300?`300 treats · you have ${v.treats}`:'300 treats · 7 days'
+    :tempOn(d)?`Active till ${fmtDay(S.temp.to)}`:'300 treats';
+  // the piggy bank: sample in Live mode (enabled, so a tap explains rather than doing nothing)
   $('piggyBones').innerHTML=`<span>${sp('doge')}${num(S.piggy.doge,4)} DOGE</span><span>${sp('ltc')}${num(S.piggy.ltc,7)} LTC</span>`;
   const pv=S.piggy.doge*PRICE.doge+S.piggy.ltc*PRICE.ltc;
   $('piggyNote').textContent=live?`Sample piggy bank, not your account: worth about ${usd(pv,3)}. Withdrawal (proposed): once a week, from 20 DOGE or 0.005 LTC.`:(S.paws>0?'':'Locked until you buy your own puppy; then it is yours. ')+`Worth about ${usd(pv,3)}. Withdrawal (proposed): once a week, from 20 DOGE or 0.005 LTC.`;
@@ -1116,7 +1157,8 @@ function render(){
   $('acct').innerHTML=live?`<p>Signed in as <b>${esc(liveState.email||'your account')}</b>. Play mode: no money moves.</p><button class="btn" data-signout>Sign out</button><p class="small" style="margin:8px 0 0">Signing out here also signs you out of the village game in this browser: it is the same account.</p>`
     :DL.hasSession()?`<p>${liveState.connecting?'Connecting to your account…':'Your account is out of reach right now, so this is the demo.'}</p><div class="row"><button class="btn main" data-reconnect>Try again</button><button class="btn" data-signout>Sign out</button></div>`
     :`<p>Demo: sample data, kept in this browser only.</p><button class="btn main" data-signin>Sign in or sign up</button>`;
-  $('profileKv').innerHTML=live?`<span>Your dog</span><span>${sizeOf(v.paws)}${v.paws?`, ${v.paws} paw${v.paws>1?'s':''}`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${v.treats}</span><span>Streak</span><span>${v.streak}</span><span>Walks</span><span>${v.walks}</span><span>Streak freeze</span><span>${v.noDog?'—':v.freeze?'ready':'used this week'}</span>`
+  const pupRow=v.pup?`<span>Puppy friend</span><span>${days(v.pup)} left</span>`:'';
+  $('profileKv').innerHTML=live?`<span>Your dog</span><span>${sizeOf(v.paws)}${v.paws?`, ${v.paws} paw${v.paws>1?'s':''}`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${v.treats}</span>${pupRow}<span>Streak</span><span>${v.streak}</span><span>Walks</span><span>${v.walks}</span><span>Streak freeze</span><span>${v.noDog?'—':v.freeze?'ready':'used this week'}</span>`
     :`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span><span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
   $('sizeV').textContent=sizeOf(v.paws);$('sizeBar').innerHTML=cells(Math.min(1,v.paws/20),20);
   $('frensN').textContent=live?'Sample: frens are not in the live game yet':S.frens?`${S.frens} fren in your pack`:'No frens yet';
@@ -1215,6 +1257,18 @@ async function liveBuy(p,b){
   }
   closeSheet();
   toast(r.reason==='no_dog'?'Pick a doghouse first. wow.':reasonWords(r.reason,'Nothing changed.'));
+}
+// Live temporary puppy: one tap, the label carries the price and the length
+async function livePuppy(){
+  if(liveState.gettingPuppy)return;
+  const r=await DL.getPuppy();
+  if(r.reason==='busy')return;
+  // the button was disabled while waiting, which drops the keyboard focus: give it back unless it moved elsewhere
+  if(!$('tempBtn').disabled&&document.activeElement===document.body)$('tempBtn').focus({preventScroll:true});
+  if(r.ok){toast('A puppy friend for 7 days. wow.');setTimeout(DL.refresh,1500);return}
+  // the first two are the game's own sentences for these refusals (app/routers/dogs.py)
+  toast(r.reason==='not_enough_treats'?'You need 300 treats for a puppy friend.':r.reason==='puppy_active'?'Your puppy friend is still here.'
+    :r.reason==='no_dog'?'Pick a doghouse first. wow.':reasonWords(r.reason,''));
 }
 function nextDay(){
   const d=today(), n=night(d);
@@ -1368,7 +1422,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.dh)openHouse(+b.dataset.dh);
   else if(b.dataset.movedh&&isLive())liveMove(+b.dataset.movedh,b);
   else if(b.dataset.confirm&&isLive())liveBuy(+b.dataset.confirm,b);
-  else if(b.id==='tempBtn'&&isLive())toast('Temporary puppies are sample only: not in the live game yet.');
+  else if(b.id==='tempBtn'&&isLive())livePuppy();
   else if((b.id==='topupBtn'||b.id==='withdrawBtn')&&isLive())toast('The piggy bank is sample only: not in the live game yet.');
   else if(b.dataset.movedh){S.home=+b.dataset.movedh;closeSheet();render();document.querySelector(`[data-dh="${S.home}"]`)?.focus();toast(`Your puppy moved to No. ${S.home}. wow.`)}
   else if(b.dataset.buy)buy(+b.dataset.buy);
