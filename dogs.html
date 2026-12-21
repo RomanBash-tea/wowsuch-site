@@ -512,7 +512,7 @@ function night(d,hOver){
   const gross=(doge*PRICE.doge+ltc*PRICE.ltc)*pf;
   const elec=up*KWH_GH*TARIFF;
   const net=gross*(1-POOL)-elec;
-  const h=hOver!=null?hOver:(S.hist&&d in S.hist)?S.hist[d]:(d>=today()?(S.paws*25)+(tempOn(d)?25:0):0);
+  const h=hOver!=null?hOver:(S.hist&&d in S.hist)?S.hist[d]:(d>=today()?S.paws*25:0);
   const f=net>0?net/(gross*(1-POOL)):0;
   return {pf,H,up,doge,ltc,gross,elec,net,h,you:{doge:doge*(1-POOL)*f*h/H,ltc:ltc*(1-POOL)*f*h/H,usd:Math.max(0,net)*h/H}};
 }
@@ -1009,7 +1009,7 @@ const pupLeft=m=>m.puppy?Math.min(7,Math.max(1,Math.ceil((Date.parse(m.puppy.end
 const days=k=>`${k} day${k===1?'':'s'}`;
 function vm(){
   if(isLive()){const m=liveState.me;return {live:true,paws:N(m.paws),treats:N(m.treats),streak:N(m.streak),walked:!!m.walked_today,dbl:!!m.double_today,pack:N(m.pack_today),freeze:!!m.freeze_ready,walks:N(m.walks),best:N(m.streak),noDog:!m.has_dog,pup:m.has_dog?pupLeft(m):0}}
-  const d=today();return {live:false,paws:S.paws,treats:S.treats,streak:streakNow(d),walked:S.last===d,dbl:isDouble(d),pack:S.home?packCount(S.home,d):0,freeze:freezeReady(d),walks:S.walks,best:S.best,pup:0};
+  const d=today();return {live:false,paws:S.paws,treats:S.treats,streak:streakNow(d),walked:S.last===d,dbl:isDouble(d),pack:S.home?packCount(S.home,d):0,freeze:freezeReady(d),walks:S.walks,best:S.best,pup:tempOn(d)?S.temp.to-d:0};
 }
 function reasonWords(reason,what){
   if(reason==='network')return `Can't reach the game right now. ${what} Try again in a minute.`;
@@ -1144,10 +1144,9 @@ function render(){
   $('packs').innerHTML=[[1,5,'puppy'],[4,20,'dog'],[20,100,'big dog']].map(([p,c,nm])=>`<div class="px pack"><span class="ic" aria-hidden="true">${sp(nm==='big dog'?'bigdog':nm)}</span><div><b class="nm">${nm}</b><div class="small">${p} paw${p>1?'s':''} · ${p*25} MH/s</div></div><button class="btn main" data-buy="${p}">$${c}</button></div>`).join('');
   // temporary puppy (dev-inbox 169): a game effect only, wording W-1..W-10 PROPOSED, not ruled yet
   const getting=live&&liveState.gettingPuppy;
-  $('tempDesc').textContent=live?'A puppy friend stays beside your dog for 7 days. Just for fun: it digs nothing and earns nothing. One at a time.':'+25 MH/s in your doghouse. Its dig goes to your piggy bank. The company pays its electricity (proposed). One at a time.';
-  $('tempBtn').disabled=live?getting||!!v.pup||v.treats<300||v.noDog:S.treats<300||tempOn(d)||!h;
-  $('tempBtn').textContent=live?getting?'Getting puppy…':v.pup?`Here ${v.pup} more day${v.pup===1?'':'s'}`:v.treats<300?`300 treats · you have ${v.treats}`:'300 treats · 7 days'
-    :tempOn(d)?`Active till ${fmtDay(S.temp.to)}`:'300 treats';
+  $('tempDesc').textContent='A puppy friend stays beside your dog for 7 days. Just for fun: it digs nothing and earns nothing. One at a time.';
+  $('tempBtn').disabled=getting||!!v.pup||v.treats<300||(live?v.noDog:!h);
+  $('tempBtn').textContent=getting?'Getting puppy…':v.pup?`Here ${v.pup} more day${v.pup===1?'':'s'}`:v.treats<300?`300 treats · you have ${v.treats}`:'300 treats · 7 days';
   // the piggy bank: sample in Live mode (enabled, so a tap explains rather than doing nothing)
   $('piggyBones').innerHTML=`<span>${sp('doge')}${num(S.piggy.doge,4)} DOGE</span><span>${sp('ltc')}${num(S.piggy.ltc,7)} LTC</span>`;
   const pv=S.piggy.doge*PRICE.doge+S.piggy.ltc*PRICE.ltc;
@@ -1159,7 +1158,7 @@ function render(){
     :`<p>Demo: sample data, kept in this browser only.</p><button class="btn main" data-signin>Sign in or sign up</button>`;
   const pupRow=v.pup?`<span>Puppy friend</span><span>${days(v.pup)} left</span>`:'';
   $('profileKv').innerHTML=live?`<span>Your dog</span><span>${sizeOf(v.paws)}${v.paws?`, ${v.paws} paw${v.paws>1?'s':''}`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${v.treats}</span>${pupRow}<span>Streak</span><span>${v.streak}</span><span>Walks</span><span>${v.walks}</span><span>Streak freeze</span><span>${v.noDog?'—':v.freeze?'ready':'used this week'}</span>`
-    :`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span><span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
+    :`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span>${pupRow}<span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
   $('sizeV').textContent=sizeOf(v.paws);$('sizeBar').innerHTML=cells(Math.min(1,v.paws/20),20);
   $('frensN').textContent=live?'Sample: frens are not in the live game yet':S.frens?`${S.frens} fren in your pack`:'No frens yet';
   let wowed=false;
@@ -1428,7 +1427,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.buy)buy(+b.dataset.buy);
   else if(b.dataset.confirm){const p=b.dataset.confirm;S.paws+=+p;closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus();toast(`Your ${sizeOf(S.paws)} has ${S.paws} paws. such dog.`)}
   else if(b.hasAttribute('data-close')){closeSheet();if(b.dataset.go)go(b.dataset.go)}
-  else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();toast('Temporary puppy for 7 days: +25 MH/s. wow.')}
+  else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();toast('A puppy friend for 7 days. wow.')}
   else if(b.id==='topupBtn'){toast('One paw needs $5 in the piggy bank.')}
   else if(b.id==='withdrawBtn'){toast('Withdrawals are not part of this mock.')}
   else if(b.id==='inviteBtn'&&isLive())toast('Frens are sample only: no invite link in the live game yet.');
