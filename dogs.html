@@ -759,6 +759,8 @@ const DL=(()=>{
   // midnight: refresh() is single-flight per walk day)
   let meSeq=0, meWrote=0;
   const putMe=(s,m)=>{if(s>=meWrote){state.me=m;meWrote=s}};
+  // after an answer that changed the dog: a /dogs/me asked before it may not know the change, so it is not written over it
+  const sealMe=()=>{meWrote=++meSeq};
   async function fetchMe(g=gen){
     await ensureFreshSession();chkGen(g);
     const c1=dayCtx(), s1=++meSeq;
@@ -874,12 +876,13 @@ const DL=(()=>{
       Object.assign(cur,{walked_today:true,streak:N(r.streak),treats:N(r.treats)});
       if(!was)Object.assign(cur,{walks:N(cur.walks)+1,pack_today:N(cur.pack_today)+1});
       if(r.freeze_used)cur.freeze_ready=false;
+      sealMe();
       return {ok:true,data:r};
     }catch(e){
       // the account changed while the walk was out: whatever it did belongs to the old account; write nothing here
       if(g!==gen)return staleRes();
       const r=fail(e,['already_walked','bad_local_date','date_before_last_walk','no_dog']);
-      if(r.reason==='already_walked')(state.me||m).walked_today=true;
+      if(r.reason==='already_walked'){(state.me||m).walked_today=true;sealMe()}
       if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'||r.reason==='no_dog')await fetchMe(g).catch(()=>{});
       return r;
     }finally{endBusy('walking',g);emit()}
@@ -892,7 +895,7 @@ const DL=(()=>{
     try{
       await ensureFreshSession();chkGen(g);
       await api('/dogs/me/doghouse',{method:'POST',body:{doghouse_no:n}});chkGen(g);
-      Object.assign(state.me,{has_dog:true,doghouse_no:n,paws:N(state.me.paws)});
+      Object.assign(state.me,{has_dog:true,doghouse_no:n,paws:N(state.me.paws)});sealMe();
       Promise.all([fetchMe(g).catch(()=>{}),housesRaw(g)]).then(emit);
       return {ok:true,data:{first}};
     }catch(e){
@@ -939,7 +942,7 @@ const DL=(()=>{
         let seen=true;await Promise.all([fetchMe(g).catch(()=>{seen=false}),housesRaw(g)]);chkGen(g);
         return seen?{ok:true,data:{paws:N(state.me.paws)}}:{ok:false,reason:'lost_reply'};
       }
-      const before=N(state.me.paws);state.me.paws=N(r.paws);bumpHouse(n,state.me.paws-before);
+      const before=N(state.me.paws);state.me.paws=N(r.paws);sealMe();bumpHouse(n,state.me.paws-before);
       return {ok:true,data:{paws:state.me.paws}};
     }catch(e){
       if(g!==gen)return staleRes();
@@ -963,7 +966,7 @@ const DL=(()=>{
       const r=await api('/dogs/me/puppy',{method:'POST'});chkGen(g);
       if(!r||typeof r.treats!=='number'||!Number.isFinite(Date.parse(r.ends_at)))throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
       Object.assign(state.me,{treats:r.treats,puppy:{started_at:r.started_at,ends_at:r.ends_at}});
-      meWrote=++meSeq; // a /dogs/me asked before this answer may not know the spend: it is not written over it
+      sealMe();
       return {ok:true,data:r};
     }catch(e){
       if(g!==gen)return staleRes();
@@ -1047,7 +1050,7 @@ const cells=(frac,n)=>Array.from({length:n},(_,i)=>{const r=frac*n-i;return `<i$
 const phHTML=(list,slots,seed,cls='')=>list.map(([w,si],k)=>{const[x,y]=slots[si];return `<span class="ph${cls}" style="--x:${x}%;--y:${y}%;--r:${ROT[(seed+k*2)%6]}deg;--s:${18+hash(seed*5+k*13)%(slots===SLOTS&&si<2?3:7)}px;--c:var(--p${(seed+k)%6});--dl:${k*150}ms"><i>${w}</i></span>`}).join('');
 function scenePhrases(st,d,walked,streak){
   const seed=hash(d*13+(walked?7:0));
-  const pool=(walked?PHR.walked:PHR[st]).slice();
+  const pool=(walked?PHR.walked:PHR[st]||[]).slice(); // a doghouse that is not open has no phrases
   if(st==='dig'&&!walked&&streak>1)pool.splice(1,0,'so streak');
   const n=2+seed%3, out=[];
   if(st==='dig'&&!walked)out.push(['very brrr',4]); // brrr lives at the doghouse's foot, as a phrase
