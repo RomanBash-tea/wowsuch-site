@@ -787,13 +787,14 @@ const DL=(()=>{
   // one can never undo the other's success
   let connGen=-1, connInFlight=null;
   // background = true: the reconnect after the shared key moved, which a timer's refresh can set off; it records no visit
+  // unless the player came back to the tab before it was done (visitOwed)
   function connect(background){
     if(!session||!session.access_token)return Promise.resolve(notLive);
     if(connInFlight&&connGen===gen)return connInFlight;
     const g=gen;connGen=g;
     state.connecting=true;state.failed=false;emit();
     const p=(async()=>{
-      try{const hp=housesRaw(g);await fetchMe(g);await hp;chkGen(g);state.on=true;if(!background)recordVisit();return {ok:true}}
+      try{const hp=housesRaw(g);await fetchMe(g);await hp;chkGen(g);state.on=true;if(!background||visitOwed===g)recordVisit();return {ok:true}}
       catch(e){
         if(g!==gen)return staleRes();
         state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out'&&r.reason!=='account_changed')state.failed=true;return r}
@@ -803,10 +804,12 @@ const DL=(()=>{
     return p;
   }
   // the UTC hour (and account) of this tab's last visit the game took; the game keeps one row per player per hour anyway
-  let visitHour=null, visitGen=-1;
+  // visitOwed: the generation that was still connecting when the player came back; its connect() records that visit
+  let visitHour=null, visitGen=-1, visitOwed=-1;
   async function recordVisit(){
     const hour=Math.floor(Date.now()/36e5), g=gen;
-    if(!live()||(visitHour===hour&&visitGen===g))return;
+    if(!live()){if(session)visitOwed=g;return}
+    if(visitHour===hour&&visitGen===g)return;
     try{await api('/me/visit',{method:'POST',body:{page:'dogs'}});visitHour=hour;visitGen=g}
     catch(e){console.debug('visit not recorded')}
   }
@@ -1408,7 +1411,7 @@ document.addEventListener('submit',async e=>{
        bad_password:'That password is not accepted. Use at least 6 characters.',
        rejected:'Check the email and password, then try again.'})[r.reason]||'Something went wrong on our side. Try again in a minute.');
 });
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&isLive()){DL.refresh();DL.recordVisit()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(isLive())DL.refresh();DL.recordVisit()});
 // a visible tab crossing midnight: re-render once the walk day moves (render() then asks the game once); no request otherwise
 setInterval(()=>{if(isLive()&&liveState.me&&liveState.me.local_date!==DL.dayCtx().local_date)render()},60000);
 // the view re-renders on every data-layer change; a session that ends mid-call is said once, in plain words
