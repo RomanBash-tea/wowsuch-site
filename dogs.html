@@ -632,6 +632,7 @@ const DL=(()=>{
       expires_at:p.expires_in?Date.now()+p.expires_in*1000:null,user_id:userId,email:email};
     saveSession(session);
   }
+  const CALL_LIMIT_MS=75000; // a cold start took 36.7 s (2026-12-06); a pick or a sign-in still silent after this ends as `network`
   let refreshInFlight=null, refreshGen=-1;
   function refreshSession(){
     // single-flight within one account generation: a refresh begun for the old account is never shared with the new one
@@ -678,8 +679,11 @@ const DL=(()=>{
   async function ensureFreshSession(){
     if(syncSession()==='moved')throw MOVED();
   }
+  /* opts.limitMs: the call ends as `network` after that long (ONE deadline, kept across the 401 retry): the request is
+     aborted, so a reply that comes later cannot arrive and change anything. Used by the sign-in and the doghouse pick only. */
   async function api(path,opts){
     opts=opts||{};
+    if(opts.limitMs&&!opts.deadline)opts=Object.assign({},opts,{deadline:Date.now()+opts.limitMs});
     const g=gen, sent=session&&session.access_token;
     try{return await apiOnce(path,opts)}
     catch(err){
@@ -706,11 +710,19 @@ const DL=(()=>{
     opts=opts||{};
     const headers={'Content-Type':'application/json'};
     if(session&&session.access_token)headers.Authorization='Bearer '+session.access_token;
-    let resp;
-    try{resp=await fetch(API_BASE+path,{method:opts.method||'GET',headers,body:opts.body?JSON.stringify(opts.body):undefined,cache:'no-store'})}
-    catch(e){const err=new Error('network');err.network=true;throw err}
+    let resp, ctl=null, timer=0, late=false;
+    const gone=()=>{const err=new Error('network');err.network=true;return err};
+    if(opts.deadline){
+      const left=opts.deadline-Date.now();
+      if(left<=0)throw gone();
+      if(typeof AbortController==='function'){ctl=new AbortController();timer=setTimeout(()=>{late=true;ctl.abort()},left)}
+    }
+    try{resp=await fetch(API_BASE+path,{method:opts.method||'GET',headers,body:opts.body?JSON.stringify(opts.body):undefined,cache:'no-store',signal:ctl?ctl.signal:undefined})}
+    catch(e){clearTimeout(timer);throw gone()}
     let raw=null,unreadable=false;
     try{raw=await resp.text()}catch(e){unreadable=true}
+    clearTimeout(timer);
+    if(late)throw gone();
     let data=null;
     if(!unreadable&&raw!==null&&raw.trim()!==''){try{data=JSON.parse(raw)}catch(e){unreadable=true}}
     if(!resp.ok){
@@ -824,7 +836,7 @@ const DL=(()=>{
   async function signIn(email,password,isNew){
     const g=gen;
     let data;
-    try{data=await api(isNew?'/auth/register':'/auth/login',{method:'POST',body:{email,password}})}
+    try{data=await api(isNew?'/auth/register':'/auth/login',{method:'POST',body:{email,password},limitMs:CALL_LIMIT_MS})}
     catch(e){
       if(e.network)return {ok:false,reason:'network'};
       const s=e.status,m=String(e.message||'');
@@ -897,7 +909,7 @@ const DL=(()=>{
     setBusy('moving',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
-      await api('/dogs/me/doghouse',{method:'POST',body:{doghouse_no:n}});chkGen(g);
+      await api('/dogs/me/doghouse',{method:'POST',body:{doghouse_no:n},limitMs:CALL_LIMIT_MS});chkGen(g);
       Object.assign(state.me,{has_dog:true,doghouse_no:n,paws:N(state.me.paws)});sealMe();
       Promise.all([fetchMe(g).catch(()=>{}),housesRaw(g)]).then(emit);
       return {ok:true,data:{first}};
@@ -1256,8 +1268,10 @@ async function liveWalk(){
 // Live doghouse pick / move (the first pick gives a new player their dog)
 async function liveMove(n,b){
   if(liveState.moving)return;
+  const was=b&&b.textContent;
   if(b){b.textContent=liveState.me.has_dog?'Moving…':'Saving…';b.setAttribute('aria-busy','true')}
   const r=await DL.pickDoghouse(n);
+  if(!r.ok&&b&&document.contains(b)){b.textContent=was;b.removeAttribute('aria-busy')} // the form is not rebuilt on a failure, so the label is put back here
   closeSheet();
   if(r.ok){
     UI.pickLater=false;UI.pickSel=null;render();document.querySelector(`[data-dh="${n}"]`)?.focus();
