@@ -77,7 +77,9 @@
      below the first screen. 0px when there is no notice. */
   function syncHeight() {
     var el = document.getElementById(ID);
-    document.documentElement.style.setProperty("--wow-offnote-h", (el ? el.offsetHeight : 0) + "px");
+    /* getBoundingClientRect, not offsetHeight: the notice's height is fractional (103.19 px at
+       390 px) and a rounded-down value leaves the frame a fraction of a pixel too tall. */
+    document.documentElement.style.setProperty("--wow-offnote-h", (el ? el.getBoundingClientRect().height : 0) + "px");
   }
   window.addEventListener("resize", syncHeight);
 
