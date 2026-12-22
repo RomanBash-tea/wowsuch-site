@@ -1374,7 +1374,7 @@ function authHTML(){
   const reg=UI.authMode==='register';
   return `<form class="auth" id="authForm" novalidate>
   <div class="seg" role="group" aria-label="Account"><button type="button" data-authmode="register" aria-pressed="${reg}">New account</button><button type="button" data-authmode="login" aria-pressed="${!reg}">I have one</button></div>
-  <label for="aEmail">Email</label><input id="aEmail" name="email" type="email" autocomplete="email" inputmode="email" required>
+  <label for="aEmail">Email</label><input id="aEmail" name="email" type="email" autocomplete="username" inputmode="email" required>
   <label for="aPass">Password</label><input id="aPass" name="password" type="password" autocomplete="${reg?'new-password':'current-password'}" minlength="6" required>
   <p class="aerr" id="authErr" role="alert"></p>
   <button class="btn main" type="submit" id="authGo">${reg?'Sign up':'Log in'}</button>
