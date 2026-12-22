@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Much Village">
 <script src="assets/js/pwa.js" defer></script>
+<script src="assets/js/switched-off.js" defer></script>
 <meta name="theme-color" content="#3b5dc9">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1145,7 +1146,7 @@ function render(){
   $('villageNote').textContent=sim?'':live?`Live village: ${houses.length} doghouses from the game, play mode. A status follows its real machine only where the doghouse says so.`:'Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.';
   // shop: the shiba head grows with the pack (puppy, dog, big dog), drawn on the same pixel
   $('shopPm').innerHTML=live?'<b>Play mode.</b> Buying here grows your account\'s dog in play mode: no money moves and nothing is charged.':'<b>Play mode.</b> Buying here only grows your demo dog: no money moves and nothing is charged.';
-  $('shopLead').textContent=v.paws>0&&h?`Your ${sizeOf(v.paws)} has ${v.paws} paw${v.paws>1?'s':''} in No. ${h.n}. More paws grow the same dog.`:'Your own puppy from $5. It lives in your doghouse and digs every night.';
+  $('shopLead').textContent=v.paws>0&&h?`Your ${sizeOf(v.paws)} has ${v.paws} paw${v.paws>1?'s':''} in No. ${h.n}. More paws grow the same dog.`:'Your own puppy from $5. It lives in your doghouse and digs on the nights its machine runs.';
   $('packs').innerHTML=[[1,5,'puppy'],[4,20,'dog'],[20,100,'big dog']].map(([p,c,nm])=>`<div class="px pack"><span class="ic" aria-hidden="true">${sp(nm==='big dog'?'bigdog':nm)}</span><div><b class="nm">${nm}</b><div class="small">${p} paw${p>1?'s':''} · ${p*25} MH/s</div></div><button class="btn main" data-buy="${p}">$${c}</button></div>`).join('');
   // temporary puppy (dev-inbox 169): a game effect only, wording W-1..W-10 PROPOSED, not ruled yet
   const getting=live&&liveState.gettingPuppy;
@@ -1341,7 +1342,7 @@ function presetSet(k){
 
 const ONB=[
  ['Hello','Welcome to Much Village, new shibe.'],
- ['Dog and doghouse','This is your puppy. It lives in a real doghouse. The doghouse is a real machine. Your dog digs DOGE + LTC every night.'],
+ ['Dog and doghouse','This is your puppy. It lives in a real doghouse. The doghouse stands for a real machine. When the machine runs, your dog digs at night.'],
  ['Pick a doghouse','Pick a doghouse for your puppy. Free.'],
  ['Walk','Tap Walk to walk your puppy: +10 treats. such good.'],
  ['Sign up','Sign up with email to get your own dog. wow.'],

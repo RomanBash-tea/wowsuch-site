@@ -600,6 +600,17 @@
       '<text x="' + (W - pr) + '" y="' + (H - 8) + '" text-anchor="end" font-family="Nunito,sans-serif" font-weight="700" font-size="11" fill="#6A5224">' + esc(ends[1]) + '</text>';
   }
 
+  /* ---------- site-wide "machines switched off" notice ----------
+     Roman's decision, relayed by the CoS 2026-12-22: option (a) of the marketer's copy ask.
+     The notice lives in its own file so the dog page, which does not load this one, can
+     include it too. It shows only while the game says the fleet is declared switched off. */
+  if (!document.querySelector('script[src$="assets/js/switched-off.js"]')) {
+    var offNote = document.createElement("script");
+    offNote.src = "assets/js/switched-off.js";
+    offNote.defer = true;
+    document.head.appendChild(offNote);
+  }
+
   /* ---------- public API ---------- */
   window.WOW = {
     money: money, whole: whole, hashStr: hashStr, esc: esc,

@@ -480,12 +480,16 @@
     var ghs = series.ghs || [], netUsd = series.net_usd || [];
     var canChartGhs = ghs.length >= 2;
     var canChartNet = netUsd.length >= 2 && netUsd.every(function (v) { return v != null; });
+    /* Roman's decision, relayed by the CoS 2026-12-22: option (a) of the marketer's copy ask.
+       While the machines are switched off the chart labels say so, instead of "live". Keyed on
+       the same `resting` as the badge above, so the two never disagree. */
+    var chartLabel = resting ? "switched off for now" : "live · ~10 min refresh";
     var charts = '<div class="charts">' +
-      '<div class="chart-card"><div class="chart-head"><h3>Hashrate</h3><span class="illus">live · ~10 min refresh</span></div>' +
+      '<div class="chart-card"><div class="chart-head"><h3>Hashrate</h3><span class="illus">' + chartLabel + '</span></div>' +
       (canChartGhs ? '<svg id="feedChartGhs" viewBox="0 0 520 240" role="img" aria-label="Fleet hashrate trend"></svg>' :
         '<p class="chart-note">Not enough data yet for a trend.</p>') +
       '</div>' +
-      '<div class="chart-card"><div class="chart-head"><h3>Net earnings</h3><span class="illus">live · ~10 min refresh</span></div>' +
+      '<div class="chart-card"><div class="chart-head"><h3>Net earnings</h3><span class="illus">' + chartLabel + '</span></div>' +
       (canChartNet ? '<svg id="feedChartNet" viewBox="0 0 520 240" role="img" aria-label="Net earnings trend"></svg>' :
         '<p class="chart-note">Net-earnings trend isn’t available yet for this account.</p>') +
       /* dev-inbox 084 §1's honest limit, and it is the half that matters most:

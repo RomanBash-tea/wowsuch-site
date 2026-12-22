@@ -650,7 +650,10 @@ TeaCheckout.init({
       qty: order.qty + " rig" + (order.qty > 1 ? "s" : ""), total: order.total,
       dueNow: order.dueNow, pay: order.pay, order: order.orderId
     });
-    WOW.showToast("Order " + order.orderId + " confirmed — receipt on its way to " + order.email + ". Wow.");
+    /* Roman's decision, relayed by the CoS 2026-12-22: option (a) of the marketer's copy ask.
+       Was "Order … confirmed — receipt on its way", which promised more than the Terms. */
+    WOW.showToast("Request " + order.orderId + " received. Our team replies to " + order.email +
+      " within one business day; if we accept it, we email an invoice. Wow.");
   }
 });
 </script>
