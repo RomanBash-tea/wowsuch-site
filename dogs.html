@@ -776,18 +776,20 @@ const DL=(()=>{
   const sealMe=()=>{sealedAt=meWrote=++meSeq};
   // asks again, at most twice, when the answer moved the day (the first ask may not know the pin yet) or was thrown away
   // because of a seal: it may have been the only ask about a new day
-  async function fetchMe(g=gen){
+  // limitMs: ONE deadline for the whole read (all its re-asks); past it the read ends as `network`
+  async function fetchMe(g=gen,limitMs){
     await ensureFreshSession();chkGen(g);
+    const deadline=limitMs?Date.now()+limitMs:0;
     for(let n=0;n<3;n++){
       const day=dayCtx().local_date, s=++meSeq;
-      const me=await api('/dogs/me?local_date='+encodeURIComponent(day));chkGen(g);
+      const me=await api('/dogs/me?local_date='+encodeURIComponent(day),deadline?{deadline}:undefined);chkGen(g);
       if(me&&typeof me==='object')putMe(s,me);
       else if(!n)throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
       if(s>sealedAt&&dayCtx().local_date===day)return;
     }
   }
-  async function housesRaw(g=gen){
-    try{const r=await api('/dogs/doghouses');if(g!==gen)return false;if(r&&Array.isArray(r.doghouses)){state.houses=r.doghouses;return true}return false}
+  async function housesRaw(g=gen,limitMs){
+    try{const r=await api('/dogs/doghouses',limitMs?{limitMs}:undefined);if(g!==gen)return false;if(r&&Array.isArray(r.doghouses)){state.houses=r.doghouses;return true}return false}
     catch(e){return false}
   }
   // paws_sold is the server's TOTAL (demo baseline + real paws), so a pack bought here adds to it, not to the baseline
@@ -814,7 +816,7 @@ const DL=(()=>{
     const g=gen;connGen=g;
     state.connecting=true;state.failed=false;emit();
     const p=(async()=>{
-      try{const hp=housesRaw(g);await fetchMe(g);await hp;chkGen(g);state.on=true;if(!background||visitOwed===g)recordVisit();return {ok:true}}
+      try{const hp=housesRaw(g,CALL_LIMIT_MS);await fetchMe(g,CALL_LIMIT_MS);await hp;chkGen(g);state.on=true;if(!background||visitOwed===g)recordVisit();return {ok:true}}
       catch(e){
         if(g!==gen)return staleRes();
         state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out'&&r.reason!=='account_changed')state.failed=true;return r}
