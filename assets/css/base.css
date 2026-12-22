@@ -188,8 +188,11 @@ nav.links > a:hover, nav.links .drop-toggle:hover{background:var(--gold-soft);}
 @media(max-width:1040px){
   nav.links{position:fixed;inset:74px 0 auto 0;flex-direction:column;align-items:stretch;gap:6px;
     background:var(--cream);border-bottom:3px solid var(--ink);padding:18px 24px;
-    transform:translateY(-130%);transition:transform .3s ease;margin:0;max-height:calc(100vh - 74px);overflow-y:auto;}
-  nav.links.open{transform:translateY(0);}
+    transform:translateY(-130%);transition:transform .3s ease,visibility 0s linear .3s;margin:0;max-height:calc(100vh - 74px);overflow-y:auto;
+    /* A short menu is not fully lifted by -130% (it peeked 1.5-20 px into view while closed), so the
+       closed menu is also hidden; visibility waits for the slide-out to finish before it switches off. */
+    visibility:hidden;}
+  nav.links.open{transform:translateY(0);visibility:visible;transition:transform .3s ease,visibility 0s;}
   nav.links > a, nav.links .drop-toggle{padding:12px;font-size:1.1rem;}
   .drop-menu{position:static;margin-top:4px;box-shadow:none;border:0;padding:2px 0 2px 14px;min-width:0;}
   .nav-cta{margin:8px 0 0;}
