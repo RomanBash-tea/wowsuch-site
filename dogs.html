@@ -1317,8 +1317,12 @@ function render(){
   const sim=simOn();
   $('villageNote').textContent=sim?'':live?`Live village: ${houses.length} doghouses from the game, play mode. A status follows its real machine only where the doghouse says so.`:'Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.';
   // shop: the shiba head grows with the pack (puppy, dog, big dog), drawn on the same pixel
-  $('shopPm').innerHTML=live?'<b>Play mode.</b> Buying here grows your account\'s dog in play mode: no money moves and nothing is charged.':'<b>Play mode.</b> Buying here only grows your demo dog: no money moves and nothing is charged.';
-  $('shopLead').textContent=v.paws>0&&h?`Your ${sizeOf(v.paws)} has ${v.paws} paw${v.paws>1?'s':''} in No. ${h.n}. More paws grow the same dog.`:MONEY_LAYER?'Your own puppy from $5. It lives in your doghouse and digs on the nights its machine runs.':'';
+  // director's (a) of 2026-12-22 (D83 follow-up): both shop lines below speak of growing the dog by buying, true only of the
+  // paw packs; with the money layer off nothing in the shop grows the dog (not a level, not the temporary puppy), so they
+  // show only when MONEY_LAYER is on. The play-only message stays in W-1 under the level row and in the top bar.
+  $('shopPm').hidden=!MONEY_LAYER;
+  $('shopPm').innerHTML=!MONEY_LAYER?'':live?'<b>Play mode.</b> Buying here grows your account\'s dog in play mode: no money moves and nothing is charged.':'<b>Play mode.</b> Buying here only grows your demo dog: no money moves and nothing is charged.';
+  $('shopLead').textContent=MONEY_LAYER&&v.paws>0&&h?`Your ${sizeOf(v.paws)} has ${v.paws} paw${v.paws>1?'s':''} in No. ${h.n}. More paws grow the same dog.`:MONEY_LAYER?'Your own puppy from $5. It lives in your doghouse and digs on the nights its machine runs.':'';
   $('shopLead').hidden=!$('shopLead').textContent;
   paintLevels(v);
   $('packs').innerHTML=!MONEY_LAYER?'':[[1,5,'puppy'],[4,20,'dog'],[20,100,'big dog']].map(([p,c,nm])=>`<div class="px pack"><span class="ic" aria-hidden="true">${sp(nm==='big dog'?'bigdog':nm)}</span><div><b class="nm">${nm}</b><div class="small">${p} paw${p>1?'s':''} · ${p*25} MH/s</div></div><button class="btn main" data-buy="${p}">$${c}</button></div>`).join('');
