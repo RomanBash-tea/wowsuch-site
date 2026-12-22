@@ -633,6 +633,7 @@ const DL=(()=>{
     saveSession(session);
   }
   const CALL_LIMIT_MS=75000; // a cold start took 36.7 s (2026-12-06); a pick or a sign-in still silent after this ends as `network`
+  const READBACK_LIMIT_MS=30000; // the one look at the dog after a pick that timed out
   let refreshInFlight=null, refreshGen=-1;
   function refreshSession(){
     // single-flight within one account generation: a refresh begun for the old account is never shared with the new one
@@ -920,6 +921,14 @@ const DL=(()=>{
       const r=fail(e,['owner_cannot_move','doghouse_not_open','no_such_doghouse']);
       if(r.reason==='owner_cannot_move')await fetchMe(g).catch(()=>{});
       if(r.reason==='doghouse_not_open'||r.reason==='no_such_doghouse')await housesRaw(g);
+      if(r.reason==='network'){
+        // the reply may only have been lost: look at the dog ONCE (own limit) before the page says anything. It lives in the
+        // doghouse named here -> the pick is done; the old doghouse, no dog, or the look fails too -> the network line
+        let seen=false;
+        try{await fetchMe(g,READBACK_LIMIT_MS);const m=state.me;seen=!!(m&&m.has_dog&&N(m.doghouse_no)===n)}catch(e2){}
+        if(g!==gen)return staleRes();
+        if(seen){housesRaw(g).then(emit);return {ok:true,data:{first}}}
+      }
       return r;
     }finally{endBusy('moving',g);emit()}
   }
