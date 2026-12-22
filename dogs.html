@@ -496,20 +496,23 @@ const KEY='muchVillageDogsMock.v1';
    stores for the sample piggy bank (S.piggy) is left alone. */
 const MONEY_LAYER=false;
 /* dev-inbox 171: the trial's settings (option (b)), placeholders (CLAIMS Q-9). In Live the game's dog_coin_rules() is the
-   authority; the Demo uses the same numbers: a dog digs base + step x paws game coins a day, level k to k+1 costs
-   price x (k+1), level `top` is the top. */
+   authority; the Demo uses the same numbers: a dog digs base + step x level game coins a day, level k to k+1 costs
+   price x (k+1), level `top` is the top. A level is NOT a paw (director's order D83): paws keep the dog's size, the
+   doghouse room and the move rule; the level only sets the digging speed. */
 const COIN={base:100,step:100,price:150,top:20}, COIN_DAY=864e5;
 const PLAY_LABEL='Game coins are play only. They are not money or crypto, and they never become either.'; // W-1
 const $=id=>document.getElementById(id);
 const hash=n=>{let s=(Math.imul(n|0,2654435761)>>>0)^0x9e3779b9;s=Math.imul(s^(s>>>15),2246822519)>>>0;return (s^(s>>>13))>>>0};
 const base=(()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5})();
-const fresh=()=>({v:1,off:0,onb:true,step:0,home:null,paws:0,treats:0,streak:0,best:0,last:null,freezeAt:null,walks:0,season:0,temp:null,piggy:{doge:0,ltc:0},frens:0,double:null,view:'dog',coins:{bank:0,stamp:Date.now()}});
+const fresh=()=>({v:1,off:0,onb:true,step:0,home:null,paws:0,treats:0,streak:0,best:0,last:null,freezeAt:null,walks:0,season:0,temp:null,piggy:{doge:0,ltc:0},frens:0,double:null,view:'dog',coins:{bank:0,stamp:Date.now(),level:0}});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||S.v!==1)S=fresh();
 if(window.claude?.hot?.data?.v===1)S=window.claude.hot.data;
 // a Demo saved before the game coins has no balance: it starts at 0 now
-if(!S.coins||!Number.isFinite(S.coins.bank)||!Number.isFinite(S.coins.stamp))S.coins={bank:0,stamp:Date.now()};
+if(!S.coins||!Number.isFinite(S.coins.bank)||!Number.isFinite(S.coins.stamp))S.coins={bank:0,stamp:Date.now(),level:0};
+// a Demo saved before D83 has no level: it starts at 0 (its paws stay as they are)
+if(!Number.isInteger(S.coins.level)||S.coins.level<0||S.coins.level>COIN.top)S.coins.level=0;
 window.claude?.hot?.snapshot?.(()=>S);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=()=>base+S.off;
@@ -525,11 +528,11 @@ const home=()=>{
 };
 const sizeOf=p=>p<=0?'guest puppy':p<=3?'puppy':p<=19?'dog':'big dog';
 // dev-inbox 171, the Demo's game coins: real elapsed time from a stamp kept in this browser, the same formula as the game
-// (rate = base + step x paws a day, the fraction of a coin stays banked), and no request of any kind
+// (rate = base + step x level a day, the fraction of a coin stays banked), and no request of any kind
 const coinRate=p=>COIN.base+COIN.step*p, coinPrice=p=>COIN.price*(p+1);
-const demoCoins=(now=Date.now())=>S.coins.bank+Math.floor(coinRate(S.paws)*Math.max(0,now-S.coins.stamp)/COIN_DAY);
+const demoCoins=(now=Date.now())=>S.coins.bank+Math.floor(coinRate(S.coins.level)*Math.max(0,now-S.coins.stamp)/COIN_DAY);
 function demoSettle(now){
-  const c=S.coins,r=coinRate(S.paws),p=Math.floor(r*Math.max(0,now-c.stamp)/COIN_DAY);
+  const c=S.coins,r=coinRate(c.level),p=Math.floor(r*Math.max(0,now-c.stamp)/COIN_DAY);
   if(p>0){c.bank+=p;c.stamp+=Math.floor(p*COIN_DAY/r)}
 }
 const tempOn=d=>S.temp&&d>=S.temp.from&&d<S.temp.to;
@@ -585,8 +588,9 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
      walk()                          POST /dogs/me/walk for dayCtx(); data = the server's answer
      pickDoghouse(n)                 POST /dogs/me/doghouse (first pick or a move); data = {first}
      buyPack(p)                      NOT SENT since dev-inbox 171: the game refuses POST /dogs/me/paws to a signed-in player
-     buyLevel(from)                  POST /dogs/me/level {from_paws}: one level for game coins (dev-inbox 171); data = {paws}; the
-                                     answer's coins {balance, rate_per_day, as_of, next_price, top} replace me.coins
+     buyLevel(from)                  POST /dogs/me/level {from_level}: one level for game coins (dev-inbox 171); data = {level};
+                                     the answer's coins {level, balance, rate_per_day, as_of, next_price, top} replace me.coins.
+                                     A level is not a paw (D83): paws and the doghouse rows are untouched
      getPuppy()                      POST /dogs/me/puppy: 300 treats for a temporary puppy, 7 days (dev-inbox 169); data = the
                                      server's answer {treats, started_at, ends_at}
      dayCtx()                        {local_date, tz, pinned, min}: the walk day, the offset to send, the minute of that day
@@ -1031,34 +1035,35 @@ const DL=(()=>{
       return r;
     }finally{endBusy('buying',g);emit()}
   }
-  /* dev-inbox 171: one level (one paw) for game coins. `from` is the level the page showed: a repeat after a lost answer
-     carries the old level and the game refuses it (stale_level), so a level is never bought twice. The price, the balance
-     and the new rate are the game's; nothing is changed here before its answer. */
+  /* dev-inbox 171: one level for game coins. A level is NOT a paw (director's order D83): it lives in me.coins.level, takes
+     no doghouse room and never changes the dog's size, so the doghouse rows are not touched. `from` is the level the page
+     showed: a repeat after a lost answer carries the old level and the game refuses it (stale_level), so a level is never
+     bought twice. The price, the balance and the new rate are the game's; nothing is changed here before its answer. */
   async function buyLevel(from){
     if(!live())return notLive;
     if(isBusy('buying'))return busy;
-    const n=N(state.me.doghouse_no), g=gen;
+    const g=gen;
     setBusy('buying',g);emit();
+    const lvl=()=>N(state.me.coins&&state.me.coins.level);
     // an answer that may or may not have reached us: re-read, and say what the game now holds
-    const reread=async()=>{let seen=true;await fetchMe(g).catch(()=>{seen=false});chkGen(g);return seen&&N(state.me.paws)>from};
+    const reread=async()=>{let seen=true;await fetchMe(g).catch(()=>{seen=false});chkGen(g);return seen&&lvl()>from};
     try{
       await ensureFreshSession();chkGen(g);
-      const r=await api('/dogs/me/level',{method:'POST',body:{from_paws:from}})||{};chkGen(g);
-      if(typeof r.paws!=='number'||!Number.isFinite(r.paws)||!r.coins||typeof r.coins!=='object'){
-        return await reread()?{ok:true,data:{paws:N(state.me.paws)}}:{ok:false,reason:'lost_reply'};
+      const r=await api('/dogs/me/level',{method:'POST',body:{from_level:from}})||{};chkGen(g);
+      if(typeof r.level!=='number'||!Number.isFinite(r.level)||!r.coins||typeof r.coins!=='object'){
+        return await reread()?{ok:true,data:{level:lvl()}}:{ok:false,reason:'lost_reply'};
       }
-      const before=N(state.me.paws);Object.assign(state.me,{paws:r.paws,coins:r.coins});sealMe();bumpHouse(n,state.me.paws-before);
-      return {ok:true,data:{paws:state.me.paws}};
+      state.me.coins=Object.assign({},r.coins,{level:r.level});sealMe();
+      return {ok:true,data:{level:r.level}};
     }catch(e){
       if(g!==gen)return staleRes();
-      const r=fail(e,['stale_level','at_top','not_enough_coins','doghouse_full','no_dog']);
+      const r=fail(e,['stale_level','at_top','not_enough_coins','no_dog']);
       if(r.reason==='lost_reply'||r.reason==='network'){
         const bought=await reread().catch(()=>false);
         if(g!==gen)return staleRes();
-        return bought?{ok:true,data:{paws:N(state.me.paws)}}:r;
+        return bought?{ok:true,data:{level:lvl()}}:r;
       }
-      if(['stale_level','at_top','not_enough_coins','no_dog','doghouse_full'].includes(r.reason)){await fetchMe(g).catch(()=>{});if(g!==gen)return staleRes()}
-      if(r.reason==='doghouse_full')await housesRaw(g);
+      if(['stale_level','at_top','not_enough_coins','no_dog'].includes(r.reason)){await fetchMe(g).catch(()=>{});if(g!==gen)return staleRes()}
       return r;
     }finally{endBusy('buying',g);emit()}
   }
@@ -1126,9 +1131,9 @@ function coinsOf(m){
     const c=m.has_dog&&m.coins;if(!c||typeof c!=='object')return null;
     if(!coinSeen.has(c))coinSeen.set(c,Date.now());
     const rate=N(c.rate_per_day), bal=N(c.balance)+Math.floor(rate*Math.max(0,Date.now()-coinSeen.get(c))/COIN_DAY);
-    return {bal,rate,next:c.next_price==null?null:N(c.next_price),top:N(c.top)};
+    return {bal,rate,level:N(c.level),next:c.next_price==null?null:N(c.next_price),top:N(c.top)};
   }
-  return {bal:demoCoins(),rate:coinRate(S.paws),next:S.paws<COIN.top?coinPrice(S.paws):null,top:COIN.top};
+  const L=S.coins.level;return {bal:demoCoins(),rate:coinRate(L),level:L,next:L<COIN.top?coinPrice(L):null,top:COIN.top};
 }
 function vm(){
   if(isLive()){const m=liveState.me;return {live:true,coins:coinsOf(m),paws:N(m.paws),treats:N(m.treats),streak:N(m.streak),walked:!!m.walked_today,dbl:!!m.double_today,pack:N(m.pack_today),freeze:!!m.freeze_ready,walks:N(m.walks),best:N(m.streak),noDog:!m.has_dog,pup:m.has_dog?pupLeft(m):0}}
@@ -1233,7 +1238,7 @@ function paintCoins(v){
   if(!c)return;
   if(!$('coinIc').firstChild)$('coinIc').innerHTML=COIN_SVG;
   $('coinN').textContent=`${fmtC(c.bal)} game coins`;                          // W-2
-  $('coinLvl').textContent=`Level ${v.paws}`;                                  // W-4
+  $('coinLvl').textContent=`Level ${c?c.level:0}`;                                  // W-4
   $('coinRate').textContent=`Your dog digs ${fmtC(c.rate)} game coins a day.`; // W-3
   $('coinPlay').textContent=PLAY_LABEL;                                        // W-1
 }
@@ -1242,11 +1247,11 @@ function paintLevels(v){
   let html='';
   if(c){
     const top=c.next===null, short=!top&&c.bal<c.next, waiting=isLive()&&liveState.buying;
-    html=`<div class="px pack wide"><span class="ic" aria-hidden="true">${COIN_SVG}</span><div><b class="nm">Level ${v.paws}</b>`
+    html=`<div class="px pack wide"><span class="ic" aria-hidden="true">${COIN_SVG}</span><div><b class="nm">Level ${c.level}</b>`
       +`<div class="small">${top?`Level ${c.top} is the top for now.`                                   // W-8
-        :`Level ${v.paws+1} · ${fmtC(c.next)} game coins. Your dog digs ${COIN.step} more game coins a day.`}</div>` // W-5
+        :`Level ${c.level+1} · ${fmtC(c.next)} game coins. Your dog digs ${COIN.step} more game coins a day.`}</div>` // W-5
       +(short?`<div class="small">${fmtC(c.next-c.bal)} more game coins to go.</div>`:'')                     // W-7
-      +`</div><button class="btn main" data-level="${v.paws}"${top||short||waiting?' disabled':''}>Level up</button><p class="small lbl">${PLAY_LABEL}</p></div>`  // W-6, then W-1 under the row, inside its panel (the soil behind is too dark for small text)
+      +`</div><button class="btn main" data-level="${c.level}"${top||short||waiting?' disabled':''}>Level up</button><p class="small lbl">${PLAY_LABEL}</p></div>`  // W-6, then W-1 under the row, inside its panel (the soil behind is too dark for small text)
       ;
   }
   if(box.dataset.k!==html){box.dataset.k=html;box.innerHTML=html}
@@ -1507,10 +1512,10 @@ function buy(p){
 function levelSheet(){
   const v=vm(), c=v.coins;if(!c||c.next===null)return;
   if(!home()){sheet('Pick a doghouse first','<p>Your dog lives in one doghouse. Pick one in the Village, then come back.</p><button class="btn main" data-close data-go="village">Open Village</button>');return}
-  sheet(`Level ${v.paws+1}`,`<p>Spend ${fmtC(c.next)} game coins on level ${v.paws+1}? Your dog will dig ${fmtC(c.rate+COIN.step)} game coins a day.</p>`
-    +`<p class="small">${PLAY_LABEL}</p><div class="row"><button class="btn main" data-lvconfirm="${v.paws}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
+  sheet(`Level ${c.level+1}`,`<p>Spend ${fmtC(c.next)} game coins on level ${c.level+1}? Your dog will dig ${fmtC(c.rate+COIN.step)} game coins a day.</p>`
+    +`<p class="small">${PLAY_LABEL}</p><div class="row"><button class="btn main" data-lvconfirm="${c.level}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
 }
-const wLevelBought=(paws,rate)=>`Level ${paws}. Your dog digs ${fmtC(rate)} game coins a day.`; // W-11
+const wLevelBought=(level,rate)=>`Level ${level}. Your dog digs ${fmtC(rate)} game coins a day.`; // W-11
 const wMissing=n=>`${fmtC(n)} more game coins to go.`; // W-7
 async function liveLevel(from,b){
   if(liveState.buying)return;
@@ -1520,32 +1525,29 @@ async function liveLevel(from,b){
   closeSheet();
   if(r.ok){
     render();document.querySelector('[data-level]')?.focus();
-    const m=liveState.me,rate=m.coins?N(m.coins.rate_per_day):COIN.base+COIN.step*N(m.paws);
-    toast(wLevelBought(N(m.paws),rate));return;
+    const m=liveState.me,L=N(r.data&&r.data.level),rate=m.coins?N(m.coins.rate_per_day):coinRate(L);
+    toast(wLevelBought(L,rate));return;
   }
-  const c=liveState.me&&vm().coins, h=home();
+  const c=liveState.me&&vm().coins;
   if(r.reason==='stale_level'){toast("Your dog's level just changed. Take another look.");return} // W-13
   if(r.reason==='at_top'){toast(`Level ${c?c.top:COIN.top} is the top for now.`);return} // W-8
   if(r.reason==='not_enough_coins'){toast(c&&c.next!==null?wMissing(Math.max(1,c.next-c.bal)):wMissing(1));return} // W-7: the game sends no number
-  if(r.reason==='doghouse_full'){
-    const own=N(liveState.me&&liveState.me.paws)>0;
-    sheet('This doghouse is full',`<p>No. ${h?h.n:''} has no room for 1 more paw. ${own?'Your dog stays in its doghouse, so try a smaller pack.':'Pick a doghouse with room in the Village first.'}</p><p class="small">Play mode: nothing was charged.</p><div class="row">${own?'':'<button class="btn main" data-close data-go="village">Open Village</button>'}<button class="btn" data-close>OK</button></div>`);
-    return;
-  }
+  // a level takes no doghouse room (D83), so the game never answers doghouse_full here
   toast(r.reason==='no_dog'?'Pick a doghouse first. wow.':reasonWords(r.reason,'Nothing changed.'));
 }
 function demoLevel(from){
   closeSheet();
   const now=Date.now();
-  if(S.paws!==from){render();toast("Your dog's level just changed. Take another look.");return} // W-13
-  if(S.paws>=COIN.top){render();toast(`Level ${COIN.top} is the top for now.`);return}          // W-8
+  const L=S.coins.level; // a level is not a paw (D83): S.paws, the dog's size and its doghouse room stay as they are
+  if(L!==from){render();toast("Your dog's level just changed. Take another look.");return} // W-13
+  if(L>=COIN.top){render();toast(`Level ${COIN.top} is the top for now.`);return}          // W-8
   demoSettle(now);
-  const price=coinPrice(S.paws);
+  const price=coinPrice(L);
   if(S.coins.bank<price){render();toast(wMissing(price-S.coins.bank));return}                    // W-7
-  const oldR=coinRate(S.paws), newR=coinRate(S.paws+1);
-  S.coins.bank-=price;S.paws++;
+  const oldR=coinRate(L), newR=coinRate(L+1);
+  S.coins.bank-=price;S.coins.level=L+1;
   S.coins.stamp=now-Math.floor((now-S.coins.stamp)*oldR/newR); // the banked fraction keeps its value at the new rate (as the game does)
-  render();document.querySelector('[data-level]')?.focus();toast(wLevelBought(S.paws,newR));
+  render();document.querySelector('[data-level]')?.focus();toast(wLevelBought(L+1,newR));
 }
 function presetSet(k){
   $('sheet').classList.remove('on');
@@ -1553,8 +1555,9 @@ function presetSet(k){
   if(k!=='new'){S.onb=false;S.home=13;S.last=d-1;S.freezeAt=d-9}
   if(k==='guest')Object.assign(S,{treats:310,streak:6,best:6,walks:21,season:21});
   if(k==='owner')Object.assign(S,{paws:6,treats:140,streak:23,best:23,walks:48,season:48,frens:1,piggy:{doge:0.2135,ltc:0.0000571},hist:{[d-1]:150}});
-  // the Demo's game coins: new shibe 0 and the free player 120 cannot buy the next level (150 and 150); the owner's 1,200 can (level 7 costs 1,050)
-  S.coins={bank:k==='owner'?1200:k==='guest'?120:0,stamp:Date.now()};
+  // the Demo's game coins and level (a level is not a paw, D83: the owner keeps its 6 paws and size): new shibe level 0
+  // with 0 and the free player level 0 with 120 cannot buy level 1 (150); the owner, level 3 with 700, can buy level 4 (600)
+  S.coins={bank:k==='owner'?700:k==='guest'?120:0,stamp:Date.now(),level:k==='owner'?3:0};
   render();toast(k==='new'?'New shibe. wow.':k==='guest'?'Free player: 310 treats, streak 6.':'Owner: a 6-paw dog in No. 13.');
 }
 
