@@ -60,12 +60,26 @@
     var anchor = document.querySelector("header.nav") || document.querySelector(".topbar");
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor.nextSibling);
     else document.body.insertBefore(el, document.body.firstChild);
+    syncHeight();
+    /* The height also changes without a window resize: the web font arriving after the notice
+       re-wraps it (measured 83 px at insertion, 103 px once Nunito loaded, at 390 px). */
+    if (window.ResizeObserver) new ResizeObserver(syncHeight).observe(el);
   }
 
   function hide() {
     var el = document.getElementById(ID);
     if (el && el.parentNode) el.parentNode.removeChild(el);
+    syncHeight();
   }
+
+  /* The notice's height, published as --wow-offnote-h on <html>, so a page whose frame is sized
+     to the viewport (the dog page's 100svh phone) can make room for it instead of being pushed
+     below the first screen. 0px when there is no notice. */
+  function syncHeight() {
+    var el = document.getElementById(ID);
+    document.documentElement.style.setProperty("--wow-offnote-h", (el ? el.offsetHeight : 0) + "px");
+  }
+  window.addEventListener("resize", syncHeight);
 
   function remember(declared) {
     try { sessionStorage.setItem(KEY, JSON.stringify({ d: declared, t: Date.now() })); } catch (e) { /* private mode */ }

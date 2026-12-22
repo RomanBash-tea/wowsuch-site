@@ -91,8 +91,8 @@ svg{display:block}
 .demo p{max-width:62ch}
 .phone{position:relative;isolation:isolate;width:100%;max-width:400px;margin:0 auto;background:light-dark(#7a4430,#4a2a1f) var(--soil-tile) 0 0/64px 64px;overflow:hidden;height:min(860px,calc(100svh - 48px));min-height:640px;display:flex;flex-direction:column;
  box-shadow:0 -8px 0 #1a1c2c,0 8px 0 #1a1c2c,-8px 0 0 #1a1c2c,8px 0 0 #1a1c2c,0 -12px 0 #333c57,0 12px 0 #333c57,-12px 0 0 #333c57,12px 0 0 #333c57,12px 20px 0 var(--fdrop),20px 12px 0 var(--fdrop)}
-@media(min-width:900px){.stage{grid-template-columns:minmax(0,1fr) 400px;align-items:start;gap:72px;padding:32px 48px 48px}.demo{order:0;position:sticky;top:32px}.phone{order:1;height:min(860px,calc(100svh - 64px))}}
-@media(max-width:600px){.stage{padding:0 0 32px;gap:28px}.phone{max-width:none;height:100svh;min-height:600px;box-shadow:none}}
+@media(min-width:900px){.stage{grid-template-columns:minmax(0,1fr) 400px;align-items:start;gap:72px;padding:32px 48px 48px}.demo{order:0;position:sticky;top:32px}.phone{order:1;height:min(860px,calc(100svh - 64px - var(--wow-offnote-h,0px)))}}
+@media(max-width:600px){.stage{padding:0 0 32px;gap:28px}.phone{max-width:none;height:calc(100svh - var(--wow-offnote-h,0px));min-height:600px;box-shadow:none}}
 /* below the two-column layout (900 px) the demo panel would stack under the phone frame: not shown at all, as on phones
    (CoS order, dev shift 6, 2026-12-11; .98 so a fractional width under browser zoom cannot fall between the two rules) */
 @media(max-width:899.98px){.demo{display:none}}
