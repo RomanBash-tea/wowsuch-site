@@ -1047,7 +1047,7 @@ function worldSVG(st,mood,dig,sz,patch){
 // the temporary puppy: the puppy drawing, in front of the doghouse's foot, clear of the dig site in all three dog sizes.
 // The same mood as the dog, except that it never digs (it digs nothing)
 const friendSVG=mood=>`<g transform="translate(26 4)">${PX.dog.puppy[mood==='dig'?'idle':mood]||PX.dog.puppy.idle}</g>`;
-// dev-inbox 170: the face's steps, in minutes after local midnight. PLACEHOLDERS, not ruled.
+// dev-inbox 170: the face's steps, in minutes after local midnight. Hours placeholders; the face itself ruled by Roman 2026-12-22 (a).
 const FACE_STEPS=[[0,'cheer'],[12*60,'wait'],[17*60,'low'],[21*60,'sad']];
 // three steps (cut order, ruling 13): [[0,'cheer'],[12*60,'wait'],[19*60,'sad']]
 // The dog's face by the walk's own clock: it sinks until today's walk, then stays happy until the local day ends. The pose
