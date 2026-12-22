@@ -1370,12 +1370,16 @@ const ONB=[
  ["What's next",'300 treats = a puppy for a week, or your own puppy from $5. Come back tomorrow.']
 ];
 // the real sign-in form: labelled, register or log in (POST /auth/register | /auth/login)
+// one password input per mode, each with a hint that never changes: a returning player's phone is never offered a new
+// password in the sign-in form, and a sign-up never sees the stored one. Switching tabs swaps the element (see swapPass).
+const passHTML=reg=>`<input id="aPass" name="password" type="password" autocomplete="${reg?'new-password':'current-password'}" minlength="6" required>`;
+function swapPass(reg){document.querySelectorAll('#aPass').forEach(x=>{const n=document.createElement('template');n.innerHTML=passHTML(reg);const y=n.content.firstElementChild;y.value=x.value;x.replaceWith(y)})}
 function authHTML(){
   const reg=UI.authMode==='register';
   return `<form class="auth" id="authForm" novalidate>
   <div class="seg" role="group" aria-label="Account"><button type="button" data-authmode="register" aria-pressed="${reg}">New account</button><button type="button" data-authmode="login" aria-pressed="${!reg}">I have one</button></div>
   <label for="aEmail">Email</label><input id="aEmail" name="email" type="email" autocomplete="username" inputmode="email" required>
-  <label for="aPass">Password</label><input id="aPass" name="password" type="password" autocomplete="${reg?'new-password':'current-password'}" minlength="6" required>
+  <label for="aPass">Password</label>${passHTML(reg)}
   <p class="aerr" id="authErr" role="alert"></p>
   <button class="btn main" type="submit" id="authGo">${reg?'Sign up':'Log in'}</button>
   </form>`;
@@ -1433,7 +1437,7 @@ document.addEventListener('click',e=>{
     // updated in place, so nothing typed is lost
     document.querySelectorAll('[data-authmode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.authmode===UI.authMode)));
     document.querySelectorAll('#authGo').forEach(x=>x.textContent=reg?'Sign up':'Log in');
-    document.querySelectorAll('#aPass').forEach(x=>x.setAttribute('autocomplete',reg?'new-password':'current-password'))}
+    swapPass(reg)}
   else if(b.hasAttribute('data-signin'))sheet('Sign in or sign up',`<p class="small" style="margin:0 0 10px">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</p>${authHTML()}<button class="btn" data-close>Not now</button>`);
   else if(b.hasAttribute('data-signout')){signingOut=true;DL.signOut();signingOut=false;UI.walkMsg='';UI.pickLater=false;UI.pickSel=null;toast('Signed out. Back to the demo.')}
   else if(b.hasAttribute('data-reconnect'))DL.connect().then(r=>toast(r.ok?'Your dog is here. wow.':r.reason==='signed_out'?'Your sign-in ended. Sign in again.':r.reason==='account_changed'?reasonWords(r.reason,''):"Can't reach the game right now. Try again in a minute."));
