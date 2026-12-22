@@ -1194,7 +1194,7 @@ function render(){
   $('packs').innerHTML=[[1,5,'puppy'],[4,20,'dog'],[20,100,'big dog']].map(([p,c,nm])=>`<div class="px pack"><span class="ic" aria-hidden="true">${sp(nm==='big dog'?'bigdog':nm)}</span><div><b class="nm">${nm}</b><div class="small">${p} paw${p>1?'s':''} · ${p*25} MH/s</div></div><button class="btn main" data-buy="${p}">$${c}</button></div>`).join('');
   // temporary puppy (dev-inbox 169): a game effect only, wording W-1..W-10 PROPOSED, not ruled yet
   const getting=live&&liveState.gettingPuppy;
-  $('tempDesc').textContent='A puppy friend stays beside your dog for 7 days. Just for fun: it digs nothing and earns nothing. One at a time.';
+  $('tempDesc').textContent='A puppy friend stays beside your dog for 7 days. Just for fun. One at a time.';
   $('tempBtn').disabled=getting||!!v.pup||v.treats<300||(live?v.noDog:!h);
   $('tempBtn').textContent=getting?'Getting puppy…':v.pup?`Here ${v.pup} more day${v.pup===1?'':'s'}`:v.treats<300?`300 treats · you have ${v.treats}`:'300 treats · 7 days';
   // the piggy bank: sample in Live mode (enabled, so a tap explains rather than doing nothing)
