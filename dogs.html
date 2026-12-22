@@ -681,7 +681,8 @@ const DL=(()=>{
     if(syncSession()==='moved')throw MOVED();
   }
   /* opts.limitMs: the call ends as `network` after that long (ONE deadline, kept across the 401 retry): the request is
-     aborted, so a reply that comes later cannot arrive and change anything. Used by the sign-in and the doghouse pick only. */
+     aborted, so a reply that comes later cannot arrive and change anything. The deadline also covers a 401's refresh hop.
+     Used by the sign-in, the doghouse pick and its one read-back, and connect()'s two reads. */
   async function api(path,opts){
     opts=opts||{};
     if(opts.limitMs&&!opts.deadline)opts=Object.assign({},opts,{deadline:Date.now()+opts.limitMs});
@@ -696,7 +697,9 @@ const DL=(()=>{
       // another call renewed (or adopted) this account's session while this one was out: retry with it, never rotate twice
       // (once: if that token is refused too, the retry goes the normal way, through one refresh)
       if(!opts.swapped&&sent&&session.access_token&&session.access_token!==sent)return await api(path,Object.assign({},opts,{swapped:true}));
-      const ok=await refreshSession();
+      // under a deadline the caller stops waiting for the refresh when the deadline passes (the refresh itself goes on and
+      // may still store a session; that only helps the next call), so the call's one deadline also covers this hop
+      const ok=await (opts.deadline?untilDeadline(refreshSession(),opts.deadline):refreshSession());
       // the refresh could not reach the server: report "network" and keep the session (and village.html's), never "signed out"
       if(ok==='network'){const n=new Error('network');n.network=true;throw n}
       if(ok==='moved')throw MOVED();
@@ -706,6 +709,13 @@ const DL=(()=>{
       try{return await apiOnce(path,Object.assign({},opts,{noAuthRetry:true}))}
       catch(e2){if(e2&&e2.status===401)e2.afterRefresh=true;throw e2}
     }
+  }
+  // resolves as p does, or as 'network' once the deadline has passed, whichever comes first
+  function untilDeadline(p,deadline){
+    const left=deadline-Date.now();
+    if(left<=0)return Promise.resolve('network');
+    let t=0;
+    return Promise.race([p,new Promise(r=>{t=setTimeout(()=>r('network'),left)})]).then(v=>{clearTimeout(t);return v},e=>{clearTimeout(t);throw e});
   }
   async function apiOnce(path,opts){
     opts=opts||{};
@@ -1398,7 +1408,7 @@ const ONB=[
 // one password input per mode, each with a hint that never changes: a returning player's phone is never offered a new
 // password in the sign-in form, and a sign-up never sees the stored one. Switching tabs swaps the element (see swapPass).
 const passHTML=reg=>`<input id="aPass" name="password" type="password" autocomplete="${reg?'new-password':'current-password'}" minlength="6" required>`;
-function swapPass(reg){document.querySelectorAll('#aPass').forEach(x=>{const n=document.createElement('template');n.innerHTML=passHTML(reg);const y=n.content.firstElementChild;y.value=x.value;x.replaceWith(y)})}
+function swapPass(reg){document.querySelectorAll('#aPass').forEach(x=>{const n=document.createElement('template');n.innerHTML=passHTML(reg);const y=n.content.firstElementChild;y.value=x.value;const had=document.activeElement===x;x.replaceWith(y);if(had){y.focus({preventScroll:true});try{y.setSelectionRange(y.value.length,y.value.length)}catch(e){}}})}
 function authHTML(){
   const reg=UI.authMode==='register';
   return `<form class="auth" id="authForm" novalidate>
