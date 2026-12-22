@@ -51,10 +51,14 @@
     var span = document.createElement("span");
     span.textContent = TEXT;
     el.appendChild(span);
-    /* Directly under the page's top bar, which is where the one-business-day promise sits;
-       on a page without one (the dog page, the village), at the very top. */
-    var bar = document.querySelector(".topbar");
-    if (bar && bar.parentNode) bar.parentNode.insertBefore(el, bar.nextSibling);
+    /* Directly under the site header, never above it. Below 1040 px the closed menu
+       (nav.links) is positioned against the sticky header and hidden by sliding it up 130%
+       of its own height, so anything inserted ABOVE the header pushes the header down and
+       the closed menu slides into view over the page top (seen 2026-12-22 at 390 px: 105 px
+       of menu over the top bar). Under the header the header does not move.
+       No header: under the top bar; neither (the dog page): at the very top. */
+    var anchor = document.querySelector("header.nav") || document.querySelector(".topbar");
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor.nextSibling);
     else document.body.insertBefore(el, document.body.firstChild);
   }
 
