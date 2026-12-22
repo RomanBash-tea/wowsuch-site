@@ -70,10 +70,18 @@
   /* ---------- nav ---------- */
   var burger = byId("burger"), navlinks = byId("navlinks");
   if (burger && navlinks) {
-    burger.addEventListener("click", function () { navlinks.classList.toggle("open"); });
+    /* The closed menu is visibility:hidden (base.css), so the burger is the only way in:
+       it says what it controls and whether that is open. */
+    burger.setAttribute("aria-controls", "navlinks");
+    var setOpen = function (open) {
+      navlinks.classList.toggle("open", open);
+      burger.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+    setOpen(navlinks.classList.contains("open"));
+    burger.addEventListener("click", function () { setOpen(!navlinks.classList.contains("open")); });
     navlinks.querySelectorAll("a").forEach(function (a) {
       a.addEventListener("click", function () {
-        if (!a.classList.contains("drop-toggle")) navlinks.classList.remove("open");
+        if (!a.classList.contains("drop-toggle")) setOpen(false);
       });
     });
   }
