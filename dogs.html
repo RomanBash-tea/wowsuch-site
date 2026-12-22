@@ -1312,8 +1312,8 @@ const livePickOn=()=>isLive()&&!liveState.me.has_dog&&!UI.pickLater;
 const onbOn=()=>!!S.onb||livePickOn();
 function lockBehind(){const sh=$('sheet').classList.contains('on'),ob=onbOn(),on=ob||sh;document.querySelector('.demo').toggleAttribute('inert',sh);document.querySelectorAll('.phone>.top,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!ob||sh)}
 // one bottom sheet; a sheet opened from inside the sheet (Verify) keeps the first opener, so focus goes home on close
-function sheet(t,html,kind){if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('#sheetB button')?.focus()}
-function closeSheet(){if(!$('sheet').classList.contains('on'))return;$('sheet').classList.remove('on','vfy');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus()}
+function sheet(t,html,kind){if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
+function closeSheet(){if(!$('sheet').classList.contains('on'))return;$('sheet').classList.remove('on','vfy');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus({preventScroll:true})}
 
 // a doghouse card in the Village: what it is, what its status means, and where your dog can live
 function openHouse(n){
