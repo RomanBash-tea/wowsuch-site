@@ -344,7 +344,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
       <h2>Demo clock</h2>
       <div class="row"><span class="clock" id="clock"></span><button class="btn main" id="next">Next day</button><button class="btn" id="reset">Start over</button></div>
       <p class="small" id="liveOff" style="margin:8px 0 0" hidden>Live mode: Next day, Start over and the player presets below only drive the demo, so they are off. Your day follows the game's clock; sign out in Profile to use them.</p>
-      <p class="small" style="margin:8px 0 10px">Walk works once per day. Next day settles last night's dig into the piggy bank and moves the streak on.</p>
+      <p class="small" style="margin:8px 0 10px" data-fit="4">Walk works once per day. Next day settles last night's dig into the piggy bank and moves the streak on.</p>
       <div class="row" data-money hidden><button class="btn" id="boost" aria-pressed="false">Coin prices ×1.25</button></div>
       <p class="small" style="margin:8px 0 0" data-money hidden>At the design document's 28 Nov prices, electricity costs more than the fleet digs, so owners get 0 almost every night. Raise prices to see a night that pays.</p>
     </div>
@@ -355,7 +355,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
     <div class="px card">
       <h2>What this is</h2>
       <p class="small" style="margin:0 0 6px">Play mode. Sample doghouses and numbers taken from the design document's 28 Nov economics. No money moves and nothing is charged; progress stays in this browser only.</p>
-      <p class="small" style="margin:0 0 6px">Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, treats, streak, walks, the village, paw packs and the puppy friend then come from the game; the night dig, piggy bank, Moonrocket and frens stay sample.</p>
+      <p class="small" style="margin:0 0 6px" data-fit="5">Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, treats, streak, walks, the village, paw packs and the puppy friend then come from the game; the night dig, piggy bank, Moonrocket and frens stay sample.</p>
       <p class="small" style="margin:0 0 6px">Not in this mock: real purchases, withdrawals, the 09:00 push, frens joining, the doghouse Telegram group.</p>
       <p class="small" style="margin:0">It sits beside the current village game, which is unchanged.</p>
     </div>
@@ -399,7 +399,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 
       <section class="view" id="v-village" aria-label="Village">
         <h2 class="t">Village<span class="tph" aria-hidden="true">much doghouse</span></h2>
-        <p class="lead">Every doghouse is one real L9 and the home of a pack. The next doghouse opens once the newest one has sold 403 of its 640 paws.</p>
+        <p class="lead" data-fit="10a">Every doghouse is one real L9 and the home of a pack. The next doghouse opens once the newest one has sold 403 of its 640 paws.</p>
         <div class="map" id="map"></div>
         <p class="small" id="villageNote" style="margin-top:8px">Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.</p>
       </section>
@@ -419,10 +419,10 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
           <p class="small" id="piggyNote" style="margin:0 0 10px"></p>
           <div class="row"><button class="btn" id="topupBtn">Top up from the piggy bank</button><button class="btn" id="withdrawBtn">Withdraw</button></div>
         </div>
-        <h3 class="sub">Leaving</h3>
-        <div class="px">
-          <p class="small" style="margin:0 0 10px"><b>Proposed in the design document, not decided.</b> Prices and terms here are placeholders. Nothing here can be bought.</p>
-          <div class="kv terms"><span>Change your mind (proposed)</span><span>14 days</span><span>Refund (proposed)</span><span>price minus actual electricity</span><span>Later: the platform buys back (proposed)</span><span>residual value − 10%</span></div>
+        <h3 class="sub" data-fitbox="7">Leaving</h3>
+        <div class="px" data-fitbox="7">
+          <p class="small" style="margin:0 0 10px" data-fit="7"><b>Proposed in the design document, not decided.</b> Prices and terms here are placeholders. Nothing here can be bought.</p>
+          <div class="kv terms" data-fit="7t"><span>Change your mind (proposed)</span><span>14 days</span><span>Refund (proposed)</span><span>price minus actual electricity</span><span>Later: the platform buys back (proposed)</span><span>residual value − 10%</span></div>
         </div>
       </section>
 
@@ -430,9 +430,9 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <h2 class="t">Profile</h2>
         <div class="px acct" id="acct"></div>
         <div class="px"><div class="kv" id="profileKv"></div></div>
-        <div class="px m"><b>Dog size</b><span class="v" id="sizeV"></span><div class="cells" id="sizeBar" aria-hidden="true"></div><span class="small">puppy 1–3 paws · dog 4–19 · big dog 20+</span></div>
+        <div class="px m"><b>Dog size</b><span class="v" id="sizeV"></span><div class="cells" id="sizeBar" data-money hidden aria-hidden="true"></div><span class="small" data-fit="2c">puppy 1–3 paws · dog 4–19 · big dog 20+</span></div>
         <h3 class="sub">Frens</h3>
-        <p class="pm" style="margin:0 0 8px">A fren and their dog join your doghouse as guests. +100 treats after their first walk, +300 after their first purchase. One level only.</p>
+        <p class="pm" style="margin:0 0 8px" data-fit="9">A fren and their dog join your doghouse as guests. +100 treats after their first walk, +300 after their first purchase. One level only.</p>
         <div class="row"><button class="btn" id="inviteBtn">Copy invite link</button><span class="small onsoil" id="frensN"></span></div>
         <h3 class="sub">Badges</h3>
         <div class="badges" id="badges"></div>
@@ -501,6 +501,20 @@ const MONEY_LAYER=false;
    doghouse room and the move rule; the level only sets the digging speed. */
 const COIN={base:100,step:100,price:150,top:20}, COIN_DAY=864e5;
 const PLAY_LABEL='Game coins are play only. They are not money or crypto, and they never become either.'; // W-1
+/* dev-inbox 171, Roman's answer of 2026-12-23 on part 3 of the ask: the marketer's new text for the lines that stop fitting
+   while the money layer is off, and the CLAIMS Q-9 line. One key per line, listed in dev-inbox/171-line-slots.md.
+   No key = no new text yet, the old line stays. A string (plain text, no HTML) replaces the line; '7t' takes an array of six.
+   null = the line is dropped (allowed for 1, 2a, 2b, 2c, 4, 5, 6, 7, 7t, 9, 10a and q9; a null 7 drops the whole Leaving box).
+   With MONEY_LAYER on, the old lines come back; q9 goes with the coin numbers, so it stays. */
+const FIT={};
+const fit=(k,old)=>MONEY_LAYER||FIT[k]===undefined?old:FIT[k];
+const PLAY_NUM=PLAY_LABEL+(FIT.q9?' '+FIT.q9:''); // W-1 where a coin number is shown, with the Q-9 line
+if(!MONEY_LAYER){
+  ST.closed[1]=fit('10d',ST.closed[1]);
+  if(FIT['7']===null)document.querySelectorAll('[data-fitbox="7"]').forEach(e=>e.remove());
+  document.querySelectorAll('[data-fit]').forEach(e=>{const x=FIT[e.dataset.fit];if(x===undefined)return;if(x===null){e.remove();return}
+    if(Array.isArray(x))e.querySelectorAll('span').forEach((s,i)=>{s.textContent=x[i]});else e.textContent=x});
+}
 const $=id=>document.getElementById(id);
 const hash=n=>{let s=(Math.imul(n|0,2654435761)>>>0)^0x9e3779b9;s=Math.imul(s^(s>>>15),2246822519)>>>0;return (s^(s>>>13))>>>0};
 const base=(()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5})();
@@ -1243,7 +1257,7 @@ function paintCoins(v){
   $('coinN').textContent=`${fmtC(c.bal)} game coins`;                          // W-2
   $('coinLvl').textContent=`Level ${c?c.level:0}`;                                  // W-4
   $('coinRate').textContent=`Your dog digs ${fmtC(c.rate)} game coins a day.`; // W-3
-  $('coinPlay').textContent=PLAY_LABEL;                                        // W-1
+  $('coinPlay').textContent=PLAY_NUM;                                          // W-1
 }
 function paintLevels(v){
   const c=v.coins, box=$('levels');
@@ -1255,7 +1269,7 @@ function paintLevels(v){
       +`<div class="small">${top?`Level ${c.top} is the top for now.`                                   // W-8
         :`Level ${c.level+1} · ${fmtC(c.next)} game coins. Your dog digs ${COIN.step} more game coins a day.`}</div>` // W-5
       +(short?`<div class="small" data-w7></div>`:'')                                                         // W-7, its text set below
-      +`</div><button class="btn main" data-level="${c.level}"${top||short||waiting?' disabled':''}>Level up</button><p class="small lbl">${PLAY_LABEL}</p></div>`  // W-6, then W-1 under the row, inside its panel (the soil behind is too dark for small text)
+      +`</div><button class="btn main" data-level="${c.level}"${top||short||waiting?' disabled':''}>Level up</button><p class="small lbl">${esc(PLAY_NUM)}</p></div>`  // W-6, then W-1 under the row, inside its panel (the soil behind is too dark for small text)
       ;
   }
   // refute round 1: the row is rebuilt only when its shape changes (the W-7 count ticks in place), and a focused
@@ -1321,7 +1335,7 @@ function render(){
   // live: names come from the server and go in escaped; the server's count already includes this player's paws
   const houses=fleet();
   $('map').innerHTML=live&&!liveState.houses?`<div class="px" style="grid-column:1/-1"><p>The village didn't load. Your dog is fine.</p><button class="btn" data-reloadhouses>Try again</button></div>`
-  :houses.map(x=>{const mine=live?!!h&&h.n===x.n:S.home===x.n,sold=live?x.sold:x.sold+(mine?S.paws:0),closed=x.st==='closed',full=!closed&&x.cap>0&&sold>=x.cap;return `<button class="px dh${mine?' home':''}${closed?' closed':''}" data-dh="${x.n}"${closed?' aria-disabled="true"':''}>${kennel(x.st)}${mine?`<span class="pawb" aria-hidden="true">${PX.glyph.paw}</span>`:''}<span class="n">No. ${x.n} ${esc(x.name)}</span><span class="k"><span class="dot st-${x.st}"></span>${DH[x.st]}${mine?' · your dog':''}</span><span class="k paws">${closed?(live?'no paws yet':'opens at 403 paws in No. 13'):`${sold} of ${x.cap} paws · <span class="nw">L9${live?'':` ${x.g}G`}</span>`}</span>${full?'<span class="full">full</span>':`<span class="cells" aria-hidden="true">${cells(closed||!x.cap?0:Math.min(1,sold/x.cap),10)}</span>`}</button>`}).join('');
+  :houses.map(x=>{const mine=live?!!h&&h.n===x.n:S.home===x.n,sold=live?x.sold:x.sold+(mine?S.paws:0),closed=x.st==='closed',full=!closed&&x.cap>0&&sold>=x.cap;return `<button class="px dh${mine?' home':''}${closed?' closed':''}" data-dh="${x.n}"${closed?' aria-disabled="true"':''}>${kennel(x.st)}${mine?`<span class="pawb" aria-hidden="true">${PX.glyph.paw}</span>`:''}<span class="n">No. ${x.n} ${esc(x.name)}</span><span class="k"><span class="dot st-${x.st}"></span>${DH[x.st]}${mine?' · your dog':''}</span><span class="k paws">${closed?(live?'no paws yet':esc(fit('10b','opens at 403 paws in No. 13'))):`${sold} of ${x.cap} paws · <span class="nw">L9${live?'':` ${x.g}G`}</span>`}</span>${full?'<span class="full">full</span>':`<span class="cells" aria-hidden="true">${cells(closed||!x.cap?0:Math.min(1,sold/x.cap),10)}</span>`}</button>`}).join('');
   const sim=simOn();
   $('villageNote').textContent=sim?'':live?`Live village: ${houses.length} doghouses from the game, play mode. A status follows its real machine only where the doghouse says so.`:'Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.';
   // shop: the shiba head grows with the pack (puppy, dog, big dog), drawn on the same pixel
@@ -1354,9 +1368,10 @@ function render(){
   $('sizeV').textContent=sizeOf(v.paws);$('sizeBar').innerHTML=cells(Math.min(1,v.paws/20),20);
   $('frensN').textContent=live?'Sample: frens are not in the live game yet':S.frens?`${S.frens} fren in your pack`:'No frens yet';
   let wowed=false;
-  $('badges').innerHTML=[['Season 1 walker','20 walks this season',v.walks>=20],['30-day streak','',v.best>=30],['60-day streak','',v.best>=60],['90-day streak','',v.best>=90],['First puppy','',v.paws>0]].map(([t,s,on])=>{let x=`<span class="badge${on?'':' off'}">${t}${s&&!on?` · ${s}`:''}</span>`;if(on&&!wowed){wowed=true;x+='<span class="tph" aria-hidden="true">wow</span>'}return x}).join('');
+  $('badges').innerHTML=[['Season 1 walker','20 walks this season',v.walks>=20],['30-day streak','',v.best>=30],['60-day streak','',v.best>=60],['90-day streak','',v.best>=90],[fit('6','First puppy'),'',v.paws>0]].filter(([t])=>t!==null).map(([t,s,on])=>{let x=`<span class="badge${on?'':' off'}">${esc(t)}${s&&!on?` · ${s}`:''}</span>`;if(on&&!wowed){wowed=true;x+='<span class="tph" aria-hidden="true">wow</span>'}return x}).join('');
   // dev-inbox 171 (refute round 1): the two entries that define only hidden money-layer parts go with them
-  $('gloss').innerHTML=GLOSS.filter(([a])=>MONEY_LAYER||(a!=='Night dig'&&a!=='Piggy bank')).map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+  $('gloss').innerHTML=GLOSS.filter(([a])=>MONEY_LAYER||(a!=='Night dig'&&a!=='Piggy bank')).map(([a,b])=>[a,fit({Treats:'1',Paw:'2a',Dog:'2b'}[a],b)]).filter(([,b])=>b!==null)
+    .map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
   document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.v===S.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
   // on the two views that show a doghouse's status; Shop and Profile show none
@@ -1490,7 +1505,7 @@ function openHouse(n){
     const h=home(), mine=!!h&&h.n===x.n, owner=N(liveState.me.paws)>0, full=x.cap>0&&x.sold>=x.cap;
     sheet(`No. ${x.n} ${x.name}`.trim(),`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${DH[x.st]}</b>: ${stWords(x.st,x.mirror)}.${x.sample?'':` <span class="small">${x.mirror?'(follows its real machine)':'(no reading from a machine yet)'}</span>`}</p></div>${x.sample?`<p class="small">${SIM_ROW}</p>`:''}<div class="px"><div class="kv">${x.mirror?'<span>Machine</span><span>Antminer L9</span>':''}<span>Paws sold</span><span>${x.sold} of ${x.cap}</span><span>Pack</span><span>${x.dogs} dog${x.dogs===1?'':'s'}</span></div></div><p class="small">${x.sample?'':'Your dog\'s status only mirrors this machine. '}Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Play mode: no money moves.</p>
     <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner&&h?'<button class="btn" data-close>Your dog lives in No. '+h.n+'</button>':full?'<button class="btn" data-close>Full: pick another</button>':`<button class="btn main" data-movedh="${x.n}">${h?'Move my puppy here':'Make this my doghouse'}</button>`}<button class="btn cl" data-close>Close</button></div>`);return}
-  const x=FLEET.find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast('Not open yet: opens at 403 paws in No. 13.');return}
+  const x=FLEET.find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast(fit('10c','Not open yet: opens at 403 paws in No. 13.'));return}
   const mine=S.home===x.n, owner=S.paws>0;
   sheet(`No. ${x.n} ${x.name}`,`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${DH[x.st]}</b>: ${ST[x.st][1]}. <span class="small">(sample status)</span></p></div><div class="px"><div class="kv"><span>Machine</span><span>Antminer L9 ${x.g}G</span><span>Paws sold</span><span>${x.sold+(mine?S.paws:0)} of ${x.cap}</span><span>Pack</span><span>${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></div></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Proposed: if a machine is down for more than 48 hours, its dogs move to a doghouse with room.</p>
   <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner?'<button class="btn" data-close>Your dog lives in No. '+S.home+'</button>':`<button class="btn main" data-movedh="${x.n}">Move my puppy here</button>`}<button class="btn cl" data-close>Close</button></div>`);
@@ -1527,7 +1542,7 @@ function levelSheet(){
   const v=vm(), c=v.coins;if(!c||c.next===null)return;
   if(!home()){sheet('Pick a doghouse first','<p>Your dog lives in one doghouse. Pick one in the Village, then come back.</p><button class="btn main" data-close data-go="village">Open Village</button>');return}
   sheet(`Level ${c.level+1}`,`<p>Spend ${fmtC(c.next)} game coins on level ${c.level+1}? Your dog will dig ${fmtC(c.rate+COIN.step)} game coins a day.</p>`
-    +`<p class="small">${PLAY_LABEL}</p><div class="row"><button class="btn main" data-lvconfirm="${c.level}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
+    +`<p class="small">${esc(PLAY_NUM)}</p><div class="row"><button class="btn main" data-lvconfirm="${c.level}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
 }
 const wLevelBought=(level,rate)=>`Level ${level}. Your dog digs ${fmtC(rate)} game coins a day.`; // W-11
 const wMissing=n=>`${fmtC(n)} more game coins to go.`; // W-7
@@ -1584,12 +1599,12 @@ function presetSet(k){
 
 const ONB=[
  ['Hello','Welcome to Much Village, new shibe.'],
- ['Dog and doghouse','This is your puppy. It lives in a real doghouse. The doghouse stands for a real machine. When the machine runs, your dog digs at night.'],
+ ['Dog and doghouse',fit('8','This is your puppy. It lives in a real doghouse. The doghouse stands for a real machine. When the machine runs, your dog digs at night.')],
  ['Pick a doghouse','Pick a doghouse for your puppy. Free.'],
  ['Walk','Tap Walk to walk your puppy: +10 treats. such good.'],
  ['Sign up','Sign up with email to get your own dog. wow.'],
  ['','Your dog digs game coins, also while you are away. Spend them on levels: a higher level digs more.'], // W-12
- ["What's next",'300 treats = a puppy for a week, or your own puppy from $5. Come back tomorrow.']
+ ["What's next",fit('3','300 treats = a puppy for a week, or your own puppy from $5. Come back tomorrow.')]
 ];
 // the real sign-in form: labelled, register or log in (POST /auth/register | /auth/login)
 // one password input per mode, each with a hint that never changes: a returning player's phone is never offered a new
@@ -1636,7 +1651,7 @@ function renderOnb(){
   // only the greeting is the dog talking (VT323 in its speech box; numbers in the readable sans); every other step is
   // the game explaining itself, so it is plain Nunito on the panel (design review 2026-12-10 S-2)
   const said=line.replace(/[$+]?\d+(?:[.,]\d+)*/g,m=>`<span class="num">${m}</span>`);
-  const body=!lp&&i===0?`<div class="dlg"><p class="line">${said}</p><span class="nxt" aria-hidden="true">${sp('next')}</span></div>`:`<p class="narr">${line}</p>`;
+  const body=!lp&&i===0?`<div class="dlg"><p class="line">${said}</p><span class="nxt" aria-hidden="true">${sp('next')}</span></div>`:`<p class="narr">${esc(line)}</p>`;
   const html=`${lp&&simOn()?`<p class="sim">${simNote()}</p>`:''}${pic}<div class="ob"><span class="stepn">${stepn}</span>${body}${extra}<div class="foot">${foot}<p class="small">${foot2}</p></div></div>`;
   // rebuild only when something changed, and keep what the player typed into the form
   const key=html;
