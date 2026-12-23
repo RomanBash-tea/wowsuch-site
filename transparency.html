@@ -119,7 +119,7 @@
     <h2>Contents</h2>
     <ol>
       <li><a href="#mergemining">Merge-mining LTC + DOGE</a></li>
-      <li><a href="#fee">The 3% pool fee</a></li>
+      <li><a href="#fee">The pool fee</a></li>
       <li><a href="#scheme">Payout scheme</a></li>
       <li><a href="#calc-method">Calculator methodology</a></li>
       <li><a href="#hardware">Hardware specs</a></li>
@@ -135,8 +135,8 @@
     <p>Litecoin (LTC) and Dogecoin (DOGE) both use the <b>Scrypt</b> hashing algorithm, and Dogecoin adopted <b>AuxPoW</b> (merged mining) specifically so it could share Litecoin's network security. In practice, that means a single Antminer L9 pointed at our pool hashes <b>one</b> proof-of-work problem that is simultaneously valid for both chains — the same GH/s, the same watts, and one hashboard, but two independent block-reward streams: an LTC reward stream and a DOGE reward stream.</p>
     <p>Both streams are tracked separately by the pool as blocks are found on each chain, and both land together in your <b>daily payout</b> — you receive LTC and DOGE, not a converted or blended single coin. This is standard, publicly documented Scrypt/AuxPoW behavior, not a WowSuch-specific mechanism; you can verify the LTC↔DOGE merged-mining relationship independently (e.g. Litecoin Project / Dogecoin Foundation documentation).</p>
 
-    <h2 id="fee"><span class="n">2.</span>The 3% pool fee, in context</h2>
-    <p>WowSuch Pool charges a flat <span class="meta">3%</span> fee, deducted from your <b>gross</b> mining rewards <b>before</b> the daily payout is calculated — you never receive an invoice for it separately, it's simply netted out. That 3% covers pool operation: running and securing the stratum/pool infrastructure that finds blocks, tracks shares, and calculates and distributes payouts. It is separate from hosting ($0.079/kWh all-in, disclosed on <a href="buy.html">buy.html</a> and <a href="terms.html#hosting">terms.html §4</a>), which is its own line item withheld independently.</p>
+    <h2 id="fee"><span class="n">2.</span>The pool fee, in context</h2>
+    <p>The pool is operated by TEA Software Inc., the company that also operates this site. The pool fee is a percentage of your <b>gross</b> mining rewards, and it may change. The rate in effect, and how a changed rate applies to existing orders, are in <a href="terms.html#hosting">terms.html §4</a>. The fee is deducted <b>before</b> the daily payout is calculated, so you never receive a separate invoice for it. It pays for running the pool: the infrastructure that finds blocks, tracks shares, and calculates payouts. Hosting ($0.079/kWh all-in, disclosed on <a href="buy.html">buy.html</a> and <a href="terms.html#hosting">terms.html §4</a>) is a separate line item.</p>
     <p>We are not publishing a further breakdown of pool-fee cost allocation beyond "pool operation" — we don't want to state a specific split (e.g. infrastructure vs. margin) that we can't stand behind with real numbers. If a more granular breakdown becomes something Roman and Igor want to publish, it will be added here with real figures, not estimated ones.</p>
 
     <h2 id="scheme"><span class="n">3.</span>Payout scheme</h2>
