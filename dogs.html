@@ -512,7 +512,7 @@ if(window.claude?.hot?.data?.v===1)S=window.claude.hot.data;
 // a Demo saved before the game coins has no balance: it starts at 0 now
 if(!S.coins||typeof S.coins!=='object')S.coins={bank:0,stamp:Date.now(),level:0};
 // a broken balance or stamp is repaired on its own, keeping the level (refute round 2)
-if(!Number.isFinite(S.coins.bank)||!Number.isFinite(S.coins.stamp)){S.coins.bank=0;S.coins.stamp=Date.now()}
+if(!Number.isInteger(S.coins.bank)||S.coins.bank<0||!Number.isFinite(S.coins.stamp)){S.coins.bank=0;S.coins.stamp=Date.now()}
 // a Demo saved before D83 has no level: it starts at 0 (its paws stay as they are); one above a lowered top keeps the top
 if(!Number.isInteger(S.coins.level)||S.coins.level<0)S.coins.level=0;
 if(S.coins.level>COIN.top)S.coins.level=COIN.top;
@@ -1542,7 +1542,7 @@ async function liveLevel(from,b){
   if(liveState.buying)return;
   if(b){b.disabled=true;b.setAttribute('aria-busy','true')}
   const r=await DL.buyLevel(from);
-  if(r.reason==='busy')return;
+  if(r.reason==='busy'){if(b){b.disabled=false;b.removeAttribute('aria-busy')}return}
   closeSheet();
   if(r.ok){
     render();
@@ -1568,7 +1568,7 @@ function demoLevel(from){
   const oldR=coinRate(L), newR=coinRate(L+1);
   S.coins.bank-=price;S.coins.level=L+1;
   S.coins.stamp=now-Math.floor((now-S.coins.stamp)*oldR/newR); // the banked fraction keeps its value at the new rate (as the game does)
-  render();document.querySelector('[data-level]')?.focus();toast(wLevelBought(L+1,newR));
+  render();toast(wLevelBought(L+1,newR)); // focus: levelFocus() after the click handler
 }
 function presetSet(k){
   $('sheet').classList.remove('on');
