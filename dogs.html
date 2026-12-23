@@ -1244,17 +1244,22 @@ function paintCoins(v){
 }
 function paintLevels(v){
   const c=v.coins, box=$('levels');
-  let html='';
+  let html='', w7='';
   if(c){
     const top=c.next===null, short=!top&&c.bal<c.next, waiting=isLive()&&liveState.buying;
+    w7=short?`${fmtC(c.next-c.bal)} more game coins to go.`:'';                                              // W-7
     html=`<div class="px pack wide"><span class="ic" aria-hidden="true">${COIN_SVG}</span><div><b class="nm">Level ${c.level}</b>`
       +`<div class="small">${top?`Level ${c.top} is the top for now.`                                   // W-8
         :`Level ${c.level+1} · ${fmtC(c.next)} game coins. Your dog digs ${COIN.step} more game coins a day.`}</div>` // W-5
-      +(short?`<div class="small">${fmtC(c.next-c.bal)} more game coins to go.</div>`:'')                     // W-7
+      +(short?`<div class="small" data-w7></div>`:'')                                                         // W-7, its text set below
       +`</div><button class="btn main" data-level="${c.level}"${top||short||waiting?' disabled':''}>Level up</button><p class="small lbl">${PLAY_LABEL}</p></div>`  // W-6, then W-1 under the row, inside its panel (the soil behind is too dark for small text)
       ;
   }
-  if(box.dataset.k!==html){box.dataset.k=html;box.innerHTML=html}
+  // refute round 1: the row is rebuilt only when its shape changes (the W-7 count ticks in place), and a focused
+  // "Level up" gets its focus back after a rebuild
+  if(box.dataset.k!==html){const had=box.contains(document.activeElement);box.dataset.k=html;box.innerHTML=html;
+    const b=had&&box.querySelector('button');if(b&&!b.disabled)b.focus()}
+  const e7=box.querySelector('[data-w7]');if(e7&&e7.textContent!==w7)e7.textContent=w7;
 }
 function render(){
   // Live claims a status only when the game sent one for the player's own doghouse
@@ -1347,7 +1352,8 @@ function render(){
   $('frensN').textContent=live?'Sample: frens are not in the live game yet':S.frens?`${S.frens} fren in your pack`:'No frens yet';
   let wowed=false;
   $('badges').innerHTML=[['Season 1 walker','20 walks this season',v.walks>=20],['30-day streak','',v.best>=30],['60-day streak','',v.best>=60],['90-day streak','',v.best>=90],['First puppy','',v.paws>0]].map(([t,s,on])=>{let x=`<span class="badge${on?'':' off'}">${t}${s&&!on?` · ${s}`:''}</span>`;if(on&&!wowed){wowed=true;x+='<span class="tph" aria-hidden="true">wow</span>'}return x}).join('');
-  $('gloss').innerHTML=GLOSS.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+  // dev-inbox 171 (refute round 1): the two entries that define only hidden money-layer parts go with them
+  $('gloss').innerHTML=GLOSS.filter(([a])=>MONEY_LAYER||(a!=='Night dig'&&a!=='Piggy bank')).map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
   document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.v===S.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
   // on the two views that show a doghouse's status; Shop and Profile show none
@@ -1462,7 +1468,8 @@ function nextDay(){
   if(S.home&&packCount(S.home,d)>=20)S.double=d+1;
   if(n.h>0){S.piggy.doge+=n.you.doge;S.piggy.ltc+=n.you.ltc}
   S.off++;render();
-  const m=night(d);toast(m.net<=0?'Night dig: electricity cost more than the dig. 0 in, 0 out.':m.h>0?`Night dig: +${num(m.you.doge,4)} DOGE to your piggy bank.`:'Night dig done. Guest puppies don\'t dig.');
+  // dev-inbox 171 (refute round 1): the night-dig toast names the hidden piggy bank, so it is behind the switch too
+  const m=night(d);if(MONEY_LAYER)toast(m.net<=0?'Night dig: electricity cost more than the dig. 0 in, 0 out.':m.h>0?`Night dig: +${num(m.you.doge,4)} DOGE to your piggy bank.`:'Night dig done. Guest puppies don\'t dig.');
 }
 function go(v){S.view=v;render();document.querySelector('.views').scrollTop=0}
 let opener=null;
