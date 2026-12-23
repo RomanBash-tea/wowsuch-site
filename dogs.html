@@ -345,8 +345,8 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
       <div class="row"><span class="clock" id="clock"></span><button class="btn main" id="next">Next day</button><button class="btn" id="reset">Start over</button></div>
       <p class="small" id="liveOff" style="margin:8px 0 0" hidden>Live mode: Next day, Start over and the player presets below only drive the demo, so they are off. Your day follows the game's clock; sign out in Profile to use them.</p>
       <p class="small" style="margin:8px 0 10px">Walk works once per day. Next day settles last night's dig into the piggy bank and moves the streak on.</p>
-      <div class="row"><button class="btn" id="boost" aria-pressed="false">Coin prices ×1.25</button></div>
-      <p class="small" style="margin:8px 0 0">At the design document's 28 Nov prices, electricity costs more than the fleet digs, so owners get 0 almost every night. Raise prices to see a night that pays.</p>
+      <div class="row" data-money hidden><button class="btn" id="boost" aria-pressed="false">Coin prices ×1.25</button></div>
+      <p class="small" style="margin:8px 0 0" data-money hidden>At the design document's 28 Nov prices, electricity costs more than the fleet digs, so owners get 0 almost every night. Raise prices to see a night that pays.</p>
     </div>
     <div class="px card">
       <h2>Jump to a player</h2>
@@ -510,9 +510,12 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||S.v!==1)S=fresh();
 if(window.claude?.hot?.data?.v===1)S=window.claude.hot.data;
 // a Demo saved before the game coins has no balance: it starts at 0 now
-if(!S.coins||!Number.isFinite(S.coins.bank)||!Number.isFinite(S.coins.stamp))S.coins={bank:0,stamp:Date.now(),level:0};
-// a Demo saved before D83 has no level: it starts at 0 (its paws stay as they are)
-if(!Number.isInteger(S.coins.level)||S.coins.level<0||S.coins.level>COIN.top)S.coins.level=0;
+if(!S.coins||typeof S.coins!=='object')S.coins={bank:0,stamp:Date.now(),level:0};
+// a broken balance or stamp is repaired on its own, keeping the level (refute round 2)
+if(!Number.isFinite(S.coins.bank)||!Number.isFinite(S.coins.stamp)){S.coins.bank=0;S.coins.stamp=Date.now()}
+// a Demo saved before D83 has no level: it starts at 0 (its paws stay as they are); one above a lowered top keeps the top
+if(!Number.isInteger(S.coins.level)||S.coins.level<0)S.coins.level=0;
+if(S.coins.level>COIN.top)S.coins.level=COIN.top;
 window.claude?.hot?.snapshot?.(()=>S);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=()=>base+S.off;
@@ -1258,7 +1261,7 @@ function paintLevels(v){
   // refute round 1: the row is rebuilt only when its shape changes (the W-7 count ticks in place), and a focused
   // "Level up" gets its focus back after a rebuild
   if(box.dataset.k!==html){const had=box.contains(document.activeElement);box.dataset.k=html;box.innerHTML=html;
-    const b=had&&box.querySelector('button');if(b&&!b.disabled)b.focus()}
+    const b=had&&box.querySelector('button');if(b&&!b.disabled)b.focus({preventScroll:true})}
   const e7=box.querySelector('[data-w7]');if(e7&&e7.textContent!==w7)e7.textContent=w7;
 }
 function render(){
@@ -1528,6 +1531,13 @@ function levelSheet(){
 }
 const wLevelBought=(level,rate)=>`Level ${level}. Your dog digs ${fmtC(rate)} game coins a day.`; // W-11
 const wMissing=n=>`${fmtC(n)} more game coins to go.`; // W-7
+// refute round 2: after a level buy or its refusal the sheet is closed and the "Level up" it opened from is often
+// rebuilt or disabled, so keyboard focus would fall to <body>. Give it a home: the button if it can be pressed, else the
+// Shop tab. A focus the player already moved elsewhere is left alone.
+function levelFocus(){
+  const a=document.activeElement;if(a&&a!==document.body&&!a.closest('#sheet')&&!a.closest('[inert]'))return;
+  const b=document.querySelector('[data-level]');(b&&!b.disabled?b:document.querySelector(".tabs [data-v='shop']"))?.focus({preventScroll:true});
+}
 async function liveLevel(from,b){
   if(liveState.buying)return;
   if(b){b.disabled=true;b.setAttribute('aria-busy','true')}
@@ -1535,7 +1545,7 @@ async function liveLevel(from,b){
   if(r.reason==='busy')return;
   closeSheet();
   if(r.ok){
-    render();document.querySelector('[data-level]')?.focus();
+    render();
     const m=liveState.me,L=N(r.data&&r.data.level),rate=m.coins?N(m.coins.rate_per_day):coinRate(L);
     toast(wLevelBought(L,rate));return;
   }
@@ -1644,7 +1654,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.v)go(b.dataset.v);
   else if(b.id==='walkBtn'){if(isLive())liveWalk();else walk()}
   else if(b.hasAttribute('data-level'))levelSheet();
-  else if(b.hasAttribute('data-lvconfirm')){if(isLive())liveLevel(+b.dataset.lvconfirm,b);else demoLevel(+b.dataset.lvconfirm)}
+  else if(b.hasAttribute('data-lvconfirm')){if(isLive())liveLevel(+b.dataset.lvconfirm,b).then(levelFocus);else{demoLevel(+b.dataset.lvconfirm);levelFocus()}}
   else if(b.dataset.verify)openVerify(+b.dataset.verify,b.dataset.from==='sheet');
   else if(b.dataset.back)openHouse(+b.dataset.back);
   else if(b.dataset.authmode){UI.authMode=b.dataset.authmode==='login'?'login':'register';const reg=UI.authMode==='register';
@@ -1660,7 +1670,7 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-livepick-go')){if(b.dataset.livepickGo)liveMove(+b.dataset.livepickGo,b)}
   else if(b.hasAttribute('data-livepick-later')){UI.pickLater=true;render();toast('Pick a doghouse any time in the Village.')}
   else if(b.id==='next')nextDay();
-  else if(b.id==='boost'){S.boost=!S.boost;render();toast(S.boost?'Demo: coin prices ×1.25. Press Next day to bank a paying night.':'Demo: back to the design document\'s prices.')}
+  else if(b.id==='boost'&&MONEY_LAYER){S.boost=!S.boost;render();toast(S.boost?'Demo: coin prices ×1.25. Press Next day to bank a paying night.':'Demo: back to the design document\'s prices.')}
   else if(b.id==='reset'){presetSet('new')}
   else if(b.dataset.preset)presetSet(b.dataset.preset);
   else if(b.dataset.dh)openHouse(+b.dataset.dh);
