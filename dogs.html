@@ -354,7 +354,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
     </div>
     <div class="px card">
       <h2>What this is</h2>
-      <p class="small" style="margin:0 0 6px">Play mode. Sample doghouses and numbers taken from the design document's 28 Nov economics. No money moves and nothing is charged; progress stays in this browser only.</p>
+      <p class="small" style="margin:0 0 6px" data-fit="5a">Play mode. Sample doghouses and numbers taken from the design document's 28 Nov economics. No money moves and nothing is charged; progress stays in this browser only.</p>
       <p class="small" style="margin:0 0 6px" data-fit="5">Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, treats, streak, walks, the village, paw packs and the puppy friend then come from the game; the night dig, piggy bank, Moonrocket and frens stay sample.</p>
       <p class="small" style="margin:0 0 6px">Not in this mock: real purchases, withdrawals, the 09:00 push, frens joining, the doghouse Telegram group.</p>
       <p class="small" style="margin:0">It sits beside the current village game, which is unchanged.</p>
@@ -504,9 +504,28 @@ const PLAY_LABEL='Game coins are play only. They are not money or crypto, and th
 /* dev-inbox 171, Roman's answer of 2026-12-23 on part 3 of the ask: the marketer's new text for the lines that stop fitting
    while the money layer is off, and the CLAIMS Q-9 line. One key per line, listed in dev-inbox/171-line-slots.md.
    No key = no answer yet, the old line stays. true = the old line was kept on purpose, exactly as it is. A string (plain text, no HTML) replaces the line; '7t' takes an array of six.
-   null = the line is dropped (allowed for 1, 2a, 2b, 2c, 4, 5, 6, 7, 7t, 9, 10a and q9; a null 7 drops the whole Leaving box).
+   null = the line is dropped (allowed for 1, 2a, 2b, 2c, 4, 5a, 5, 6, 7, 7t, 9, 10a and q9; a null 7 drops the whole Leaving box).
    With MONEY_LAYER on, the old lines come back; q9 goes with the coin numbers, so it stays. */
-const FIT={};
+const FIT={
+  "1":"Points for walks. Not a coin, not money, never cashed out.",
+  "2a":"The unit of dog size and doghouse room. None on sale now.",
+  "2b":"Your pet. Size by paws: guest puppy 0, puppy 1–3, dog 4–19, big dog 20+",
+  "2c":"Size comes from paws, not from levels.",
+  "3":"300 treats = a puppy friend for 7 days. Come back tomorrow.",
+  "4":"Walk works once per day. Next day moves the streak on. Game coins run on real time, so Next day adds none.",
+  "5a":"Play mode. Sample doghouses and numbers. No money moves and nothing is charged; progress stays in this browser only.",
+  "5":"Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, its level, game coins, treats, streak, walks, the village and the puppy friend then come from the game; Moonrocket and frens stay sample.",
+  "6":null,
+  "7":null,
+  "7t":null,
+  "8":"This is your puppy. It lives in a doghouse with its pack. The doghouse stands for a real machine, an Antminer L9.",
+  "9":"A fren and their dog join your doghouse as guests. +100 treats after their first walk. This counts only for frens you invite yourself.",
+  "10a":"Every doghouse stands for one real L9 and is the home of a pack. No new doghouse is opening for now.",
+  "10b":"no paws yet",
+  "10c":"Not open yet.",
+  "10d":"no new doghouse is opening for now",
+  "q9":"Digging speed and level prices are a trial and may change."
+};
 const fit=(k,old)=>MONEY_LAYER||FIT[k]===undefined||FIT[k]===true?old:FIT[k];
 const PLAY_NUM=PLAY_LABEL+(FIT.q9?' '+FIT.q9:''); // W-1 where a coin number is shown, with the Q-9 line
 if(!MONEY_LAYER){
