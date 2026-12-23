@@ -503,16 +503,16 @@ const COIN={base:100,step:100,price:150,top:20}, COIN_DAY=864e5;
 const PLAY_LABEL='Game coins are play only. They are not money or crypto, and they never become either.'; // W-1
 /* dev-inbox 171, Roman's answer of 2026-12-23 on part 3 of the ask: the marketer's new text for the lines that stop fitting
    while the money layer is off, and the CLAIMS Q-9 line. One key per line, listed in dev-inbox/171-line-slots.md.
-   No key = no new text yet, the old line stays. A string (plain text, no HTML) replaces the line; '7t' takes an array of six.
+   No key = no answer yet, the old line stays. true = the old line was kept on purpose, exactly as it is. A string (plain text, no HTML) replaces the line; '7t' takes an array of six.
    null = the line is dropped (allowed for 1, 2a, 2b, 2c, 4, 5, 6, 7, 7t, 9, 10a and q9; a null 7 drops the whole Leaving box).
    With MONEY_LAYER on, the old lines come back; q9 goes with the coin numbers, so it stays. */
 const FIT={};
-const fit=(k,old)=>MONEY_LAYER||FIT[k]===undefined?old:FIT[k];
+const fit=(k,old)=>MONEY_LAYER||FIT[k]===undefined||FIT[k]===true?old:FIT[k];
 const PLAY_NUM=PLAY_LABEL+(FIT.q9?' '+FIT.q9:''); // W-1 where a coin number is shown, with the Q-9 line
 if(!MONEY_LAYER){
   ST.closed[1]=fit('10d',ST.closed[1]);
   if(FIT['7']===null)document.querySelectorAll('[data-fitbox="7"]').forEach(e=>e.remove());
-  document.querySelectorAll('[data-fit]').forEach(e=>{const x=FIT[e.dataset.fit];if(x===undefined)return;if(x===null){e.remove();return}
+  document.querySelectorAll('[data-fit]').forEach(e=>{const x=FIT[e.dataset.fit];if(x===undefined||x===true)return;if(x===null){e.remove();return}
     if(Array.isArray(x))e.querySelectorAll('span').forEach((s,i)=>{s.textContent=x[i]});else e.textContent=x});
 }
 const $=id=>document.getElementById(id);
