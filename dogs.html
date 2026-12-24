@@ -338,7 +338,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .pack.wide .small+.small{margin-top:4px}
 .pack.wide .lbl{grid-column:1/-1;margin:0}
 .pack.wide .btn[disabled]{margin-top:8px}
-@media(prefers-reduced-motion:reduce){.walking .dogmove,.plus.go,.heart.go{animation:none}.plus.go{opacity:1}.toast{transition:none}.ph i,.ph.b i{animation:none!important}.ph{transition:none}
+@media(prefers-reduced-motion:reduce){.walking .dogmove,.plus.go,.heart.go{animation:none}.plus.go,.heart.go{opacity:1}.toast{transition:none}.ph i,.ph.b i{animation:none!important}.ph{transition:none}
  .h-flame .fa,.h-flame .fb,.walk::before,.dlg .nxt,.led-dig,.led-vet,.specks{animation:none}}
 </style>
 </head>
@@ -1152,11 +1152,11 @@ const DL=(()=>{
     }catch(e){
       if(g!==gen)return staleRes();
       const had=!!state.me.fed_today, r=fail(e,['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk']);
-      // the game refused, or its answer was lost: show what it holds now
-      if(['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk','lost_reply'].includes(r.reason)){
+      // the game refused, or its answer was lost (or the connection dropped after it committed, as buyLevel reads it): show what it holds now
+      if(['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk','lost_reply','network'].includes(r.reason)){
         await fetchMe(g).catch(()=>{});
         if(g!==gen)return staleRes();
-        if(r.reason==='lost_reply'&&!had&&state.me.fed_today)return {ok:true,data:{treats:N(state.me.treats),fed_until:state.me.fed_until}};
+        if((r.reason==='lost_reply'||r.reason==='network')&&!had&&state.me.fed_today)return {ok:true,data:{treats:N(state.me.treats),fed_until:state.me.fed_until}};
       }
       return r;
     }finally{endBusy('feeding',g);emit()}
@@ -1506,9 +1506,12 @@ function happyBurst(){
   clearTimeout(happyT);happyT=setTimeout(()=>paintScene(vm(),faceSt),1320);
 }
 // petting: free, no limit, nothing stored or sent, the same in Demo and signed in
+let heartT;
 function pet(){
   happyBurst();
   const h=$('heart');h.classList.remove('go');void h.getBoundingClientRect();h.classList.add('go');
+  // under reduced motion the heart has no fade, so take it away when the happy burst ends
+  clearTimeout(heartT);heartT=setTimeout(()=>h.classList.remove('go'),1320);
 }
 // Demo feeding: the browser's saved game spends the treats and remembers the day and the hold
 function demoFeed(){
@@ -1535,7 +1538,8 @@ async function liveFeed(){
   // a disabled button drops the keyboard focus: give it to the Walk button unless it moved elsewhere
   if($('feedBtn').disabled&&document.activeElement===document.body)$('walkBtn').focus({preventScroll:true});
   if(r.ok){happyBurst();render();toast(FEED_PET_TEXT_DRAFT.fedToast);setTimeout(DL.refresh,1500);return}
-  if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'){UI.walkMsg=tzWords();render();toast(UI.walkMsg);return}
+  // a toast only: the note under Walk belongs to the walk, and nothing but a walk clears it
+  if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'){toast(tzWords());return}
   toast(r.reason==='already_fed'?FEED_PET_TEXT_DRAFT.fedToday:r.reason==='not_enough_treats'?FEED_PET_TEXT_DRAFT.notEnough:r.reason==='no_dog'?'Pick a doghouse first. wow.':reasonWords(r.reason,''));
 }
 // Live walk: the data layer asks the server; the view animates from its answer and words the outcome
