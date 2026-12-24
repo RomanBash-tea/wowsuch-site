@@ -1,7 +1,7 @@
 /* Site-wide "machines switched off" notice.
 
-   Roman's decision, relayed by the CoS 2026-12-22: option (a) of the marketer's copy ask
-   (_for-roman/2026-12-22-wowsuch-marketer/ASK.md). One notice for the whole site, shown only
+   Product decision 2026-12-22 (copy option (a)).
+   One notice for the whole site, shown only
    while the machines are DECLARED switched off, and gone the moment they are switched back on.
    The selling pages' "within one business day" lines stay as they are, under the notice.
 

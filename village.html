@@ -42,7 +42,7 @@
   .vg-onboard-card p{color:var(--ink-soft);font-weight:600;font-size:.88rem;margin-top:6px;}
   .vg-balance-chip{font-family:var(--mono);font-weight:800;color:var(--gold-on-dark);}
 
-  /* ---- the Awakening, played once at account creation (Asana 1217155234707163) ----
+  /* ---- the Awakening, played once at account creation ----
      Moved here from the old standalone awakening.html concept demo: the awakening
      is not a teaser sitting next to the product, it IS what happens when an
      account is born. One scene at a time, advanced by the player. */
@@ -169,8 +169,8 @@
   .vg-danger p{margin:6px 0 0;font-size:.86rem;line-height:1.5;color:var(--soft-on-dark);}
 
   /* ---- village map: the fleet -> district -> body navigation model ----
-     Roman, 2026-08-04: "the map is not intuitive -- at some point you simply
-     fall into a miner." Entering a Body now takes two deliberate acts (select,
+     Feedback 2026-08-04: the map was not intuitive -- a click could simply
+     drop you into a miner. Entering a Body now takes two deliberate acts (select,
      then Enter body), and every step of the way is named in a breadcrumb. */
   .vmap-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;}
   .vmap-crumbs{display:flex;align-items:center;gap:5px;flex-wrap:wrap;
@@ -526,7 +526,7 @@
 
     <!-- Dormancy (092 §5). Shown when the balance is 0 and no Body is held.
          Exactly ONE exit, and it is the button at the end — no auto-revive, no
-         second door, never terminal (078 §E, Roman's ruling 2026-08-22). -->
+         second door, never terminal (078 §E, decided 2026-08-22). -->
     <section class="aw-panel aw-hidden" id="dormantScreen" style="margin-top:18px">
       <span class="step-tag">dormant</span>
       <h2>Your Energy ran out.</h2>
@@ -885,7 +885,7 @@
 
   /* ================= dev-inbox 082: a session that renews itself =============
 
-     Reported by Deanna with a screenshot, 2026-08-20 -- the first defect on this
+     Reported with a screenshot, 2026-08-20 -- the first defect on this
      project found by a person rather than by a harness, and it was on the money
      path. A player who left this page open for about an hour and then chose a
      share was shown the backend's raw auth string inside the purchase panel,
@@ -1387,7 +1387,7 @@
   });
 
   /* ---------------- THE AWAKENING: onboarding sequence ----------------
-     Roman's ruling 2026-08-04 (Asana 1217155234707163): the awakening happens
+     Product decision 2026-08-04: the awakening happens
      when the account is created, not in a concept demo parked next to the
      product. The old standalone awakening.html is gone; these scenes are what
      a fresh account sees, once, before it ever reaches the map.
@@ -1477,8 +1477,8 @@
     }
   });
 
-  /* ---------------- INTERNAL: one-click intro replay (Asana 1217155278044246) ----------------
-     Roman reviews the onboarding constantly while it's being reworked, and
+  /* ---------------- INTERNAL: one-click intro replay ----------------
+     The onboarding is reviewed constantly while it's being reworked, and
      re-registering an account by hand each time was the whole friction. This
      replays the awakening for the CURRENT session from a clean story state,
      back to back, without creating an account.
@@ -1526,8 +1526,8 @@
   });
 
   /* ================= VILLAGE MAP: a three-level navigation model =================
-     Roman, 2026-08-04: "the map is not intuitive -- at some point you simply
-     fall into a miner." The old map opened a Body on ANY single click, at ANY
+     Feedback 2026-08-04: the map was not intuitive -- a click could simply
+     drop you into a miner. The old map opened a Body on ANY single click, at ANY
      zoom, including fully zoomed out where a plot is ~7 device px. Three levels
      now, and the current one is always named on screen:
 
@@ -1658,7 +1658,7 @@
   var FILTER_DIM_FLOOR = 0.15;
   /* ---- reserved ground (dev-inbox/044 §7) ----------------------------------
      Two districts are held back from settlement, and GET /map says which in a
-     top-level `reserved_districts` list. Signed off by Roman 2026-08-14: SHOW
+     top-level `reserved_districts` list. Decided 2026-08-14: SHOW
      them, dimmed and non-interactive, rather than omitting them or passing them
      off as ordinary ground.
        * omitting them would leave a blank 20x5 rectangle in the grid, which the
@@ -2023,7 +2023,7 @@
     // District blocks go on TOP of the plots, never under them: drawn first they
     // were painted over by the 1000 body cells and survived only in the 2px gaps
     // between plots, which read as stray text bleeding through the background
-    // (Asana 1217155005521398). At fleet level the block IS the interactive unit,
+    // (a reported defect). At fleet level the block IS the interactive unit,
     // so it also carries a settled meter -- how much of that district is taken.
     if (fleet) drawDistrictBlocks(c);
     // At district zoom the blocks are not drawn, so without this the reserve
@@ -2107,7 +2107,7 @@
       // up at the district summary.
       //
       // The RESIDUAL the block above recorded is FIXED here -- dev-inbox 093, which
-      // is the card (Asana 1217276864686957) that 074 assigned it to by gid.
+      // is the card that 074 assigned it to.
       //
       // The defect: the phrase was derived as `not unwell -> "all healthy"`, so a
       // district in which every Body reads `unknown` announced "all healthy". That
@@ -2275,7 +2275,7 @@
   }
 
   /* ---- map loading / failure state (dev-inbox 076) --------------------------
-     Roman, walking the funnel 2026-08-19, read the pre-load screen as a broken
+     A walk of the funnel on 2026-08-19 read the pre-load screen as a broken
      product rather than a loading one: a finished-looking empty village, gold
      frame, live zoom buttons and live filter chips, with only a small caption
      underneath admitting it was still loading. On the free tier a cold start
@@ -3124,7 +3124,7 @@
 
   /* ================= dev-inbox 098: never offer a share the player cannot pay for
 
-     Roman's ruling on the numbers, 2026-08-25: option (1) -- the grant stays at
+     Product decision on the numbers, 2026-08-25: option (1) -- the grant stays at
      $10.80, the tiers stay as they are, and the deposit is a REQUIRED step
      rather than an optional rehearsal. Nothing here changes a number; this is
      the code half, which needed no ruling.

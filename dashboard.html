@@ -151,8 +151,8 @@
   <h1 class="reveal">Your dashboard</h1>
   <p class="reveal" id="welcomeLine" style="font-weight:700;color:var(--ink-soft);max-width:60ch;margin-top:6px">Your wallet and mining activity, in one place.</p>
 
-  <!-- dev-inbox 096 §4, Roman's ruling 2026-08-22 («переставить, карточку Деревни
-       первой»): the Village chain card leads the page. It is the only card here
+  <!-- dev-inbox 096 §4 (product decision 2026-08-22: the Village card goes
+       first): the Village chain card leads the page. It is the only card here
        carrying real game data -- the wallet reads localStorage and says the MPC
        wallet is not open yet, "Payouts & orders" reads checkout leads from
        localStorage, and "Fleet & earnings" is the marketing account-summary feed.
@@ -437,9 +437,9 @@
     var fleet = data.fleet || {}, earnings = data.earnings || {}, series = data.series || {};
 
     if (!fleet.total_miners) {
-      // Roman's decision, relayed: W2 badge (b), 2026-12-09 -- was "⏳ no fleet yet".
+      // Product decision W2 badge (b), 2026-12-09 -- was "⏳ no fleet yet".
       if (feedStatus) { feedStatus.className = "status soon"; feedStatus.textContent = "⏸ not reporting"; }
-      /* Roman's decision, relayed: W2 (b), 2026-12-09 (spec 158). Was "No mining
+      /* Product decision W2 (b), 2026-12-09 (spec 158). Was "No mining
          fleet on this account yet." -- false once the L9s are switched off and leave
          the account: the fleet existed, and "yet" promises it is coming. */
       feedBody.innerHTML = '<p class="empty-state">No machines are reporting for this account right now.</p>' +
@@ -447,7 +447,7 @@
       return;
     }
 
-    /* Roman's decision, relayed: W2 (b), 2026-12-09 (spec 158). A fleet that is
+    /* Product decision W2 (b), 2026-12-09 (spec 158). A fleet that is
        in the account but has NO active machine is switched off, not live: say so
        instead of a green "live" over zeros. Strictly `=== 0` -- an ABSENT
        active_miners field is not evidence the machines are off, and must not
@@ -480,7 +480,7 @@
     var ghs = series.ghs || [], netUsd = series.net_usd || [];
     var canChartGhs = ghs.length >= 2;
     var canChartNet = netUsd.length >= 2 && netUsd.every(function (v) { return v != null; });
-    /* Roman's decision, relayed by the CoS 2026-12-22: option (a) of the marketer's copy ask.
+    /* Product decision 2026-12-22 (copy option (a)).
        While the machines are switched off the chart labels say so, instead of "live". Keyed on
        the same `resting` as the badge above, so the two never disagree. */
     var chartLabel = resting ? "switched off for now" : "live · ~10 min refresh";
@@ -739,7 +739,7 @@
   /* dev-inbox 141 C: the chain card's money -- its per-night rows, "Earned to
      date", and the two figures that reconcile with it (Reserve held, Absorbed
      by the floor) -- share THIS formatter, at 3 decimals. Each value rounded on
-     its own at 2dp made the visible rows miss the visible total (Dmytro counted
+     its own at 2dp made the visible rows miss the visible total (a reviewer counted
      $0.14 against $0.15). At 3dp each row can miss by at most 0.0005, so the gap
      is bounded by 0.0005 per row -- small, but it grows with the history. A
      mixed precision inside the reconciliation block would itself print a
@@ -803,7 +803,7 @@
          "<District> · <plot>" string GET /map, /bodies and /preview already
          emit, so the two surfaces cannot drift on where a Body is.
          It is NOT the physical facility, and that is a ruling, not a gap:
-         Roman decided 2026-08-22 that a buyer is not told which site their
+         Product decision 2026-08-22: a buyer is not told which site their
          machine sits in. Nothing on this page reads foreman_unit_ref, location,
          a mac, a serial or a worker name -- the backend does not send them and
          the standing sanitize_telemetry() rule forbids emitting them at all.
@@ -876,7 +876,7 @@
       return (c.payouts || []).some(function (p) { return roundedMoney(p.income_k) > 0; });
     });
     // dev-inbox 141 B (variant B2): the text used to say "first night" whatever
-    // the history held -- Dmytro read it after 4 nights. N is the longest
+    // the history held -- a reviewer read it after 4 nights. N is the longest
     // history across this player's chains. At the server's lookback cap the
     // page cannot know the true count, so the count is dropped, not guessed.
     if (hasPositivePayout) {

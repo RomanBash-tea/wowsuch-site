@@ -191,7 +191,7 @@
     setText("cfEmail", order.email);
     setText("cfDue", order.dueNow);
     gotoView(3);
-    /* Roman's decision, relayed by the CoS 2026-12-22: option (a) of the marketer's copy ask.
+    /* Product decision 2026-12-22 (copy option (a)).
        Was "Order … reserved — invoice on its way", which promised more than the Terms: an order
        is a reservation request, and an invoice comes only if it is accepted. */
     W.showToast("Request " + order.no + " received. Our team replies to " + order.email +

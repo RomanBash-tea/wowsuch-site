@@ -609,7 +609,7 @@
   }
 
   /* ---------- site-wide "machines switched off" notice ----------
-     Roman's decision, relayed by the CoS 2026-12-22: option (a) of the marketer's copy ask.
+     Product decision 2026-12-22 (copy option (a)).
      The notice lives in its own file so the dog page, which does not load this one, can
      include it too. It shows only while the game says the fleet is declared switched off. */
   if (!document.querySelector('script[src$="assets/js/switched-off.js"]')) {
