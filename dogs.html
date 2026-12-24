@@ -197,6 +197,16 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .walk:active{transform:translateY(4px);box-shadow:var(--bd),inset 0 -4px 0 var(--p),inset 4px 4px 0 var(--p)}
 .walk.done{background:var(--off);color:var(--offI);box-shadow:var(--bd)}
 .walk.done::before{display:none}
+/* feed and pet (design note 2026-12-24): the Feed button, the see-through button over the dog and its heart */
+.btn.feed{display:block;width:calc(100% - 12px);margin:0 8px 10px 4px;font-size:17px}
+.btn.feed[hidden],.feednote[hidden]{display:none}
+.petbtn{position:absolute;left:128px;top:260px;width:112px;height:96px;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.petbtn:focus-visible{box-shadow:none!important;outline-offset:0}
+.heart{position:absolute;left:232px;top:250px;width:28px;height:24px;fill:#b13e53;filter:drop-shadow(0 0 1px #fff) drop-shadow(2px 2px 0 var(--K));opacity:0;pointer-events:none}
+.heart.go{animation:heartup 1.3s steps(8)}
+@keyframes heartup{0%{opacity:0;transform:translateY(8px)}15%,70%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
+#scene[data-size=bigdog] .petbtn{left:112px;top:236px;width:132px;height:120px}#scene[data-size=bigdog] .heart{left:238px;top:226px}
+#scene[data-size=puppy] .petbtn{left:148px;top:284px;width:92px;height:72px}#scene[data-size=puppy] .heart{left:232px;top:274px}
 .note{margin:0 0 16px;text-align:center;font:700 14px/1.4 var(--sans);color:var(--onsoil)}
 .rk-row{display:flex;align-items:center;gap:8px;margin:2px 0}
 .rk{position:relative;flex:1;padding:8px 0}
@@ -328,7 +338,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .pack.wide .small+.small{margin-top:4px}
 .pack.wide .lbl{grid-column:1/-1;margin:0}
 .pack.wide .btn[disabled]{margin-top:8px}
-@media(prefers-reduced-motion:reduce){.walking .dogmove,.plus.go{animation:none}.plus.go{opacity:1}.toast{transition:none}.ph i,.ph.b i{animation:none!important}.ph{transition:none}
+@media(prefers-reduced-motion:reduce){.walking .dogmove,.plus.go,.heart.go{animation:none}.plus.go{opacity:1}.toast{transition:none}.ph i,.ph.b i{animation:none!important}.ph{transition:none}
  .h-flame .fa,.h-flame .fb,.walk::before,.dlg .nxt,.led-dig,.led-vet,.specks{animation:none}}
 </style>
 </head>
@@ -380,6 +390,8 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
             <div class="say" id="say"></div>
             <span class="saytail" data-px="tail" aria-hidden="true"></span>
             <div class="plus" id="plus">+10</div>
+            <button type="button" class="petbtn" id="petBtn"></button>
+            <svg class="heart" id="heart" viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg>
           </div>
           <div class="phr" id="phr" aria-hidden="true"></div>
           <div class="phr" id="burst" aria-hidden="true"></div>
@@ -388,6 +400,8 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <div class="px hero" id="hero"></div>
         <button class="walk" id="walkBtn">Walk</button>
         <p class="note" id="walkNote"></p>
+        <button type="button" class="btn feed" id="feedBtn"></button>
+        <p class="note feednote" id="feedNote" hidden></p>
         <div class="duo">
           <div class="px tbox"><span data-px="bone" aria-hidden="true"></span><p style="margin:0"><span class="tnum" id="treatsN"></span><span class="tl">treats</span></p><p class="tl" id="pupN" style="margin:0" hidden></p></div>
           <div class="px m"><b>Pack goal today</b><span class="v" id="packV"></span><div class="cells" id="packBar" aria-hidden="true"></div><span class="small" id="packNote"></span></div>
@@ -489,6 +503,17 @@ const OSHORT=[[42,6],[13,6]];
 const ONBPH=[['wow','such shibe','much welcome'],['much dig','very brrr','wow'],['such pack','wow'],['such walk','wow','many treats'],['so save','wow'],['wow','many treats'],['so streak','wow','such tomorrow']];
 const ROT=[-9,7,-4,11,-12,5];
 const KEY='muchVillageDogsMock.v1';
+// DRAFT, for the marketer's read; not approved. Every new visible or screen-reader string of feed and pet is here.
+const FEED_PET_TEXT_DRAFT={
+  feedButton:'Feed · 2 treats',
+  fedToday:'Fed today',
+  fedToast:'Yum! Your dog is happy.',
+  notEnough:'You need 2 treats to feed your dog. Walk to earn more.',
+  feedAria:'Feed your dog for 2 treats',
+  petAria:'Pet your dog'
+};
+// Roman's price (ii) of the design note 2026-12-24, and how long the face holds in the Demo (signed in: the game's fed_until)
+const FEED_PRICE=2, FEED_HOLD=3*36e5;
 /* dev-inbox 171 (ruling 2, fork (A)): the real-machine money layer is OFF while the game-coin trial runs, in every mode
    (Live, guest, Demo and every Demo preset). It is: the piggy bank (its Shop tile, "Top up", "Withdraw"), the "Last night's
    dig" panel (DOGE and LTC amounts), the $5 / $20 / $100 paw packs, the "In plain words" box and the shop lead "Your own
@@ -615,7 +640,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
      houses      the last GET /dogs/doghouses rows (raw: doghouse_no, name, variant, capacity_paws, paws_sold,
                  demo_paws_sold, real_dogs, open, status, mirrors_a_machine, and sample: true while that
                  status is replayed from recorded readings), or null if not loaded
-     walking · moving · buying · gettingPuppy   a call of that kind is in flight
+     walking · moving · buying · gettingPuppy · feeding   a call of that kind is in flight
    EVENTS  DL.onStateChange(fn): fn(state) after every change; returns an unsubscribe function
    CALLS   each resolves {ok:true, data?} or {ok:false, reason}; none throws
      connect()                       try Live with the held session (called once at start)
@@ -629,7 +654,9 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
      buyLevel(from)                  POST /dogs/me/level {from_level}: one level for game coins (dev-inbox 171); data = {level};
                                      the answer's coins {level, balance, rate_per_day, as_of, next_price, top} replace me.coins.
                                      A level is not a paw (D83): paws and the doghouse rows are untouched
-     getPuppy()                      POST /dogs/me/puppy: 300 treats for a temporary puppy, 7 days (dev-inbox 169); data = the
+     feed()                          POST /dogs/me/feed for dayCtx(): 2 treats, once a day; data = {treats, fed_until}.
+                                    /dogs/me also says fed_today and fed_until
+    getPuppy()                      POST /dogs/me/puppy: 300 treats for a temporary puppy, 7 days (dev-inbox 169); data = the
                                      server's answer {treats, started_at, ends_at}
      dayCtx()                        {local_date, tz, pinned, min}: the walk day, the offset to send, the minute of that day
      recordVisit                     POST /me/visit, page 'dogs' (dev-inbox 168): a signed-in player opened or came back to
@@ -694,14 +721,14 @@ const DL=(()=>{
     if(!valid||(s.user_id&&session.user_id&&s.user_id!==session.user_id)){
       gen++;dropReason=null;
       session=valid?s:null;
-      Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false,gettingPuppy:false});
+      Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false,gettingPuppy:false,feeding:false});
       setTimeout(()=>{emit();if(session)connect(true)},0);
       return 'moved';
     }
     if(s.refresh_token!==session.refresh_token){session=s;return 'adopted'}
     return 'same';
   }
-  const state={on:false,connecting:false,failed:false,email:null,me:null,houses:null,walking:false,moving:false,buying:false,gettingPuppy:false};
+  const state={on:false,connecting:false,failed:false,email:null,me:null,houses:null,walking:false,moving:false,buying:false,gettingPuppy:false,feeding:false};
   const listeners=new Set();
   const onStateChange=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
   const emit=()=>{state.email=session&&session.email||null;listeners.forEach(fn=>fn(state))};
@@ -830,7 +857,7 @@ const DL=(()=>{
     if(keepKey&&session&&session.refresh_token){try{localStorage.setItem(LS_STOP,tokDigest(String(session.refresh_token)))}catch(e){}}
     if(force)clearStop();
     gen++;dropReason=force?null:'signed_out';if(!keepKey)clearSession(force);session=null;
-    Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false,gettingPuppy:false})}
+    Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false,gettingPuppy:false,feeding:false})}
   // error -> reason code; a 401 that survived the refresh ends the session
   function fail(e,codes){
     // account_changed: the shared key moved under us (signed out, or another account, in another tab); syncSession()
@@ -889,7 +916,7 @@ const DL=(()=>{
   const notLive={ok:false,reason:'no_session'}, busy={ok:false,reason:'busy'};
   // a busy flag belongs to the account generation that set it: a POST still out for the previous account never makes
   // the new account's tap answer 'busy', and its end never clears a flag the new account set meanwhile
-  const busyGen={walking:-1,moving:-1,buying:-1,gettingPuppy:-1};
+  const busyGen={walking:-1,moving:-1,buying:-1,gettingPuppy:-1,feeding:-1};
   const isBusy=f=>state[f]&&busyGen[f]===gen;
   const setBusy=(f,g)=>{state[f]=true;busyGen[f]=g};
   const endBusy=(f,g)=>{if(busyGen[f]===g)state[f]=false};
@@ -947,7 +974,7 @@ const DL=(()=>{
     // a new account generation: anything still in flight for the previous session is discarded when it lands
     gen++;dropReason=null;clearStop();
     // a call still out for the previous account never leaves this account's buttons busy (its end clears nothing here)
-    Object.assign(state,{walking:false,moving:false,buying:false,gettingPuppy:false});
+    Object.assign(state,{walking:false,moving:false,buying:false,gettingPuppy:false,feeding:false});
     applySession(data.session,data.user_id,data.email||email);
     const r=await connect();
     if(r.ok&&!state.me)return {ok:false,reason:'account_changed'}; // signed out or switched in the same instant
@@ -1105,6 +1132,34 @@ const DL=(()=>{
       return r;
     }finally{endBusy('buying',g);emit()}
   }
+  /* feed: the price, the balance, the once-a-day guard and the hold's end are the server's. A second feed of the day is
+     refused there, so a tap after a lost answer can never pay twice. */
+  async function feed(){
+    if(!live())return notLive;
+    if(isBusy('feeding'))return busy;
+    const m=state.me;
+    if(!m.has_dog)return {ok:false,reason:'no_dog'};
+    const ctx=dayCtx(), g=gen;
+    setBusy('feeding',g);emit();
+    try{
+      await ensureFreshSession();chkGen(g);
+      const r=await api('/dogs/me/feed',{method:'POST',body:{local_date:ctx.local_date,tz_offset_min:ctx.tz}});chkGen(g);
+      if(!r||typeof r.treats!=='number'||!Number.isFinite(Date.parse(r.fed_until)))throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
+      Object.assign(state.me,{treats:r.treats,fed_today:true,fed_until:r.fed_until});
+      sealMe();
+      return {ok:true,data:r};
+    }catch(e){
+      if(g!==gen)return staleRes();
+      const had=!!state.me.fed_today, r=fail(e,['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk']);
+      // the game refused, or its answer was lost: show what it holds now
+      if(['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk','lost_reply'].includes(r.reason)){
+        await fetchMe(g).catch(()=>{});
+        if(g!==gen)return staleRes();
+        if(r.reason==='lost_reply'&&!had&&state.me.fed_today)return {ok:true,data:{treats:N(state.me.treats),fed_until:state.me.fed_until}};
+      }
+      return r;
+    }finally{endBusy('feeding',g);emit()}
+  }
   /* dev-inbox 169: the price, the balance and the end time are the server's; nothing is changed here before its 201. A
      second spend is refused by the server while a puppy is here, so a tap after a lost answer can never pay twice. */
   async function getPuppy(){
@@ -1132,7 +1187,7 @@ const DL=(()=>{
     }finally{endBusy('gettingPuppy',g);emit()}
   }
   state.email=session&&session.email||null;
-  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,buyLevel,getPuppy,recordVisit,dayCtx,pinState,
+  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,buyLevel,getPuppy,feed,recordVisit,dayCtx,pinState,
     hasSession:()=>!!(session&&session.access_token)};
 })();
 const liveState=DL.state, onStateChange=DL.onStateChange;
@@ -1174,8 +1229,10 @@ function coinsOf(m){
   const L=S.coins.level;return {bal:demoCoins(),rate:coinRate(L),level:L,next:L<COIN.top?coinPrice(L):null,top:COIN.top};
 }
 function vm(){
-  if(isLive()){const m=liveState.me;return {live:true,coins:coinsOf(m),paws:N(m.paws),treats:N(m.treats),streak:N(m.streak),walked:!!m.walked_today,dbl:!!m.double_today,pack:N(m.pack_today),freeze:!!m.freeze_ready,walks:N(m.walks),best:N(m.streak),noDog:!m.has_dog,pup:m.has_dog?pupLeft(m):0}}
-  const d=today();return {live:false,coins:coinsOf(),paws:S.paws,treats:S.treats,streak:streakNow(d),walked:S.last===d,dbl:isDouble(d),pack:S.home?packCount(S.home,d):0,freeze:freezeReady(d),walks:S.walks,best:S.best,pup:tempOn(d)?S.temp.to-d:0};
+  if(isLive()){const m=liveState.me;return {live:true,coins:coinsOf(m),paws:N(m.paws),treats:N(m.treats),streak:N(m.streak),walked:!!m.walked_today,dbl:!!m.double_today,pack:N(m.pack_today),freeze:!!m.freeze_ready,walks:N(m.walks),best:N(m.streak),noDog:!m.has_dog,pup:m.has_dog?pupLeft(m):0,
+    // fed_today of yesterday's answer is not today's; a game that does not send it has no feeding yet
+    fed:!!m.fed_today&&m.local_date===DL.dayCtx().local_date,noFeed:m.fed_today===undefined}}
+  const d=today();return {live:false,coins:coinsOf(),paws:S.paws,treats:S.treats,streak:streakNow(d),walked:S.last===d,dbl:isDouble(d),pack:S.home?packCount(S.home,d):0,freeze:freezeReady(d),walks:S.walks,best:S.best,pup:tempOn(d)?S.temp.to-d:0,fed:S.fedDate===d,noFeed:false};
 }
 function reasonWords(reason,what){
   if(reason==='network')return `Can't reach the game right now. ${what} Try again in a minute.`;
@@ -1217,6 +1274,10 @@ function faceOf(st,v){
   const c=DL.dayCtx(), live=isLive();
   if(live?v.noDog||!home():!S.home)return 'cheer';
   if(v.walked&&(!live||liveState.me.local_date===c.local_date))return 'joy'; // yesterday's answer is not today's walk
+  // fed: the face holds at cheer until the hold ends, then follows the clock again (the minute tick repaints it).
+  // Demo: only on the fed day, so that "Next day" starts unfed
+  const fedUntil=live?Date.parse(liveState.me.fed_until):S.fedDate===today()?S.fedUntil:0;
+  if(Date.now()<fedUntil)return 'cheer';
   return FACE_STEPS.filter(([m])=>m<=c.min).pop()[1];
 }
 // '' when the pose's own drawing already has that face (cheerful; asleep, waiting or walked)
@@ -1299,6 +1360,15 @@ function paintLevels(v){
     const b=had&&box.querySelector('button');if(b&&!b.disabled)b.focus({preventScroll:true})}
   const e7=box.querySelector('[data-w7]');if(e7&&e7.textContent!==w7)e7.textContent=w7;
 }
+function paintFeed(v,live){
+  const b=$('feedBtn'), T=FEED_PET_TEXT_DRAFT, short=!v.fed&&v.treats<FEED_PRICE;
+  b.hidden=v.noFeed;
+  b.textContent=v.fed?T.fedToday:T.feedButton;
+  b.disabled=v.fed||short;
+  if(v.fed)b.removeAttribute('aria-label');else b.setAttribute('aria-label',T.feedAria);
+  b.toggleAttribute('aria-busy',live&&liveState.feeding);
+  $('feedNote').textContent=short?T.notEnough:'';$('feedNote').hidden=!short||v.noFeed;
+}
 function render(){
   // Live claims a status only when the game sent one for the player's own doghouse
   const live=isLive(), d=curDay(), h=home(), st=h?h.st:(live?'nap':'dig'), v=vm(), stKnown=!live||(!!h&&!h.unknown);
@@ -1333,6 +1403,7 @@ function render(){
   $('walkBtn').classList.toggle('long',$('walkBtn').textContent.length>8);
   $('walkBtn').classList.toggle('done',walked);
   $('walkBtn').toggleAttribute('aria-busy',live&&liveState.walking);
+  paintFeed(v,live);
   if(live)$('walkNote').textContent=UI.walkMsg||(!h?'Pick a doghouse in the Village first.':walked?'All done. Come back tomorrow.':dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'+(v.freeze?'':' Streak freeze used this week.'));
   else $('walkNote').textContent=walked?'All done. Come back tomorrow.':(special(d)||(dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'))+(S.streak&&S.last<d-1?(freezeReady(d)&&S.last===d-2?' A missed day: your free streak freeze will cover it.':' You missed a day: the streak starts again; treats stay.'):'');
   if(h){const c=v.pack;$('packV').textContent=`${Math.min(c,20)} of 20 walks`;$('packBar').innerHTML=cells(Math.min(1,c/20),20);$('packNote').textContent=c>=20?'Goal met: double treats tomorrow for the whole pack.':`in No. ${h.n} today`}
@@ -1426,6 +1497,45 @@ function celebrate(add,streak,d){
   $('burst').innerHTML=phHTML([['wow',0],['such walk',1],[streak>1?'so streak':'many treats',2]],BURST,hash(d)%6,' b');
   sc.classList.add('bursting');clearTimeout(burstT);
   burstT=setTimeout(()=>{$('burst').innerHTML='';sc.classList.remove('bursting','walking');p.classList.remove('go');render()},1320);
+}
+/* feed and pet. Both show the walk's 1.3 s happy face; only the picture is painted, never render() from the timer */
+let happyT;
+function happyBurst(){
+  happyUntil=Date.now()+1300;paintScene(vm(),faceSt);
+  clearTimeout(happyT);happyT=setTimeout(()=>paintScene(vm(),faceSt),1320);
+}
+// petting: free, no limit, nothing stored or sent, the same in Demo and signed in
+function pet(){
+  happyBurst();
+  const h=$('heart');h.classList.remove('go');void h.getBoundingClientRect();h.classList.add('go');
+}
+// Demo feeding: the browser's saved game spends the treats and remembers the day and the hold
+function demoFeed(){
+  const d=today();
+  if(!S.home){toast('Pick a doghouse first. wow.');go('village');return}
+  if(S.fedDate===d){toast(FEED_PET_TEXT_DRAFT.fedToday);return}
+  if(S.treats<FEED_PRICE){toast(FEED_PET_TEXT_DRAFT.notEnough);return}
+  S.treats-=FEED_PRICE;S.fedDate=d;S.fedUntil=Date.now()+FEED_HOLD;
+  happyBurst();render();toast(FEED_PET_TEXT_DRAFT.fedToast);
+  $('walkBtn').focus({preventScroll:true}); // the Feed button is disabled now, which drops the keyboard focus
+}
+async function liveFeed(){
+  if(liveState.feeding)return;
+  let m=liveState.me;
+  // as the walk does: a tab left open past midnight asks the game about the new day first
+  if(m.local_date!==DL.dayCtx().local_date){
+    const rr=await DL.refresh();
+    if(!rr.ok){toast(reasonWords(rr.reason,''));return}
+    m=liveState.me;if(!m||!isLive())return;
+  }
+  if(!m.has_dog){toast('Pick a doghouse first. wow.');go('village');return}
+  const r=await DL.feed();
+  if(r.reason==='busy')return;
+  // a disabled button drops the keyboard focus: give it to the Walk button unless it moved elsewhere
+  if($('feedBtn').disabled&&document.activeElement===document.body)$('walkBtn').focus({preventScroll:true});
+  if(r.ok){happyBurst();render();toast(FEED_PET_TEXT_DRAFT.fedToast);setTimeout(DL.refresh,1500);return}
+  if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'){UI.walkMsg=tzWords();render();toast(UI.walkMsg);return}
+  toast(r.reason==='already_fed'?FEED_PET_TEXT_DRAFT.fedToday:r.reason==='not_enough_treats'?FEED_PET_TEXT_DRAFT.notEnough:r.reason==='no_dog'?'Pick a doghouse first. wow.':reasonWords(r.reason,''));
 }
 // Live walk: the data layer asks the server; the view animates from its answer and words the outcome
 async function liveWalk(){
@@ -1693,6 +1803,8 @@ document.addEventListener('click',e=>{
   if(b.type==='submit'&&b.form)return; // the sign-in form has its own submit handler
   if(b.dataset.v)go(b.dataset.v);
   else if(b.id==='walkBtn'){if(isLive())liveWalk();else walk()}
+  else if(b.id==='petBtn')pet();
+  else if(b.id==='feedBtn'){if(isLive())liveFeed();else demoFeed()}
   else if(b.hasAttribute('data-level'))levelSheet();
   else if(b.hasAttribute('data-lvconfirm')){if(isLive())liveLevel(+b.dataset.lvconfirm,b).then(levelFocus);else{demoLevel(+b.dataset.lvconfirm);levelFocus()}}
   else if(b.dataset.verify)openVerify(+b.dataset.verify,b.dataset.from==='sheet');
@@ -1778,6 +1890,7 @@ let wasLive=false, signingOut=false;
 onStateChange(st=>{const now=st.on&&!!st.me;if(wasLive&&!now&&!DL.hasSession()&&!signingOut)toast('Your sign-in ended. Sign in again from Profile.');wasLive=now;render()});
 // the scene's role colours (day/night via light-dark), then the static pixel icons and the plaque's place
 document.head.insertAdjacentHTML('beforeend',`<style>${PX.css}</style>`);
+$('petBtn').setAttribute('aria-label',FEED_PET_TEXT_DRAFT.petAria);
 document.querySelectorAll('[data-px]').forEach(e=>{const k=e.dataset.px;e.innerHTML=k.startsWith('g:')?PX.glyph[k.slice(2)]:sp(k)});
 Object.assign($('plaque').style,{left:PX.plaque.x+'px',top:PX.plaque.y+'px',width:PX.plaque.w+'px'});
 // a game session held on ARRIVAL (signed in on the Village) retires the demo onboarding in this browser, at any step it
