@@ -1589,7 +1589,7 @@ async function liveMove(n,b){
     // hidden); a move from the Village sheet keeps its doghouse focused
     // only when the focus is still where the pick left it (the page body or the closed overlay): a player who moved on
     // while the pick was saving keeps their place
-    if(b&&b.hasAttribute('data-livepick-go')){const fa=document.activeElement;if(!onbOn()&&(!fa||fa===document.body||$('onb').contains(fa)))focusWalk()}
+    if(b&&b.hasAttribute('data-livepick-go')){const fa=document.activeElement;if(!onbOn()&&(!fa||fa===document.body||$('onb').contains(fa)||$('sheet').contains(fa)))focusWalk()}
     else document.querySelector(`[data-dh="${n}"]`)?.focus({preventScroll:true});
     toast(r.data.first?`Your puppy lives in No. ${n} now. wow.`:`Your puppy moved to No. ${n}. wow.`);
     return;
