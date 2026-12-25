@@ -78,7 +78,15 @@
       burger.setAttribute("aria-expanded", open ? "true" : "false");
     };
     setOpen(navlinks.classList.contains("open"));
-    burger.addEventListener("click", function () { setOpen(!navlinks.classList.contains("open")); });
+    /* shutAt: when a pointerup outside closed the menu. WebKit can send that pointerup to the spot under
+       the finger and move the same tap's click onto the nearby burger; without this the burger would
+       reopen the menu it just closed. Only a pointer click (detail >= 1) within 400 ms is skipped, so a
+       keyboard Enter on the burger always toggles. */
+    var shutAt = 0;
+    burger.addEventListener("click", function (e) {
+      if (e.detail > 0 && Date.now() - shutAt < 400) { shutAt = 0; return; }
+      setOpen(!navlinks.classList.contains("open"));
+    });
     navlinks.querySelectorAll("a").forEach(function (a) {
       a.addEventListener("click", function () {
         if (!a.classList.contains("drop-toggle")) setOpen(false);
@@ -95,7 +103,10 @@
        click: Safari on a phone sends no click for a tap on a plain spot (text, background), and a
        touch that turns into a scroll ends in pointercancel, not pointerup, so scrolling keeps it open. */
     var closeOutside = function (e) {
-      if (navlinks.classList.contains("open") && !navlinks.contains(e.target) && !burger.contains(e.target)) setOpen(false);
+      if (navlinks.classList.contains("open") && !navlinks.contains(e.target) && !burger.contains(e.target)) {
+        setOpen(false);
+        if (e.type === "pointerup") shutAt = Date.now();
+      }
     };
     document.addEventListener("pointerup", closeOutside);
     document.addEventListener("click", closeOutside);
