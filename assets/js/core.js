@@ -265,13 +265,12 @@
                                                       network error, timeout
      A caller shows a success text ONLY in its ok branch. The browser copy is not
      a delivery. saveLead(o, { dropOnFail: true }): when a send is made and FAILS,
-     the copy is dropped again. Passed only by the forms that show a failure text
+     the copy is dropped again. Passed by the forms that show a failure text
      (contact, checkout, wallet), because dashboard.html lists every local
      "checkout" entry as an order and such a page has just told the visitor that
      nothing was reserved; the form keeps the values and a retry writes the copy
-     again under the same ref. buy.html does NOT pass it: the TEA plugin has
-     already confirmed that order, so its copy stays as before (refute review
-     2026-12-08). */
+     again under the same ref. Those three are the only callers: the payment
+     plugin buy.html used to load, which called without it, has been removed. */
   var LEAD_URL = "https://wowsuch-game.onrender.com/leads";
   var LEAD_WARM_URL = "https://wowsuch-game.onrender.com/";
   var LEAD_TIMEOUT_MS = 75000;  /* cold start measured 36.7 s on 2026-12-06 (spec 143 Step 0) */

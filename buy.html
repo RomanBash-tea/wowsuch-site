@@ -642,7 +642,6 @@
   function render() {
     var d = W.prices.doge, l = W.prices.ltc;
     var q = qtyVal;
-    var calcCta = byId("calcCta");
     var dDay = DOGE_PER_DAY * q, lDay = LTC_PER_DAY * q, gh = GH_FULL * q;
     setText("mScope", q + " L9" + (q > 1 ? "s" : "") + " · " + W.hashStr(gh));
     setText("hashLine", W.hashStr(gh) + " total · merge-mining LTC + DOGE");
