@@ -69,11 +69,12 @@ svg{display:block}
 .px{position:relative;background:var(--panel);color:var(--ink);box-shadow:var(--bd),inset 0 -4px 0 var(--panelS),var(--dr);margin:4px 8px 16px 4px;padding:12px 14px 14px}
 .row{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .btn{border:0;min-height:44px;padding:8px 14px 11px;margin:4px 8px 8px 4px;font:800 15px/1.2 var(--sans);background:var(--b2);color:var(--b2I);box-shadow:var(--bd),inset 0 -4px 0 var(--b2S),var(--dr)}
-.btn:active:not([disabled]){transform:translate(4px,4px);box-shadow:var(--bd),inset 0 -4px 0 var(--b2S)}
+.btn:active:not([disabled]):not([aria-disabled="true"]){transform:translate(4px,4px);box-shadow:var(--bd),inset 0 -4px 0 var(--b2S)}
 .btn.main{background:var(--Y);color:var(--K);box-shadow:var(--bd),inset 0 -4px 0 var(--p),inset 4px 4px 0 var(--C),var(--dr)}
-.btn.main:active:not([disabled]){box-shadow:var(--bd),inset 0 -4px 0 var(--p)}
-/* disabled = flat: no shadow, no shine, a readable label */
-.btn[disabled],.btn.main[disabled]{background:var(--off);color:var(--offI);box-shadow:var(--bd);cursor:not-allowed}
+.btn.main:active:not([disabled]):not([aria-disabled="true"]){box-shadow:var(--bd),inset 0 -4px 0 var(--p)}
+/* disabled = flat: no shadow, no shine, a readable label. aria-disabled="true" = a call is out: the same look, but the button
+   keeps the keyboard focus (a disabled one drops it to the page body) */
+.btn[disabled],.btn.main[disabled],.btn[aria-disabled="true"],.btn.main[aria-disabled="true"]{background:var(--off);color:var(--offI);box-shadow:var(--bd);cursor:not-allowed}
 .small{font-size:14px;line-height:1.4;color:var(--mute)}
 .clock{font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dot{display:inline-block;flex:none;width:12px;height:12px;border:2px solid var(--K);vertical-align:-1px}
@@ -337,7 +338,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .cbox .small{grid-column:1/-1;margin:6px 0 0}
 .pack.wide .small+.small{margin-top:4px}
 .pack.wide .lbl{grid-column:1/-1;margin:0}
-.pack.wide .btn[disabled]{margin-top:8px}
+.pack.wide .btn[disabled],.pack.wide .btn[aria-disabled="true"]{margin-top:8px}
 @media(prefers-reduced-motion:reduce){.walking .dogmove,.plus.go,.heart.go{animation:none}.plus.go,.heart.go{opacity:1}.toast{transition:none}.ph i,.ph.b i{animation:none!important}.ph{transition:none}
  .h-flame .fa,.h-flame .fb,.walk::before,.dlg .nxt,.led-dig,.led-vet,.specks{animation:none}}
 </style>
@@ -790,7 +791,8 @@ const DL=(()=>{
   }
   /* opts.limitMs: the call ends as `network` after that long (ONE deadline, kept across the 401 retry): the request is
      aborted, so a reply that comes later cannot arrive and change anything. The deadline also covers a 401's refresh hop.
-     Used by the sign-in, the doghouse pick and its one read-back, and connect()'s two reads. */
+     Used by the sign-in, the doghouse pick, the walk, the feed, the level buy and the puppy (each with its one read-back
+     after a `network` end, since a call past its deadline may still have been stored), and connect()'s two reads. */
   async function api(path,opts){
     opts=opts||{};
     if(opts.limitMs&&!opts.deadline)opts=Object.assign({},opts,{deadline:Date.now()+opts.limitMs});
@@ -1004,7 +1006,7 @@ const DL=(()=>{
     setBusy('walking',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
-      const r=await api('/dogs/me/walk',{method:'POST',body:{local_date:ctx.local_date,tz_offset_min:ctx.tz}})||{};chkGen(g);
+      const r=await api('/dogs/me/walk',{method:'POST',body:{local_date:ctx.local_date,tz_offset_min:ctx.tz},limitMs:CALL_LIMIT_MS})||{};chkGen(g);
       // write into the CURRENT me: a refresh during the walk replaces the object (same account), and the old one is dead
       const cur=state.me||m;
       // a refresh that already read this walk has the counters right: take only the server's numbers then
@@ -1020,6 +1022,14 @@ const DL=(()=>{
       const r=fail(e,['already_walked','bad_local_date','date_before_last_walk','no_dog']);
       if(r.reason==='already_walked'){(state.me||m).walked_today=true;sealMe()}
       if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'||r.reason==='no_dog')await fetchMe(g).catch(()=>{});
+      if(r.reason==='network'){
+        // past the deadline (or the connection dropped) the game may have stored the walk: look at the dog ONCE (own limit)
+        // before the page says anything. Walked -> the game's own words for a walk it already holds; otherwise the view's
+        // network line, which is true whether or not the walk was stored (D87 item 3)
+        await fetchMe(g,READBACK_LIMIT_MS).catch(()=>{});
+        if(g!==gen)return staleRes();
+        if(state.me&&state.me.walked_today)return {ok:false,reason:'already_walked'};
+      }
       return r;
     }finally{endBusy('walking',g);emit()}
   }
@@ -1112,10 +1122,11 @@ const DL=(()=>{
     setBusy('buying',g);emit();
     const lvl=()=>N(state.me.coins&&state.me.coins.level);
     // an answer that may or may not have reached us: re-read, and say what the game now holds
-    const reread=async()=>{let seen=true;await fetchMe(g).catch(()=>{seen=false});chkGen(g);return seen&&lvl()>from};
+    // (one look, under its own limit: the buy itself may have run out of time, D87 item 3)
+    const reread=async()=>{let seen=true;await fetchMe(g,READBACK_LIMIT_MS).catch(()=>{seen=false});chkGen(g);return seen&&lvl()>from};
     try{
       await ensureFreshSession();chkGen(g);
-      const r=await api('/dogs/me/level',{method:'POST',body:{from_level:from}})||{};chkGen(g);
+      const r=await api('/dogs/me/level',{method:'POST',body:{from_level:from},limitMs:CALL_LIMIT_MS})||{};chkGen(g);
       if(typeof r.level!=='number'||!Number.isFinite(r.level)||!r.coins||typeof r.coins!=='object'){
         return await reread()?{ok:true,data:{level:lvl()}}:{ok:false,reason:'lost_reply'};
       }
@@ -1144,7 +1155,7 @@ const DL=(()=>{
     setBusy('feeding',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
-      const r=await api('/dogs/me/feed',{method:'POST',body:{local_date:ctx.local_date,tz_offset_min:ctx.tz}});chkGen(g);
+      const r=await api('/dogs/me/feed',{method:'POST',body:{local_date:ctx.local_date,tz_offset_min:ctx.tz},limitMs:CALL_LIMIT_MS});chkGen(g);
       if(!r||typeof r.treats!=='number'||!Number.isFinite(Date.parse(r.fed_until)))throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
       Object.assign(state.me,{treats:r.treats,fed_today:true,fed_until:r.fed_until});
       sealMe();
@@ -1153,8 +1164,10 @@ const DL=(()=>{
       if(g!==gen)return staleRes();
       const had=!!state.me.fed_today, r=fail(e,['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk']);
       // the game refused, or its answer was lost (or the connection dropped after it committed, as buyLevel reads it): show what it holds now
+      // past the deadline the feed may have been stored: that look has its own limit, and the view's words for a feed it
+      // cannot see are true whether or not it was stored (D87 item 3)
       if(['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk','lost_reply','network'].includes(r.reason)){
-        await fetchMe(g).catch(()=>{});
+        await fetchMe(g,r.reason==='network'||r.reason==='lost_reply'?READBACK_LIMIT_MS:0).catch(()=>{});
         if(g!==gen)return staleRes();
         if((r.reason==='lost_reply'||r.reason==='network')&&!had&&state.me.fed_today)return {ok:true,data:{treats:N(state.me.treats),fed_until:state.me.fed_until}};
       }
@@ -1170,7 +1183,7 @@ const DL=(()=>{
     setBusy('gettingPuppy',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
-      const r=await api('/dogs/me/puppy',{method:'POST'});chkGen(g);
+      const r=await api('/dogs/me/puppy',{method:'POST',limitMs:CALL_LIMIT_MS});chkGen(g);
       if(!r||typeof r.treats!=='number'||!Number.isFinite(Date.parse(r.ends_at)))throw Object.assign(new Error('bad reply'),{bodyUnreadable:true});
       Object.assign(state.me,{treats:r.treats,puppy:{started_at:r.started_at,ends_at:r.ends_at}});
       sealMe();
@@ -1178,11 +1191,12 @@ const DL=(()=>{
     }catch(e){
       if(g!==gen)return staleRes();
       const had=!!state.me.puppy, r=fail(e,['not_enough_treats','puppy_active','no_dog']);
-      // the game refused, or its answer was lost: show what it holds now
-      if(['not_enough_treats','puppy_active','no_dog','lost_reply'].includes(r.reason)){
-        await fetchMe(g).catch(()=>{});
+      // the game refused, or its answer was lost, or the call ran out of time (it may have been stored: one look under its
+      // own limit, and the view's words for a puppy it cannot see are true either way, D87 item 3): show what it holds now
+      if(['not_enough_treats','puppy_active','no_dog','lost_reply','network'].includes(r.reason)){
+        await fetchMe(g,r.reason==='network'||r.reason==='lost_reply'?READBACK_LIMIT_MS:0).catch(()=>{});
         if(g!==gen)return staleRes();
-        if(r.reason==='lost_reply'&&!had&&state.me.puppy)return {ok:true,data:{treats:N(state.me.treats),...state.me.puppy}};
+        if((r.reason==='lost_reply'||r.reason==='network')&&!had&&state.me.puppy)return {ok:true,data:{treats:N(state.me.treats),...state.me.puppy}};
       }
       return r;
     }finally{endBusy('gettingPuppy',g);emit()}
@@ -1365,7 +1379,10 @@ function paintFeed(v,live){
   const b=$('feedBtn'), T=FEED_PET_TEXT_DRAFT, short=!v.fed&&v.treats<FEED_PRICE;
   b.hidden=v.noFeed;
   b.textContent=v.fed?T.fedToday:T.feedButton;
-  b.disabled=v.fed||short||(live&&liveState.feeding); // working state while the request is out, as the Level up button
+  b.disabled=v.fed||short;
+  // working state while the request is out: aria-disabled, the disabled look (CSS), so the button keeps the keyboard focus
+  // (a disabled one drops it to the page body); a second tap is refused (liveFeed, and the click handler)
+  if(live&&liveState.feeding&&!b.disabled)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
   if(v.fed)b.removeAttribute('aria-label');else b.setAttribute('aria-label',T.feedAria);
   if(live&&liveState.feeding)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy'); // "true", as Level up: an empty value reads as not busy
   $('feedNote').textContent=short?T.notEnough:'';$('feedNote').hidden=!short||v.noFeed;
@@ -1403,7 +1420,7 @@ function render(){
   $('walkBtn').textContent=live&&liveState.walking?'Walking…':walked?'Walked today':dbl?'Walk  ×2 treats':'Walk';
   $('walkBtn').classList.toggle('long',$('walkBtn').textContent.length>8);
   $('walkBtn').classList.toggle('done',walked);
-  $('walkBtn').toggleAttribute('aria-busy',live&&liveState.walking);
+  if(live&&liveState.walking)$('walkBtn').setAttribute('aria-busy','true');else $('walkBtn').removeAttribute('aria-busy'); // "true", as Feed: an empty value reads as not busy
   paintFeed(v,live);
   if(live)$('walkNote').textContent=UI.walkMsg||(!h?'Pick a doghouse in the Village first.':walked?'All done. Come back tomorrow.':dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'+(v.freeze?'':' Streak freeze used this week.'));
   else $('walkNote').textContent=walked?'All done. Come back tomorrow.':(special(d)||(dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'))+(S.streak&&S.last<d-1?(freezeReady(d)&&S.last===d-2?' A missed day: your free streak freeze will cover it.':' You missed a day: the streak starts again; treats stay.'):'');
@@ -1444,7 +1461,9 @@ function render(){
   // temporary puppy (dev-inbox 169): a game effect only, wording W-1..W-10 PROPOSED, not ruled yet
   const getting=live&&liveState.gettingPuppy;
   $('tempDesc').textContent='A puppy friend stays beside your dog for 7 days. Just for fun. One at a time.';
-  $('tempBtn').disabled=getting||!!v.pup||v.treats<300||(live?v.noDog:!h);
+  $('tempBtn').disabled=!!v.pup||v.treats<300||(live?v.noDog:!h);
+  // while the request is out: the disabled look, but focusable (as Feed); a second tap is refused (livePuppy, the click handler)
+  if(getting&&!$('tempBtn').disabled)$('tempBtn').setAttribute('aria-disabled','true');else $('tempBtn').removeAttribute('aria-disabled');
   $('tempBtn').textContent=getting?'Getting puppy…':v.pup?`Here ${v.pup} more day${v.pup===1?'':'s'}`:v.treats<300?`300 treats · you have ${v.treats}`:'300 treats · 7 days';
   // the piggy bank: sample in Live mode (enabled, so a tap explains rather than doing nothing)
   $('piggyBones').innerHTML=!MONEY_LAYER?'':`<span>${sp('doge')}${num(S.piggy.doge,4)} DOGE</span><span>${sp('ltc')}${num(S.piggy.ltc,7)} LTC</span>`;
@@ -1492,7 +1511,10 @@ function walk(){
 }
 function celebrate(add,streak,d){
   const p=$('plus');p.textContent='+'+add;p.classList.remove('go');void p.offsetWidth;p.classList.add('go');
-  const sc=$('scene');sc.classList.remove('walking');void sc.offsetWidth;sc.classList.add('walking');
+  // the jump follows the face, as happyBurst(): a dog at the vet keeps its bandaged drawing, so it does not jump. Read from
+  // the status the walk's own render() paints next (as render() reads it), so a drawing that turns healthy there keeps the jump
+  const h=home(), st=h?h.st:(isLive()?'nap':'dig');
+  const sc=$('scene');sc.classList.remove('walking');if(st!=='vet'){void sc.offsetWidth;sc.classList.add('walking')}
   // happy face + a burst of three phrases around the dog for 1.3 s, then back to work
   happyUntil=Date.now()+1300;
   $('burst').innerHTML=phHTML([['wow',0],['such walk',1],[streak>1?'so streak':'many treats',2]],BURST,hash(d)%6,' b');
@@ -1504,7 +1526,7 @@ function celebrate(add,streak,d){
 let happyT;
 function happyBurst(){
   // the jump follows the face: a dog at the vet keeps its bandaged face (moodOf), so pet and feed do not make it jump
-  // (a walk's celebrate() still does, unchanged)
+  // (nor does a walk: celebrate() follows the same rule)
   const sc=$('scene');if(faceSt!=='vet'){sc.classList.remove('walking');void sc.offsetWidth;sc.classList.add('walking')}
   happyUntil=Date.now()+1300;paintScene(vm(),faceSt);
   clearTimeout(happyT);happyT=setTimeout(()=>{if(!sc.classList.contains('bursting'))sc.classList.remove('walking');paintScene(vm(),faceSt)},1320);
@@ -1539,9 +1561,11 @@ async function liveFeed(){
   if(!m.has_dog){toast('Pick a doghouse first. wow.');go('village');return}
   const r=await DL.feed();
   if(r.reason==='busy')return;
-  // the button was disabled while the request was out, which drops the keyboard focus: give it back to Feed if Feed
-  // is enabled again, else to the Walk button, unless the player moved it elsewhere
-  if(document.activeElement===document.body)($('feedBtn').disabled?$('walkBtn'):$('feedBtn')).focus({preventScroll:true});
+  // Feed kept the focus while the request was out (aria-disabled); a fed dog disables it now, which drops the focus (WebKit
+  // still reports the disabled button as focused for a moment): give it to Feed if Feed is enabled, else to the Walk
+  // button, unless the player moved it elsewhere
+  const fb=$('feedBtn'), fa=document.activeElement;
+  if(fa===document.body||(fa===fb&&fb.disabled))(fb.disabled?$('walkBtn'):fb).focus({preventScroll:true});
   if(r.ok){happyBurst();render();toast(FEED_PET_TEXT_DRAFT.fedToast);setTimeout(DL.refresh,1500);return}
   // a toast only: the note under Walk belongs to the walk, and nothing but a walk clears it
   if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'){toast(tzWords());return}
@@ -1549,6 +1573,7 @@ async function liveFeed(){
 }
 // Live walk: the data layer asks the server; the view animates from its answer and words the outcome
 async function liveWalk(){
+  if(liveState.walking)return; // a walk is out: the button keeps the focus, the tap does nothing
   let m=liveState.me;
   // a tab left open past midnight holds yesterday's walked_today: ask the game about the new day before refusing
   if(m.local_date!==DL.dayCtx().local_date){
@@ -1573,7 +1598,8 @@ async function liveWalk(){
   if(r.reason==='already_walked'){toast('Already walked today. Come back tomorrow.');return}
   if(r.reason==='no_dog'){toast('Pick a doghouse first. wow.');return}
   if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'){UI.walkMsg=tzWords();render();toast(UI.walkMsg);return}
-  toast(reasonWords(r.reason,"Your walk wasn't counted."));
+  // a walk that ran out of time may still have been stored, and the dog was re-read: never "wasn't counted" here (D87 item 3)
+  toast(r.reason==='network'?"Can't reach the game right now. Try again in a minute.":reasonWords(r.reason,"Your walk wasn't counted."));
 }
 // Live doghouse pick / move (the first pick gives a new player their dog)
 async function liveMove(n,b){
@@ -1619,7 +1645,7 @@ async function livePuppy(){
   if(liveState.gettingPuppy)return;
   const r=await DL.getPuppy();
   if(r.reason==='busy')return;
-  // the button was disabled while waiting, which drops the keyboard focus: give it back unless it moved elsewhere
+  // the button kept the focus while waiting (aria-disabled); if it was lost anyway, give it back unless it moved elsewhere
   if(!$('tempBtn').disabled&&document.activeElement===document.body)$('tempBtn').focus({preventScroll:true});
   if(r.ok){toast('A puppy friend for 7 days. wow.');setTimeout(DL.refresh,1500);return}
   // the first two are the game's own sentences for these refusals (app/routers/dogs.py)
@@ -1709,10 +1735,13 @@ function levelFocus(){
 }
 async function liveLevel(from,b){
   if(liveState.buying)return;
-  if(b){b.disabled=true;b.setAttribute('aria-busy','true')}
+  // while the buy is out: aria-disabled, the disabled look (CSS), so the focused button keeps the focus (a disabled one
+  // drops it to the page body); a second tap is refused (liveState.buying above, and the click handler)
+  if(b){b.setAttribute('aria-disabled','true');b.setAttribute('aria-busy','true')}
   const r=await DL.buyLevel(from);
-  if(r.reason==='busy'){ // the sheet stays open: its button is back, and so is the focus that left it while it was off
-    if(b){b.disabled=false;b.removeAttribute('aria-busy');if(document.activeElement===document.body)b.focus({preventScroll:true})}
+  if(b){b.removeAttribute('aria-disabled');b.removeAttribute('aria-busy')}
+  if(r.reason==='busy'){ // the sheet stays open: its button is back, and so is the focus if it left
+    if(b&&document.activeElement===document.body)b.focus({preventScroll:true});
     return;
   }
   closeSheet();
@@ -1725,8 +1754,9 @@ async function liveLevel(from,b){
   if(r.reason==='stale_level'){toast("Your dog's level just changed. Take another look.");return} // W-13
   if(r.reason==='at_top'){toast(`Level ${c?c.top:COIN.top} is the top for now.`);return} // W-8
   if(r.reason==='not_enough_coins'){toast(c&&c.next!==null?wMissing(Math.max(1,c.next-c.bal)):wMissing(1));return} // W-7: the game sends no number
-  // a level takes no doghouse room (D83), so the game never answers doghouse_full here
-  toast(r.reason==='no_dog'?'Pick a doghouse first. wow.':reasonWords(r.reason,'Nothing changed.'));
+  // a level takes no doghouse room (D83), so the game never answers doghouse_full here. A buy that ran out of time may
+  // still have been stored and was not seen in the one look: never "Nothing changed" then (D87 item 3)
+  toast(r.reason==='no_dog'?'Pick a doghouse first. wow.':r.reason==='network'?"Can't reach the game right now. Try again in a minute.":reasonWords(r.reason,'Nothing changed.'));
 }
 function demoLevel(from){
   closeSheet();
@@ -1830,6 +1860,9 @@ function renderOnb(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.type==='submit'&&b.form)return; // the sign-in form has its own submit handler
+  // a call is out on this button (aria-disabled keeps it focusable): the tap does nothing. A closed doghouse is also
+  // aria-disabled and still explains itself, so this is scoped to the three buttons that wait on a call
+  if(b.getAttribute('aria-disabled')==='true'&&(b.id==='feedBtn'||b.id==='tempBtn'||b.hasAttribute('data-lvconfirm')))return;
   if(b.dataset.v)go(b.dataset.v);
   else if(b.id==='walkBtn'){if(isLive())liveWalk();else walk()}
   else if(b.id==='petBtn')pet();
