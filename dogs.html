@@ -1365,9 +1365,9 @@ function paintFeed(v,live){
   const b=$('feedBtn'), T=FEED_PET_TEXT_DRAFT, short=!v.fed&&v.treats<FEED_PRICE;
   b.hidden=v.noFeed;
   b.textContent=v.fed?T.fedToday:T.feedButton;
-  b.disabled=v.fed||short;
+  b.disabled=v.fed||short||(live&&liveState.feeding); // working state while the request is out, as the Level up button
   if(v.fed)b.removeAttribute('aria-label');else b.setAttribute('aria-label',T.feedAria);
-  b.toggleAttribute('aria-busy',live&&liveState.feeding);
+  if(live&&liveState.feeding)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy'); // "true", as Level up: an empty value reads as not busy
   $('feedNote').textContent=short?T.notEnough:'';$('feedNote').hidden=!short||v.noFeed;
 }
 function render(){
@@ -1499,11 +1499,15 @@ function celebrate(add,streak,d){
   sc.classList.add('bursting');clearTimeout(burstT);
   burstT=setTimeout(()=>{$('burst').innerHTML='';sc.classList.remove('bursting','walking');p.classList.remove('go');render()},1320);
 }
-/* feed and pet. Both show the walk's 1.3 s happy face; only the picture is painted, never render() from the timer */
+/* feed and pet. Both show the walk's 1.3 s happy face and its happy jump (the trot hop, none under reduced motion);
+   only the picture is painted, never render() from the timer. A walk's own burst keeps the jump class until it ends. */
 let happyT;
 function happyBurst(){
+  // the jump follows the face: a dog at the vet keeps its bandaged face (moodOf), so pet and feed do not make it jump
+  // (a walk's celebrate() still does, unchanged)
+  const sc=$('scene');if(faceSt!=='vet'){sc.classList.remove('walking');void sc.offsetWidth;sc.classList.add('walking')}
   happyUntil=Date.now()+1300;paintScene(vm(),faceSt);
-  clearTimeout(happyT);happyT=setTimeout(()=>paintScene(vm(),faceSt),1320);
+  clearTimeout(happyT);happyT=setTimeout(()=>{if(!sc.classList.contains('bursting'))sc.classList.remove('walking');paintScene(vm(),faceSt)},1320);
 }
 // petting: free, no limit, nothing stored or sent, the same in Demo and signed in
 let heartT;
@@ -1535,8 +1539,9 @@ async function liveFeed(){
   if(!m.has_dog){toast('Pick a doghouse first. wow.');go('village');return}
   const r=await DL.feed();
   if(r.reason==='busy')return;
-  // a disabled button drops the keyboard focus: give it to the Walk button unless it moved elsewhere
-  if($('feedBtn').disabled&&document.activeElement===document.body)$('walkBtn').focus({preventScroll:true});
+  // the button was disabled while the request was out, which drops the keyboard focus: give it back to Feed if Feed
+  // is enabled again, else to the Walk button, unless the player moved it elsewhere
+  if(document.activeElement===document.body)($('feedBtn').disabled?$('walkBtn'):$('feedBtn')).focus({preventScroll:true});
   if(r.ok){happyBurst();render();toast(FEED_PET_TEXT_DRAFT.fedToast);setTimeout(DL.refresh,1500);return}
   // a toast only: the note under Walk belongs to the walk, and nothing but a walk clears it
   if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'){toast(tzWords());return}
@@ -1579,7 +1584,7 @@ async function liveMove(n,b){
   if(!r.ok&&b&&document.contains(b)){b.textContent=was;b.removeAttribute('aria-busy')} // the form is not rebuilt on a failure, so the label is put back here
   closeSheet();
   if(r.ok){
-    UI.pickLater=false;UI.pickSel=null;render();document.querySelector(`[data-dh="${n}"]`)?.focus();
+    UI.pickLater=false;UI.pickSel=null;render();document.querySelector(`[data-dh="${n}"]`)?.focus({preventScroll:true});
     toast(r.data.first?`Your puppy lives in No. ${n} now. wow.`:`Your puppy moved to No. ${n}. wow.`);
     return;
   }
@@ -1593,7 +1598,7 @@ async function liveBuy(p,b){
   const h=home();
   if(b){b.textContent='Getting it…';b.setAttribute('aria-busy','true')}
   const r=await DL.buyPack(p);
-  if(r.ok){closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus();toast(`Your ${sizeOf(r.data.paws)} has ${r.data.paws} paws. such dog.`);return}
+  if(r.ok){closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus({preventScroll:true});toast(`Your ${sizeOf(r.data.paws)} has ${r.data.paws} paws. such dog.`);return}
   if(r.reason==='busy')return;
   if(r.reason==='doghouse_full'){
     const own=N(liveState.me&&liveState.me.paws)>0;
@@ -1835,9 +1840,9 @@ document.addEventListener('click',e=>{
   else if(b.dataset.confirm&&isLive())liveBuy(+b.dataset.confirm,b);
   else if(b.id==='tempBtn'&&isLive())livePuppy();
   else if((b.id==='topupBtn'||b.id==='withdrawBtn')&&isLive())toast('The piggy bank is sample only: not in the live game yet.');
-  else if(b.dataset.movedh){S.home=+b.dataset.movedh;closeSheet();render();document.querySelector(`[data-dh="${S.home}"]`)?.focus();toast(`Your puppy moved to No. ${S.home}. wow.`)}
+  else if(b.dataset.movedh){S.home=+b.dataset.movedh;closeSheet();render();document.querySelector(`[data-dh="${S.home}"]`)?.focus({preventScroll:true});toast(`Your puppy moved to No. ${S.home}. wow.`)}
   else if(b.dataset.buy)buy(+b.dataset.buy);
-  else if(b.dataset.confirm){const p=b.dataset.confirm;S.paws+=+p;closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus();toast(`Your ${sizeOf(S.paws)} has ${S.paws} paws. such dog.`)}
+  else if(b.dataset.confirm){const p=b.dataset.confirm;S.paws+=+p;closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus({preventScroll:true});toast(`Your ${sizeOf(S.paws)} has ${S.paws} paws. such dog.`)}
   else if(b.hasAttribute('data-close')){closeSheet();if(b.dataset.go)go(b.dataset.go)}
   else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();toast('A puppy friend for 7 days. wow.')}
   else if(b.id==='topupBtn'){toast('One paw needs $5 in the piggy bank.')}
