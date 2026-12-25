@@ -84,6 +84,34 @@
         if (!a.classList.contains("drop-toggle")) setOpen(false);
       });
     });
+    /* Escape closes an open menu and puts focus back on the burger. */
+    document.addEventListener("keydown", function (e) {
+      if ((e.key === "Escape" || e.key === "Esc") && navlinks.classList.contains("open")) {
+        setOpen(false);
+        burger.focus();
+      }
+    });
+    /* A click or tap anywhere outside the open menu and the burger closes it. pointerup as well as
+       click: Safari on a phone sends no click for a tap on a plain spot (text, background), and a
+       touch that turns into a scroll ends in pointercancel, not pointerup, so scrolling keeps it open. */
+    var closeOutside = function (e) {
+      if (navlinks.classList.contains("open") && !navlinks.contains(e.target) && !burger.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("pointerup", closeOutside);
+    document.addEventListener("click", closeOutside);
+    /* Crossing the 1040 px breakpoint (base.css: a window narrowed, a tablet turned) turns the desktop
+       row into the closed panel. Without this the panel's slide-out transition played on the way, so
+       the closed menu showed below the header for about 0.3 s; it now jumps straight to its closed place. */
+    var mq = window.matchMedia ? window.matchMedia("(max-width: 1040px)") : null;
+    if (mq) {
+      var settle = function () {
+        navlinks.style.transition = "none";
+        void navlinks.offsetHeight;
+        navlinks.style.transition = "";
+      };
+      if (mq.addEventListener) mq.addEventListener("change", settle);
+      else if (mq.addListener) mq.addListener(settle);
+    }
   }
   document.querySelectorAll(".has-drop").forEach(function (d) {
     var t = d.querySelector(".drop-toggle");
