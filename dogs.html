@@ -1587,7 +1587,9 @@ async function liveMove(n,b){
     UI.pickLater=false;UI.pickSel=null;render();
     // a pick from the onboarding list: once the overlay is gone, focus goes to the Walk button (the Village behind is
     // hidden); a move from the Village sheet keeps its doghouse focused
-    if(b&&b.hasAttribute('data-livepick-go')){if(!onbOn())focusWalk()}
+    // only when the focus is still where the pick left it (the page body or the closed overlay): a player who moved on
+    // while the pick was saving keeps their place
+    if(b&&b.hasAttribute('data-livepick-go')){const fa=document.activeElement;if(!onbOn()&&(!fa||fa===document.body||$('onb').contains(fa)))focusWalk()}
     else document.querySelector(`[data-dh="${n}"]`)?.focus({preventScroll:true});
     toast(r.data.first?`Your puppy lives in No. ${n} now. wow.`:`Your puppy moved to No. ${n}. wow.`);
     return;
@@ -1813,7 +1815,7 @@ function renderOnb(){
   if(key!==lastOnb){
     const em=o.querySelector('#aEmail')?.value, pw=o.querySelector('#aPass')?.value;
     // the same screen rebuilt (a choice in a pick list): keep the list's scroll position and the focused control
-    const was=o.querySelector('.stepn')?.textContent, top=o.querySelector('.ob')?.scrollTop||0, fa=document.activeElement,
+    const was=lastOnb?o.querySelector('.stepn')?.textContent:null, top=o.querySelector('.ob')?.scrollTop||0, fa=document.activeElement,
       fk=o.contains(fa)?(fa.id?'#'+fa.id:[...fa.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`)[0]):null;
     o.innerHTML=html;lastOnb=key;
     if(em!=null&&o.querySelector('#aEmail')){o.querySelector('#aEmail').value=em;o.querySelector('#aPass').value=pw||''}
