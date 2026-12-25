@@ -742,7 +742,7 @@ const DL=(()=>{
     saveSession(session);
   }
   const CALL_LIMIT_MS=75000; // a cold start took 36.7 s (2026-12-06); a pick or a sign-in still silent after this ends as `network`
-  const READBACK_LIMIT_MS=30000; // the one look at the dog after a pick that timed out
+  const READBACK_LIMIT_MS=30000; // the one look at the dog after a pick, walk, feed, level or puppy call that timed out
   let refreshInFlight=null, refreshGen=-1;
   function refreshSession(){
     // single-flight within one account generation: a refresh begun for the old account is never shared with the new one
@@ -1152,6 +1152,9 @@ const DL=(()=>{
     const m=state.me;
     if(!m.has_dog)return {ok:false,reason:'no_dog'};
     const ctx=dayCtx(), g=gen;
+    // fed today BEFORE the call (as buyLevel takes its `from`): a refresh while the call is out can write a stored feed into
+    // state.me, and a flag read after the failure would then skip the stored sentence
+    const had=!!m.fed_today&&m.local_date===ctx.local_date;
     setBusy('feeding',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
@@ -1162,14 +1165,14 @@ const DL=(()=>{
       return {ok:true,data:r};
     }catch(e){
       if(g!==gen)return staleRes();
-      const had=!!state.me.fed_today, r=fail(e,['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk']);
+      const r=fail(e,['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk']);
       // the game refused, or its answer was lost (or the connection dropped after it committed, as buyLevel reads it): show what it holds now
       // past the deadline the feed may have been stored: that look has its own limit, and the view's words for a feed it
       // cannot see are true whether or not it was stored (D87 item 3)
       if(['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk','lost_reply','network'].includes(r.reason)){
         await fetchMe(g,r.reason==='network'||r.reason==='lost_reply'?READBACK_LIMIT_MS:0).catch(()=>{});
         if(g!==gen)return staleRes();
-        if((r.reason==='lost_reply'||r.reason==='network')&&!had&&state.me.fed_today)return {ok:true,data:{treats:N(state.me.treats),fed_until:state.me.fed_until}};
+        if((r.reason==='lost_reply'||r.reason==='network')&&!had&&state.me.fed_today&&state.me.local_date===ctx.local_date)return {ok:true,data:{treats:N(state.me.treats),fed_until:state.me.fed_until}};
       }
       return r;
     }finally{endBusy('feeding',g);emit()}
@@ -1180,6 +1183,9 @@ const DL=(()=>{
     if(!live())return notLive;
     if(isBusy('gettingPuppy'))return busy;
     const g=gen;
+    // the puppy's end time BEFORE the call (as buyLevel takes its `from`): a refresh while the call is out can write a stored
+    // puppy into state.me, and an expired puppy object is still an object, so "stored" is a new end time still ahead
+    const before=state.me&&state.me.puppy&&state.me.puppy.ends_at||null;
     setBusy('gettingPuppy',g);emit();
     try{
       await ensureFreshSession();chkGen(g);
@@ -1190,13 +1196,14 @@ const DL=(()=>{
       return {ok:true,data:r};
     }catch(e){
       if(g!==gen)return staleRes();
-      const had=!!state.me.puppy, r=fail(e,['not_enough_treats','puppy_active','no_dog']);
+      const r=fail(e,['not_enough_treats','puppy_active','no_dog']);
       // the game refused, or its answer was lost, or the call ran out of time (it may have been stored: one look under its
       // own limit, and the view's words for a puppy it cannot see are true either way, D87 item 3): show what it holds now
       if(['not_enough_treats','puppy_active','no_dog','lost_reply','network'].includes(r.reason)){
         await fetchMe(g,r.reason==='network'||r.reason==='lost_reply'?READBACK_LIMIT_MS:0).catch(()=>{});
         if(g!==gen)return staleRes();
-        if((r.reason==='lost_reply'||r.reason==='network')&&!had&&state.me.puppy)return {ok:true,data:{treats:N(state.me.treats),...state.me.puppy}};
+        const p=state.me.puppy;
+        if((r.reason==='lost_reply'||r.reason==='network')&&p&&p.ends_at&&p.ends_at!==before&&Date.parse(p.ends_at)>Date.now())return {ok:true,data:{treats:N(state.me.treats),...state.me.puppy}};
       }
       return r;
     }finally{endBusy('gettingPuppy',g);emit()}
@@ -1379,10 +1386,12 @@ function paintFeed(v,live){
   const b=$('feedBtn'), T=FEED_PET_TEXT_DRAFT, short=!v.fed&&v.treats<FEED_PRICE;
   b.hidden=v.noFeed;
   b.textContent=v.fed?T.fedToday:T.feedButton;
-  b.disabled=v.fed||short;
   // working state while the request is out: aria-disabled, the disabled look (CSS), so the button keeps the keyboard focus
-  // (a disabled one drops it to the page body); a second tap is refused (liveFeed, and the click handler)
-  if(live&&liveState.feeding&&!b.disabled)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
+  // (a disabled one drops it to the page body), also when a refresh while it is out says fed; a second tap is refused
+  // (liveFeed, and the click handler); the disabling waits for the answer, and liveFeed then moves the focus
+  const out=live&&liveState.feeding;
+  b.disabled=!out&&(v.fed||short);
+  if(out)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
   if(v.fed)b.removeAttribute('aria-label');else b.setAttribute('aria-label',T.feedAria);
   if(live&&liveState.feeding)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy'); // "true", as Level up: an empty value reads as not busy
   $('feedNote').textContent=short?T.notEnough:'';$('feedNote').hidden=!short||v.noFeed;
@@ -1461,9 +1470,10 @@ function render(){
   // temporary puppy (dev-inbox 169): a game effect only, wording W-1..W-10 PROPOSED, not ruled yet
   const getting=live&&liveState.gettingPuppy;
   $('tempDesc').textContent='A puppy friend stays beside your dog for 7 days. Just for fun. One at a time.';
-  $('tempBtn').disabled=!!v.pup||v.treats<300||(live?v.noDog:!h);
-  // while the request is out: the disabled look, but focusable (as Feed); a second tap is refused (livePuppy, the click handler)
-  if(getting&&!$('tempBtn').disabled)$('tempBtn').setAttribute('aria-disabled','true');else $('tempBtn').removeAttribute('aria-disabled');
+  // while the request is out: the disabled look, but focusable (as Feed), also when a refresh while it is out brings the
+  // puppy; a second tap is refused (livePuppy, the click handler); the disabling waits for the answer, livePuppy moves the focus
+  $('tempBtn').disabled=!getting&&(!!v.pup||v.treats<300||(live?v.noDog:!h));
+  if(getting)$('tempBtn').setAttribute('aria-disabled','true');else $('tempBtn').removeAttribute('aria-disabled');
   $('tempBtn').textContent=getting?'Getting puppy…':v.pup?`Here ${v.pup} more day${v.pup===1?'':'s'}`:v.treats<300?`300 treats · you have ${v.treats}`:'300 treats · 7 days';
   // the piggy bank: sample in Live mode (enabled, so a tap explains rather than doing nothing)
   $('piggyBones').innerHTML=!MONEY_LAYER?'':`<span>${sp('doge')}${num(S.piggy.doge,4)} DOGE</span><span>${sp('ltc')}${num(S.piggy.ltc,7)} LTC</span>`;
@@ -1645,8 +1655,11 @@ async function livePuppy(){
   if(liveState.gettingPuppy)return;
   const r=await DL.getPuppy();
   if(r.reason==='busy')return;
-  // the button kept the focus while waiting (aria-disabled); if it was lost anyway, give it back unless it moved elsewhere
-  if(!$('tempBtn').disabled&&document.activeElement===document.body)$('tempBtn').focus({preventScroll:true});
+  // the button kept the focus while waiting (aria-disabled); a puppy that is here (this call, or a refresh while it was out)
+  // disables it, which drops the focus (WebKit still reports the disabled button as focused for a moment): give it to the
+  // button if it is enabled, else to the Walk button if shown, else to the Shop tab, unless the player moved it elsewhere
+  const tb=$('tempBtn'), ta=document.activeElement, w=$('walkBtn');
+  if(ta===document.body||(ta===tb&&tb.disabled))(!tb.disabled?tb:shown(w)?w:document.querySelector(".tabs [data-v='shop']"))?.focus({preventScroll:true});
   if(r.ok){toast('A puppy friend for 7 days. wow.');setTimeout(DL.refresh,1500);return}
   // the first two are the game's own sentences for these refusals (app/routers/dogs.py)
   toast(r.reason==='not_enough_treats'?'You need 300 treats for a puppy friend.':r.reason==='puppy_active'?'Your puppy friend is still here.'
