@@ -1584,7 +1584,11 @@ async function liveMove(n,b){
   if(!r.ok&&b&&document.contains(b)){b.textContent=was;b.removeAttribute('aria-busy')} // the form is not rebuilt on a failure, so the label is put back here
   closeSheet();
   if(r.ok){
-    UI.pickLater=false;UI.pickSel=null;render();document.querySelector(`[data-dh="${n}"]`)?.focus({preventScroll:true});
+    UI.pickLater=false;UI.pickSel=null;render();
+    // a pick from the onboarding list: once the overlay is gone, focus goes to the Walk button (the Village behind is
+    // hidden); a move from the Village sheet keeps its doghouse focused
+    if(b&&b.hasAttribute('data-livepick-go')){if(!onbOn())focusWalk()}
+    else document.querySelector(`[data-dh="${n}"]`)?.focus({preventScroll:true});
     toast(r.data.first?`Your puppy lives in No. ${n} now. wow.`:`Your puppy moved to No. ${n}. wow.`);
     return;
   }
@@ -1639,6 +1643,12 @@ function lockBehind(){const sh=$('sheet').classList.contains('on'),ob=onbOn(),on
 // one bottom sheet; a sheet opened from inside the sheet (Verify) keeps the first opener, so focus goes home on close
 function sheet(t,html,kind){if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
 function closeSheet(){if(!$('sheet').classList.contains('on'))return;$('sheet').classList.remove('on','vfy');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus({preventScroll:true})}
+// focus after an action that rebuilds or closes what held it (director's ruling 2026-12-25): the control a sighted
+// player uses next in that view. The Walk button when the Dog view shows, else the Dog tab that leads to it.
+const shown=e=>!!e&&e.getClientRects().length>0;
+function focusWalk(){const w=$('walkBtn');(shown(w)?w:document.querySelector(".tabs [data-v='dog']"))?.focus({preventScroll:true})}
+// the first button of the rebuilt account box (Profile), when no overlay is over it
+function focusAcct(){const a=$('acct').querySelector('button');if(!onbOn()&&shown(a))a.focus({preventScroll:true})}
 
 // a doghouse card in the Village: what it is, what its status means, and where your dog can live
 function openHouse(n){
@@ -1802,8 +1812,15 @@ function renderOnb(){
   const key=html;
   if(key!==lastOnb){
     const em=o.querySelector('#aEmail')?.value, pw=o.querySelector('#aPass')?.value;
+    // the same screen rebuilt (a choice in a pick list): keep the list's scroll position and the focused control
+    const was=o.querySelector('.stepn')?.textContent, top=o.querySelector('.ob')?.scrollTop||0, fa=document.activeElement,
+      fk=o.contains(fa)?(fa.id?'#'+fa.id:[...fa.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`)[0]):null;
     o.innerHTML=html;lastOnb=key;
     if(em!=null&&o.querySelector('#aEmail')){o.querySelector('#aEmail').value=em;o.querySelector('#aPass').value=pw||''}
+    if(was!=null&&was===o.querySelector('.stepn')?.textContent){
+      const f=fk&&o.querySelector(fk);if(f&&!f.disabled)f.focus({preventScroll:true});
+      const ob=o.querySelector('.ob');if(ob)ob.scrollTop=top;
+    }
   }
   if(!o.contains(document.activeElement))o.querySelector('button:not([disabled])')?.focus({preventScroll:true});
 }
@@ -1825,7 +1842,7 @@ document.addEventListener('click',e=>{
     document.querySelectorAll('#authGo').forEach(x=>x.textContent=reg?'Sign up':'Log in');
     swapPass(reg)}
   else if(b.hasAttribute('data-signin'))sheet('Sign in or sign up',`<p class="small" style="margin:0 0 10px">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</p>${authHTML()}<button class="btn" data-close>Not now</button>`);
-  else if(b.hasAttribute('data-signout')){signingOut=true;DL.signOut();signingOut=false;UI.walkMsg='';UI.pickLater=false;UI.pickSel=null;toast('Signed out. Back to the demo.')}
+  else if(b.hasAttribute('data-signout')){signingOut=true;DL.signOut();signingOut=false;UI.walkMsg='';UI.pickLater=false;UI.pickSel=null;focusAcct();toast('Signed out. Back to the demo.')}
   else if(b.hasAttribute('data-reconnect'))DL.connect().then(r=>toast(r.ok?'Your dog is here. wow.':r.reason==='signed_out'?'Your sign-in ended. Sign in again.':r.reason==='account_changed'?reasonWords(r.reason,''):"Can't reach the game right now. Try again in a minute."));
   else if(b.hasAttribute('data-reloadhouses'))DL.loadDoghouses().then(r=>{if(!r.ok)toast("Can't reach the game right now. Try again in a minute.")});
   else if(b.dataset.livepick){UI.pickSel=+b.dataset.livepick;render()}
@@ -1851,7 +1868,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='inviteBtn'){const t='https://example.com/invite/shibe-'+(hash(S.walks+7)%9000+1000);let pr;try{pr=navigator.clipboard.writeText(t)}catch(err){pr=Promise.reject(err)}pr.then(()=>toast('Invite link copied (sample link).'),()=>toast('Sample invite link: '+t))}
   else if(b.dataset.pickdh){S.home=+b.dataset.pickdh;render()}
   else if(b.hasAttribute('data-onb-walk')){if(S.last===today()||walk()){S.step=4;render()}}
-  else if(b.hasAttribute('data-onb-next')){if(b.dataset.home)S.home=+b.dataset.home;if(S.step>=6){S.onb=false;S.view='dog'}else S.step++;render()}
+  else if(b.hasAttribute('data-onb-next')){if(b.dataset.home)S.home=+b.dataset.home;if(S.step>=6){S.onb=false;S.view='dog'}else S.step++;render();if(!onbOn())focusWalk()}
 });
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
@@ -1871,7 +1888,10 @@ document.addEventListener('submit',async e=>{
   const r=await DL.signIn(email,pw,reg);
   clearTimeout(wait);UI.authBusy=false;
   if(document.contains(btn)){btn.disabled=false;btn.textContent=UI.authMode==='register'?'Sign up':'Log in'}
-  if(r.ok){closeSheet();render();toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
+  if(r.ok){closeSheet();render();
+    // the sheet's opener (the account box's button) was rebuilt while signing in, so closeSheet found nothing to return to
+    const fa=document.activeElement;if(!fa||fa===document.body||$('sheet').contains(fa))focusAcct();
+    toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
   say(r.signedIn?"You're signed in, but your dog didn't load. Try again from Profile in a minute."
     :({no_session:"The game didn't sign you in. Try logging in.",
        account_changed:'The sign-in in this browser changed while you were signing in, so this page now follows it.',
