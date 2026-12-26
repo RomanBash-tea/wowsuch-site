@@ -14,6 +14,17 @@
    kept for this tab's session (at most MAX_AGE_MS old) so the next page shows the notice at
    once; every page still asks again and removes the notice if the answer has changed.
 
+   On a phone (600 px wide and below, the dog page's own phone breakpoint) the reader can make it
+   smaller (design review 2026-12-25, M1, M2, S1, S3, S4; director's D88 item 17):
+   - FOLD: the whole bar is one button; a tap folds it to one line and another tap opens it again.
+     The first view in a tab is always the full notice; the folded state lasts for the tab's session,
+     kept separately for the dog game and for the rest of the site; it is forgotten when the notice
+     goes away (hide()). It snaps, with no animation, and --wow-offnote-h follows it.
+   - CLOSE (Roman, 2026-12-26, a second variant for the dog game only): a close control; once
+     closed, the notice stays closed on this device for the same declared switch-off.
+   MODE picks between the two for the dog game. Above 600 px the notice looks as it did, except
+   that the dog game in CLOSE mode carries the close control at every width.
+
    Loaded by core.js on every page that uses it, and directly by dogs.html. Self-contained:
    it brings its own style so it reads the same on the light pages and the dark dog page. */
 (function () {
@@ -28,29 +39,173 @@
   var TEXT = "Our machines are switched off for now, so a machine ordered today will not start " +
     "hashing within one business day. Our team tells you by email when it can start.";
 
+  /* The dog game's variant: "fold" (D88 item 17) or "close" (Roman's ask of 2026-12-26). The director picks. */
+  var MODE = "fold";
+  /* The folded line. Empty = TEXT itself, cut by the browser with an ellipsis (M1): no new word.
+     Only an approved line goes here (wording entry W5). The second variant pictured for Roman is the
+     approved text's own first clause, cut at its comma: "Our machines are switched off for now". */
+  var FOLD_LINE = "";
+  /* The close control's accessible name: the word the dog page's own "Close" buttons already carry
+     (the doghouse sheet and the Verify sheet). The control is a drawn cross; this word is spoken, never shown. */
+  var CLOSE_NAME = "Close";
+
+  var PHONE = "(max-width: 600px)";
+  var DOGS = /\/dogs(\.html)?$/.test(location.pathname);
+  var CLOSE_MODE = DOGS && MODE === "close";
+  var FOLD_KEYS = { dogs: "wowsuch_offnote_folded_dogs", site: "wowsuch_offnote_folded_site" };
+  var FOLD_KEY = DOGS ? FOLD_KEYS.dogs : FOLD_KEYS.site;
+  var CLOSED_KEY = "wowsuch_offnote_closed";  /* localStorage: the declared instant the reader closed */
+  var mq = window.matchMedia ? window.matchMedia(PHONE) : null;
+  var since = "";
+
   function isInstant(v) { return typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) && !isNaN(Date.parse(v)); }
+  function phone() { return !!(mq && mq.matches); }
+
+  function sGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function sSet(k, v) { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+  var closedNow = false;  /* the close also holds for this page where storage is refused */
+  function closedFor(s) {
+    if (closedNow) return true;
+    try { return !!s && localStorage.getItem(CLOSED_KEY) === s; } catch (e) { return false; }
+  }
 
   function addStyle() {
     if (document.getElementById(ID + "Style")) return;
     var s = document.createElement("style");
     s.id = ID + "Style";
+    var I = "#" + ID;
     s.textContent =
-      "#" + ID + "{box-sizing:border-box;width:100%;margin:0;padding:10px 16px;background:#FFF1C9;" +
+      I + "{box-sizing:border-box;width:100%;margin:0;padding:10px 16px;background:#FFF1C9;" +
       "color:#2B1D05;border-bottom:2px solid #2B1D05;font:600 14px/1.45 Nunito,system-ui,sans-serif;" +
       "text-align:center}" +
-      "#" + ID + " span{display:inline-block;max-width:960px}";
+      I + " .wowOffT{display:inline-block;max-width:960px}" +
+      /* the controls: plain buttons that read as part of the bar */
+      I + " button{box-sizing:border-box;margin:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;" +
+      "cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none}" +
+      I + " button:focus-visible{outline:3px solid #2B1D05;outline-offset:-3px;box-shadow:none!important}" +
+      I + " svg{display:block;flex:none;fill:none;stroke:#2B1D05;stroke-width:2.5}" +
+      /* FOLD (phone only): the whole bar is the button */
+      I + ".wowOffFold{padding:0;text-align:left}" +
+      I + " .wowOffBtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 12px 6px 16px;" +
+      "text-align:left;line-height:1.35}" +
+      I + " .wowOffBtn .wowOffT{display:block;flex:1 1 auto;min-width:0;max-width:none;text-wrap:pretty}" +
+      I + " .wowOffBtn svg{width:12px;height:12px}" +
+      I + ".wowOffFolded .wowOffBtn{height:44px;padding:0 12px 0 16px;font-weight:700}" +
+      I + ".wowOffFolded .wowOffBtn .wowOffT{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      I + ".wowOffFolded .wowOffBtn svg{transform:rotate(180deg)}" +
+      /* CLOSE (dog game): the text and a 44 px cross at the right edge */
+      I + ".wowOffClose{display:flex;align-items:center;justify-content:center;gap:4px;padding-right:0}" +
+      I + ".wowOffClose .wowOffT{flex:0 1 auto;min-width:0}" +
+      I + " .wowOffX{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin:-10px 0}" +
+      I + " .wowOffX svg{width:12px;height:12px}" +
+      "@media " + PHONE + "{" + I + ".wowOffClose{padding:6px 0 6px 16px;text-align:left;line-height:1.35}" +
+      I + ".wowOffClose .wowOffT{flex:1 1 auto;text-wrap:pretty}" + I + " .wowOffX{margin:-6px 0}}";
     document.head.appendChild(s);
   }
 
+  var SVG = "http://www.w3.org/2000/svg";
+  function icon(d) {
+    var svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 12 12");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    var p = document.createElementNS(SVG, "path");
+    p.setAttribute("d", d);
+    p.setAttribute("stroke-linecap", "square");
+    svg.appendChild(p);
+    return svg;
+  }
+
+  /* The notice's inside, for the current width and variant. Rebuilt only when the width crosses 600 px;
+     a fold or an unfold changes a class and one attribute, so the focus stays on the button. */
+  function build(el) {
+    var focused = el.contains(document.activeElement);
+    el.textContent = "";
+    el.className = "";
+    var t = document.createElement("span");
+    t.className = "wowOffT";
+    t.id = ID + "Text";
+    if (CLOSE_MODE) {
+      el.className = "wowOffClose";
+      t.textContent = TEXT;
+      var x = document.createElement("button");
+      x.type = "button";
+      x.className = "wowOffX";
+      x.setAttribute("aria-label", CLOSE_NAME);
+      x.setAttribute("aria-describedby", t.id);
+      x.appendChild(icon("M2 2L10 10M10 2L2 10"));
+      x.addEventListener("click", closeIt);
+      el.appendChild(t);
+      el.appendChild(x);
+      if (focused) x.focus({ preventScroll: true });
+    } else if (phone()) {
+      el.className = "wowOffFold";
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "wowOffBtn";
+      /* the folded line may show FOLD_LINE; the button's name stays the whole notice */
+      if (FOLD_LINE) b.setAttribute("aria-label", TEXT);
+      b.appendChild(t);
+      b.appendChild(icon("M2 8L6 4L10 8"));
+      b.addEventListener("click", function () { setFolded(el, !el.classList.contains("wowOffFolded")); });
+      el.appendChild(b);
+      setFolded(el, sGet(FOLD_KEY) === "1");
+      if (focused) b.focus({ preventScroll: true });
+    } else {
+      t.textContent = TEXT;
+      el.appendChild(t);
+    }
+  }
+
+  function setFolded(el, f) {
+    var b = el.querySelector(".wowOffBtn");
+    if (!b) return;
+    el.classList.toggle("wowOffFolded", f);
+    b.setAttribute("aria-expanded", String(!f));
+    var t = el.querySelector(".wowOffT");
+    t.textContent = f && FOLD_LINE ? FOLD_LINE : TEXT;
+    sSet(FOLD_KEY, f ? "1" : null);
+    syncHeight();
+  }
+
+  /* After the close, the focus goes to the next control after the notice that can take it (never the page body). */
+  function nextControl(el) {
+    var all = document.querySelectorAll("a[href],button,input,select,textarea,[tabindex]");
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (el.contains(n) || !(el.compareDocumentPosition(n) & 4)) continue;
+      if (n.disabled || n.getAttribute("tabindex") === "-1" || (n.closest && n.closest("[inert],[hidden]"))) continue;
+      if (!n.getClientRects().length) continue;
+      return n;
+    }
+    return null;
+  }
+
+  function closeIt() {
+    var el = document.getElementById(ID);
+    if (!el) return;
+    var nx = nextControl(el);
+    closedNow = true;
+    try { if (since) localStorage.setItem(CLOSED_KEY, since); } catch (e) { /* private mode: this page only */ }
+    remove(el);
+    if (nx) nx.focus({ preventScroll: true });
+  }
+
+  function remove(el) {
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    syncHeight();
+  }
+
   function show() {
+    if (CLOSE_MODE && closedFor(since)) { remove(document.getElementById(ID)); return; }
     if (document.getElementById(ID)) return;
     addStyle();
     var el = document.createElement("div");
     el.id = ID;
     el.setAttribute("role", "note");
-    var span = document.createElement("span");
-    span.textContent = TEXT;
-    el.appendChild(span);
+    /* The first view in a tab is always the full notice: a folded state is only ever written by a tap,
+       so a fresh tab (empty sessionStorage) opens full. */
+    build(el);
     /* Directly under the site header, never above it. Below 1040 px the closed menu
        (nav.links) is positioned against the sticky header and hidden by sliding it up 130%
        of its own height, so anything inserted ABOVE the header pushes the header down and
@@ -67,9 +222,17 @@
   }
 
   function hide() {
-    var el = document.getElementById(ID);
-    if (el && el.parentNode) el.parentNode.removeChild(el);
-    syncHeight();
+    remove(document.getElementById(ID));
+    /* S4: a later switch-off is shown in full, and open, in both parts of the site */
+    sSet(FOLD_KEYS.dogs, null);
+    sSet(FOLD_KEYS.site, null);
+    try { localStorage.removeItem(CLOSED_KEY); } catch (e) { /* private mode */ }
+  }
+
+  if (mq) {
+    var onWidth = function () { var el = document.getElementById(ID); if (el) { build(el); syncHeight(); } };
+    if (mq.addEventListener) mq.addEventListener("change", onWidth);
+    else if (mq.addListener) mq.addListener(onWidth);
   }
 
   /* The notice's height, published as --wow-offnote-h on <html>, so a page whose frame is sized
@@ -83,26 +246,29 @@
   }
   window.addEventListener("resize", syncHeight);
 
-  function remember(declared) {
-    try { sessionStorage.setItem(KEY, JSON.stringify({ d: declared, t: Date.now() })); } catch (e) { /* private mode */ }
+  function remember(declared, s) {
+    try { sessionStorage.setItem(KEY, JSON.stringify({ d: declared, s: s || "", t: Date.now() })); } catch (e) { /* private mode */ }
   }
 
+  /* this session's last answer: null (none, too old or unreadable) or {d, s} */
   function recalled() {
     try {
       var v = JSON.parse(sessionStorage.getItem(KEY) || "null");
-      if (v && typeof v.t === "number" && Date.now() - v.t >= 0 && Date.now() - v.t < MAX_AGE_MS) return v.d === true;
+      if (v && typeof v.t === "number" && Date.now() - v.t >= 0 && Date.now() - v.t < MAX_AGE_MS) return { d: v.d === true, s: typeof v.s === "string" ? v.s : "" };
     } catch (e) { /* unreadable: ask */ }
-    return false;
+    return null;
   }
 
   function start() {
-    if (recalled()) show();
+    var r = recalled();
+    if (r && r.d) { since = r.s; show(); }
     fetch(STATUS_URL).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) {
       var declared = !!(j && isInstant(j.fleet_dark_declared_since));
-      remember(declared);
+      since = declared ? j.fleet_dark_declared_since : "";
+      remember(declared, since);
       if (declared) show(); else hide();
     }).catch(function () {
       /* No answer is "not declared" for a fresh page; a notice shown from this session's
