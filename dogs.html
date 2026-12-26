@@ -342,7 +342,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
    a line; during onboarding it floats over the picture, never the text */
 .toast{order:1;flex:none;position:relative;margin:0 20px;max-height:0;padding:0 16px;overflow:hidden;background:var(--s1);color:var(--W);font:800 15px/1.35 var(--sans);opacity:0;transition:opacity .2s steps(2),max-height .2s steps(2),padding .2s steps(2),margin .2s steps(2);pointer-events:none}
 .toast.on{opacity:1;max-height:120px;padding:12px 16px;margin:8px 20px 10px;box-shadow:var(--bd),inset 0 0 0 4px var(--W)}
-.phone.onbon .sheet{z-index:7} /* a sheet opened from the onboarding (its first step's sign-in) shows over it */
+.phone.onbon .sheet{z-index:7}
 .phone.onbon .toast{position:absolute;left:20px;right:20px;top:16px;margin:0;z-index:8}
 /* ---------- sign-in form ---------- */
 .auth{display:grid;gap:4px;margin:0 0 10px}
@@ -1772,8 +1772,7 @@ let sheetSeq=0;
 let sheetRe=null, repainting=false, sheetPaints=0;
 function sheet(t,html,kind,re){if(!repainting)sheetSeq++;sheetPaints++;sheetRe=re||null;if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();if(!repainting)$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
 function closeSheet(){if(!$('sheet').classList.contains('on'))return;sheetSeq++;sheetRe=null;$('sheet').classList.remove('on','vfy');
-  // one sign-in form in the page at a time (D88 item 19): a closed sheet keeps no form whose ids the onboarding's own
-  // sign-up step would then share (its labels would point at the hidden copy)
+  // one sign-in form in the page (D88 item 19): the onboarding's sign-up step shares its ids
   $('sheetB').querySelector('#authForm')?.remove();lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus({preventScroll:true})}
 // a late reply to a call made in another sheet leaves the one shown now open (D88 item 3), but the state under it may have
 // changed (Move, then Verify, then Back while saving: the reopened card still offered "Move"): paint it again from the
@@ -1953,7 +1952,7 @@ function authHTML(){
 }
 let lastOnb='';
 function renderOnb(){
-  const o=$('onb'),on=onbOn();o.classList.toggle('on',on);$('phone').classList.toggle('onbon',on);if(!on){o.querySelector('#authForm')?.remove();lastOnb='';return} // closed: no sign-in form left behind (D88 item 19)
+  const o=$('onb'),on=onbOn();o.classList.toggle('on',on);$('phone').classList.toggle('onbon',on);if(!on){o.querySelector('#authForm')?.remove();lastOnb='';return} // no form left behind (D88 item 19)
   const lp=livePickOn();
   // signed in: the demo's pick, walk and sign-up steps are the real thing now, so they are skipped
   if(!lp&&isLive()&&S.step>=2&&S.step<=4)S.step=5;
@@ -1978,8 +1977,7 @@ function renderOnb(){
   else if(i===3){const wl=S.last===today()?'Walked. wow.':'Walk';foot=`<button class="walk${wl.length>8?' long':''}" data-onb-walk>${wl}</button>`}
   else if(i===4){extra=`<div class="px plain">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</div>${authHTML()}`;foot='<button class="btn" data-onb-next>Not now: keep the demo</button>'}
   else{if(i===5)extra=`<p class="small">${PLAY_LABEL}</p>`;foot=`<button class="btn main" data-onb-next>${i===6?'Done':'Next'}</button>`;
-    // D88 item 19: a returning player whose storage was lost (an in-app browser) signs in from the first step: Profile's
-    // own button and sheet, under the step's Next, so Next stays the first control
+    // D88 item 19: sign-in for a player whose storage was lost
     if(i===0&&!isLive())foot+='<button class="btn" data-signin>Sign in or sign up</button>'}
   // only the greeting is the dog talking (VT323 in its speech box; numbers in the readable sans); every other step is
   // the game explaining itself, so it is plain Nunito on the panel (design review 2026-12-10 S-2)
@@ -2067,8 +2065,7 @@ document.addEventListener('submit',async e=>{
   if(pw.length<6){say('Passwords need at least 6 characters.');f.querySelector('#aPass').focus({preventScroll:true});return}
   // the reply closes the sheet this form sits in, never one the player opened since (D89 §2, as D88 item 3)
   const own=$('sheet').classList.contains('on')&&$('sheet').contains(f)?sheetSeq:-1;
-  // D88 item 19: the form came from the sheet opened on the onboarding's first step. Read NOW, before the wait: the player
-  // may close the sheet and tap on through the demo steps while the reply is out
+  // D88 item 19: read before the wait (the player may tap on meanwhile)
   const fromOnb=!!S.onb&&S.step===0&&!isLive()&&$('sheet').contains(f);
   UI.authBusy=true;btn.disabled=true;btn.textContent=reg?'Signing up…':'Logging in…';say('');
   // Render's free plan sleeps: say so instead of leaving a silent button
@@ -2079,18 +2076,15 @@ document.addEventListener('submit',async e=>{
     // D88 item 1: disabling the button dropped the focus to the page body (WebKit may still report the button itself), so a
     // failure hands it back to the button that was pressed, unless the player moved it elsewhere while waiting
     if(!r.ok){const fa=document.activeElement;if(!fa||fa===document.body||fa===btn)btn.focus({preventScroll:true})}}
-  // D88 item 19: signed in from the onboarding's first step (also when the dog then did not load: the session is held), the
-  // demo onboarding is retired as for a session held on arrival (below): the dog page, or the account's own doghouse pick
-  // when it has no dog yet, never more demo steps, at whatever step the player tapped on to while waiting. Both for a reply
-  // to the sheet still shown and for a late one (the sheet closed, or reopened, while the sign-in was out)
+  // signed in from there (dog loaded or not), late or not: the onboarding is retired as on arrival (below), no demo steps
   const retire=fromOnb&&S.onb&&(r.ok||r.signedIn);
   if(retire){S.onb=false;S.view='dog';save()}
-  // the focus is lost on the page body, in the closed sheet, or on a control now hidden (the retired onboarding's)
+  // focus lost: the body, the closed sheet, or a now hidden control
   const lost=()=>{const a=document.activeElement;return !a||a===document.body||(!$('sheet').classList.contains('on')&&$('sheet').contains(a))||!a.getClientRects().length};
   const refocus=()=>{if(fromOnb&&!onbOn())focusWalk();else focusAcctBox()};
   if(r.ok){const late=own!==sheetSeq;if(!late)closeSheet();render();if(late){repaintSheet();if(!$('sheet').classList.contains('on')&&lost())refocus();toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
     // the sheet's opener (the account box's button) was rebuilt while signing in, so closeSheet found nothing to return to:
-    // the focus goes to the account box itself (D88 item 2, replacing D87's "Sign out"); from the onboarding, to Walk
+    // the focus goes to the account box itself (D88 item 2, replacing D87's "Sign out")
     if(lost())refocus();
     toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
   say(r.signedIn?"You're signed in, but your dog didn't load. Try again from Profile in a minute."
@@ -2102,8 +2096,7 @@ document.addEventListener('submit',async e=>{
        bad_password:'That password is not accepted. Use at least 6 characters.',
        email_refused:"That email address can't be used here. Please try a different one.", // the approved sentence for this one refusal
        rejected:'Check the email and password, then try again.'})[r.reason]||'Something went wrong on our side. Try again in a minute.');
-  // D88 item 19, signed in but the dog did not load: the onboarding is retired (above), so Profile, where the sentence sends
-  // the player, is in reach once the sheet closes; the sheet's own opener went with the onboarding, so its close goes to Walk
+  // dog not loaded: the sheet's opener went with the onboarding, so it closes to Walk
   if(retire){render();const w=$('walkBtn'),t=shown(w)?w:document.querySelector(".tabs [data-v='dog']");
     if($('sheet').classList.contains('on'))opener=t;else if(lost())focusWalk()}
 });
