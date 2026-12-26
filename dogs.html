@@ -994,6 +994,7 @@ const DL=(()=>{
     try{await api('/me/visit',{method:'POST',body:{page:'dogs'}});visitHour=hour;visitGen=g}
     catch(e){console.debug('visit not recorded')}
   }
+  const EMAIL_REFUSED_DETAIL="That email address can't be used here. Please try a different one."; // a key, never displayed
   async function signIn(email,password,isNew){
     const g=gen;
     let data;
@@ -1001,6 +1002,9 @@ const DL=(()=>{
     catch(e){
       if(e.network)return {ok:false,reason:'network'};
       const s=e.status,m=String(e.message||'');
+      // the game's fixed sentence for one refusal, email_address_invalid (game app/routers/auth.py, 400 on register, 401
+      // on log-in): matched whole as a key, never shown as sent; the form shows its own copy of it (D89 section 2, item 12)
+      if((s===400||s===401)&&m===EMAIL_REFUSED_DETAIL)return {ok:false,reason:'email_refused'};
       if(s&&s<500){
         if(isNew&&/already|registered|exists/i.test(m))return {ok:false,reason:'email_taken'};
         if(!isNew&&(s===400||s===401))return {ok:false,reason:'bad_credentials'};
@@ -2032,6 +2036,7 @@ document.addEventListener('submit',async e=>{
        email_taken:'That email already has an account. Choose "I have one" to log in.',
        bad_credentials:"That email and password don't match.",
        bad_password:'That password is not accepted. Use at least 6 characters.',
+       email_refused:"That email address can't be used here. Please try a different one.", // the approved sentence for this one refusal
        rejected:'Check the email and password, then try again.'})[r.reason]||'Something went wrong on our side. Try again in a minute.');
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(isLive())DL.refresh();DL.recordVisit();{const v=vm();paintCoins(v);paintLevels(v)}});
