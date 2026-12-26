@@ -1766,20 +1766,34 @@ function lockBehind(){const sh=$('sheet').classList.contains('on'),ob=onbOn(),on
 // the player opened since (D88 item 3)
 let sheetSeq=0;
 // sheetRe: paints the sheet now shown again from the current state (a doghouse card, the level sheet), or null (D89 §2)
-let sheetRe=null, repainting=false;
-function sheet(t,html,kind,re){sheetSeq++;sheetRe=re||null;if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();if(!repainting)$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
+// A repaint keeps the sheet's identity: sheetSeq does not move, so a call still out from that sheet is not judged late.
+// sheetPaints counts every paint, so a repainter that could not rebuild the sheet is seen.
+let sheetRe=null, repainting=false, sheetPaints=0;
+function sheet(t,html,kind,re){if(!repainting)sheetSeq++;sheetPaints++;sheetRe=re||null;if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();if(!repainting)$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
 function closeSheet(){if(!$('sheet').classList.contains('on'))return;sheetSeq++;sheetRe=null;$('sheet').classList.remove('on','vfy');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus({preventScroll:true})}
 // a late reply to a call made in another sheet leaves the one shown now open (D88 item 3), but the state under it may have
 // changed (Move, then Verify, then Back while saving: the reopened card still offered "Move"): paint it again from the
-// fresh state. The focus stays on the same control (matched by its data-* key), else the sheet's first button.
+// fresh state. Never a sheet whose own call is still out (a busy button in it): its own reply settles it. A repainter
+// that cannot rebuild the sheet (the doghouse closed or gone, the level at the top) closes it, so no stale action stays;
+// one that returns 'keep' changed nothing and the focus is left alone. The focus stays on the same control: the same
+// tag, data-* key and value and class, then the same label, then the same place among those; else the first button.
+const sheetBusy=()=>!!$('sheetB').querySelector('[aria-busy="true"],#authGo[disabled]');
 function repaintSheet(){
-  if(!$('sheet').classList.contains('on')||!sheetRe)return;
+  if(!$('sheet').classList.contains('on')||!sheetRe||sheetBusy())return;
   const a=document.activeElement, inS=!!a&&$('sheetB').contains(a);
   const key=inS?[...a.attributes].map(x=>x.name).find(x=>x.startsWith('data-')):null, val=key?a.getAttribute(key):null;
-  repainting=true;try{sheetRe()}finally{repainting=false}
+  const peers=root=>key?[...root.querySelectorAll(`${a.tagName}[${key}]`)].filter(x=>x.getAttribute(key)===val&&x.className===a.className):[];
+  const was=peers($('sheetB')), at=was.indexOf(a), label=inS?a.textContent:'', n=sheetPaints;
+  let res;repainting=true;try{res=sheetRe()}finally{repainting=false}
+  if(res==='keep')return; // nothing was repainted
   if(!$('sheet').classList.contains('on'))return; // the repaint closed it (a sign-in sheet once signed in): closeSheet placed the focus
+  if(sheetPaints===n){ // could not be rebuilt: closed. Its opener may be gone with the rebuild (a doghouse card), so a focus
+    // left on the page body or in the closed sheet goes to the selected tab's button
+    closeSheet();const f=document.activeElement;
+    if(!f||f===document.body||$('sheet').contains(f))document.querySelector('.tabs [aria-current=page]')?.focus({preventScroll:true});
+    return}
   if(!inS&&a&&a!==document.body&&document.contains(a))return; // the focus was not in the sheet's body (its title, the close): left alone
-  const same=key?[...$('sheetB').querySelectorAll(`[${key}]`)].find(x=>x.getAttribute(key)===val):null;
+  const now=peers($('sheetB')), same=now.length===1?now[0]:(now.find(x=>x.textContent===label)||now[at]||null);
   ((same&&!same.disabled)?same:$('sheet').querySelector('#sheetB button'))?.focus({preventScroll:true});
 }
 // focus after an action that rebuilds or closes what held it (director's ruling 2026-12-25): the control a sighted
@@ -2004,7 +2018,7 @@ document.addEventListener('click',e=>{
     document.querySelectorAll('[data-authmode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.authmode===UI.authMode)));
     document.querySelectorAll('#authGo').forEach(x=>x.textContent=reg?'Sign up':'Log in');
     swapPass(reg)}
-  else if(b.hasAttribute('data-signin'))sheet('Sign in or sign up',`<p class="small" style="margin:0 0 10px">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</p>${authHTML()}<button class="btn" data-close>Not now</button>`,undefined,()=>{if(isLive())closeSheet()}); // reopened while a sign-in was out: it closes once that sign-in lands
+  else if(b.hasAttribute('data-signin'))sheet('Sign in or sign up',`<p class="small" style="margin:0 0 10px">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</p>${authHTML()}<button class="btn" data-close>Not now</button>`,undefined,()=>{if(isLive())closeSheet();else return 'keep'}); // reopened while a sign-in was out: it closes once that sign-in lands
   else if(b.hasAttribute('data-signout')){signingOut=true;DL.signOut();signingOut=false;UI.walkMsg='';UI.pickLater=false;UI.pickSel=null;focusAcct();toast('Signed out. Back to the demo.')}
   else if(b.hasAttribute('data-reconnect'))DL.connect().then(r=>toast(r.ok?'Your dog is here. wow.':r.reason==='signed_out'?'Your sign-in ended. Sign in again.':r.reason==='account_changed'?reasonWords(r.reason,''):"Can't reach the game right now. Try again in a minute."));
   else if(b.hasAttribute('data-reloadhouses'))DL.loadDoghouses().then(r=>{if(!r.ok)toast("Can't reach the game right now. Try again in a minute.")});
