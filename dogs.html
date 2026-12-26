@@ -1727,9 +1727,10 @@ async function livePuppy(){
   if(r.reason==='busy')return;
   // the button kept the focus while waiting (aria-disabled); a puppy that is here (this call, or a refresh while it was out)
   // disables it, which drops the focus (WebKit still reports the disabled button as focused for a moment): give it to the
-  // button if it is enabled, else to the Walk button if shown, else to the Shop tab, unless the player moved it elsewhere
+  // button if it is enabled, else to the Walk button if shown, else to the selected tab's button (the player may have left
+  // the Shop meanwhile: D89 §2), unless the player moved it elsewhere
   const tb=$('tempBtn'), ta=document.activeElement, w=$('walkBtn');
-  if(ta===document.body||(ta===tb&&tb.disabled))(!tb.disabled?tb:shown(w)?w:document.querySelector(".tabs [data-v='shop']"))?.focus({preventScroll:true});
+  if(ta===document.body||(ta===tb&&tb.disabled))(!tb.disabled&&shown(tb)?tb:shown(w)?w:document.querySelector('.tabs [aria-current=page]'))?.focus({preventScroll:true});
   if(r.ok){toast('A puppy friend for 7 days. wow.');setTimeout(DL.refresh,1500);return}
   // the first two are the game's own sentences for these refusals (app/routers/dogs.py)
   toast(r.reason==='not_enough_treats'?'You need 300 treats for a puppy friend.':r.reason==='puppy_active'?'Your puppy friend is still here.'
@@ -2042,8 +2043,8 @@ document.addEventListener('submit',async e=>{
   if(UI.authBusy)return;
   const say=(t,info)=>{msg.textContent=t;msg.classList.toggle('info',!!info)};
   const email=f.querySelector('#aEmail').value.trim(), pw=f.querySelector('#aPass').value, reg=UI.authMode==='register';
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Type your email address.');f.querySelector('#aEmail').focus();return}
-  if(pw.length<6){say('Passwords need at least 6 characters.');f.querySelector('#aPass').focus();return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Type your email address.');f.querySelector('#aEmail').focus({preventScroll:true});return}
+  if(pw.length<6){say('Passwords need at least 6 characters.');f.querySelector('#aPass').focus({preventScroll:true});return}
   // the reply closes the sheet this form sits in, never one the player opened since (D89 §2, as D88 item 3)
   const own=$('sheet').classList.contains('on')&&$('sheet').contains(f)?sheetSeq:-1;
   UI.authBusy=true;btn.disabled=true;btn.textContent=reg?'Signing up…':'Logging in…';say('');
