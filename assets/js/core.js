@@ -152,11 +152,14 @@
        closed if the focus ended outside the dropdown, unless a pointer was just pressed inside it.
        Safari does not focus a pressed link, so that press also takes the focus away with no
        destination, and closing then would hide the link under the pointer before its click.
-       Switching to another window keeps the focused element, so it keeps the dropdown open. */
+       Switching to another window keeps the focused element, so it keeps the dropdown open.
+       Desktop row only: at 1040 px and below (base.css) the dropdown sits in the phone menu's normal
+       flow, so closing it at the press of a link below it moved that link up before its click landed. */
+    var narrow = window.matchMedia ? window.matchMedia("(max-width: 1040px)") : null;
     var pressedAt = 0;
     d.addEventListener("pointerdown", function () { pressedAt = Date.now(); });
     d.addEventListener("focusout", function (e) {
-      if (!d.classList.contains("open")) return;
+      if (!d.classList.contains("open") || (narrow && narrow.matches)) return;
       if (e.relatedTarget) { if (!d.contains(e.relatedTarget)) shut(); return; }
       setTimeout(function () {
         if (d.classList.contains("open") && Date.now() - pressedAt > 600 && !d.contains(document.activeElement)) shut();
