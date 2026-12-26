@@ -1678,20 +1678,22 @@ async function liveMove(n,b){
   const own=b&&$('sheet').classList.contains('on')&&$('sheet').contains(b)?sheetSeq:-1;
   const r=await DL.pickDoghouse(n);
   if(!r.ok&&b&&document.contains(b)){b.textContent=was;b.removeAttribute('aria-busy')} // the form is not rebuilt on a failure, so the label is put back here
-  if(own===sheetSeq)closeSheet();
+  const late=own!==sheetSeq;
+  if(!late)closeSheet();
   if(r.ok){
-    UI.pickLater=false;UI.pickSel=null;render();
+    UI.pickLater=false;UI.pickSel=null;render();if(late)repaintSheet();
     // a pick from the onboarding list: once the overlay is gone, focus goes to the Walk button (the Village behind is
     // hidden); a move from the Village sheet keeps its doghouse focused
     // only when the focus is still where the pick left it (the page body or the closed overlay): a player who moved on
     // while the pick was saving keeps their place
     if(b&&b.hasAttribute('data-livepick-go')){const fa=document.activeElement;if(!onbOn()&&(!fa||fa===document.body||$('onb').contains(fa)||$('sheet').contains(fa)))focusWalk()}
-    else document.querySelector(`[data-dh="${n}"]`)?.focus({preventScroll:true});
+    else if(!$('sheet').classList.contains('on'))document.querySelector(`[data-dh="${n}"]`)?.focus({preventScroll:true});
     toast(r.data.first?`Your puppy lives in No. ${n} now. wow.`:`Your puppy moved to No. ${n}. wow.`);
     return;
   }
   if(r.reason==='busy')return;
   if(r.reason==='doghouse_not_open'||r.reason==='no_such_doghouse'){UI.pickSel=null;render()}
+  if(late)repaintSheet(); // a refusal re-reads the dog or the doghouses: the sheet shown now is painted from that
   toast(r.reason==='owner_cannot_move'?'Your dog has paws, so it stays in its doghouse.':r.reason==='doghouse_not_open'?"That doghouse isn't open yet. Pick another one.":r.reason==='no_such_doghouse'?'That doghouse is gone. Pick another one.':reasonWords(r.reason,noDog?'':'Your dog did not move.')); // a player with no dog yet has no dog that did not move (D88 item 6)
 }
 // Live paw packs (play mode: no money)
@@ -1699,15 +1701,20 @@ async function liveBuy(p,b){
   if(liveState.buying)return;
   const h=home();
   if(b){b.textContent='Getting it…';b.setAttribute('aria-busy','true')}
+  // the reply closes the sheet this pack was confirmed in, never one the player opened since (D89 §2, as D88 item 3)
+  const own=b&&$('sheet').classList.contains('on')&&$('sheet').contains(b)?sheetSeq:-1;
   const r=await DL.buyPack(p);
-  if(r.ok){closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus({preventScroll:true});toast(`Your ${sizeOf(r.data.paws)} has ${r.data.paws} paws. such dog.`);return}
+  const late=own!==sheetSeq;
+  if(r.ok){if(late){render();repaintSheet()}else{closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus({preventScroll:true})}toast(`Your ${sizeOf(r.data.paws)} has ${r.data.paws} paws. such dog.`);return}
   if(r.reason==='busy')return;
+  // doghouse_full answers with its own card (it takes the sheet's place, as before: no toast says it); any other refusal
+  // leaves a sheet the player opened since open, painted again
   if(r.reason==='doghouse_full'){
-    const own=N(liveState.me&&liveState.me.paws)>0;
-    sheet('This doghouse is full',`<p>No. ${h?h.n:''} has no room for ${p} more paw${p>1?'s':''}. ${own?'Your dog stays in its doghouse, so try a smaller pack.':'Pick a doghouse with room in the Village first.'}</p><p class="small">Play mode: nothing was charged.</p><div class="row">${own?'':'<button class="btn main" data-close data-go="village">Open Village</button>'}<button class="btn" data-close>OK</button></div>`);
+    const owner=N(liveState.me&&liveState.me.paws)>0;
+    sheet('This doghouse is full',`<p>No. ${h?h.n:''} has no room for ${p} more paw${p>1?'s':''}. ${owner?'Your dog stays in its doghouse, so try a smaller pack.':'Pick a doghouse with room in the Village first.'}</p><p class="small">Play mode: nothing was charged.</p><div class="row">${owner?'':'<button class="btn main" data-close data-go="village">Open Village</button>'}<button class="btn" data-close>OK</button></div>`);
     return;
   }
-  closeSheet();
+  if(late)repaintSheet();else closeSheet();
   toast(r.reason==='no_dog'?'Pick a doghouse first. wow.':reasonWords(r.reason,'Nothing changed.'));
 }
 // Live temporary puppy: one tap, the label carries the price and the length
@@ -1754,8 +1761,23 @@ function lockBehind(){const sh=$('sheet').classList.contains('on'),ob=onbOn(),on
 // sheetSeq: moves on whenever the sheet shows something else or closes, so a late reply can tell its own sheet from one
 // the player opened since (D88 item 3)
 let sheetSeq=0;
-function sheet(t,html,kind){sheetSeq++;if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
-function closeSheet(){if(!$('sheet').classList.contains('on'))return;sheetSeq++;$('sheet').classList.remove('on','vfy');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus({preventScroll:true})}
+// sheetRe: paints the sheet now shown again from the current state (a doghouse card, the level sheet), or null (D89 §2)
+let sheetRe=null, repainting=false;
+function sheet(t,html,kind,re){sheetSeq++;sheetRe=re||null;if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();if(!repainting)$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
+function closeSheet(){if(!$('sheet').classList.contains('on'))return;sheetSeq++;sheetRe=null;$('sheet').classList.remove('on','vfy');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus({preventScroll:true})}
+// a late reply to a call made in another sheet leaves the one shown now open (D88 item 3), but the state under it may have
+// changed (Move, then Verify, then Back while saving: the reopened card still offered "Move"): paint it again from the
+// fresh state. The focus stays on the same control (matched by its data-* key), else the sheet's first button.
+function repaintSheet(){
+  if(!$('sheet').classList.contains('on')||!sheetRe)return;
+  const a=document.activeElement, inS=!!a&&$('sheetB').contains(a);
+  const key=inS?[...a.attributes].map(x=>x.name).find(x=>x.startsWith('data-')):null, val=key?a.getAttribute(key):null;
+  repainting=true;try{sheetRe()}finally{repainting=false}
+  if(!$('sheet').classList.contains('on'))return; // the repaint closed it (a sign-in sheet once signed in): closeSheet placed the focus
+  if(!inS&&a&&a!==document.body&&document.contains(a))return; // the focus was not in the sheet's body (its title, the close): left alone
+  const same=key?[...$('sheetB').querySelectorAll(`[${key}]`)].find(x=>x.getAttribute(key)===val):null;
+  ((same&&!same.disabled)?same:$('sheet').querySelector('#sheetB button'))?.focus({preventScroll:true});
+}
 // focus after an action that rebuilds or closes what held it (director's ruling 2026-12-25): the control a sighted
 // player uses next in that view. The Walk button when the Dog view shows, else the Dog tab that leads to it.
 const shown=e=>!!e&&e.getClientRects().length>0;
@@ -1779,11 +1801,11 @@ function openHouse(n){
   if(isLive()){const x=fleet().find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast('Not open yet.');return}
     const h=home(), mine=!!h&&h.n===x.n, owner=N(liveState.me.paws)>0, full=x.cap>0&&x.sold>=x.cap;
     sheet(`No. ${x.n} ${x.name}`.trim(),`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${DH[x.st]}</b>: ${stWords(x.st,x.mirror)}.${x.sample?'':` <span class="small">${x.mirror?'(follows its real machine)':'(no reading from a machine yet)'}</span>`}</p></div>${x.sample?`<p class="small">${SIM_ROW}</p>`:''}<div class="px"><div class="kv">${x.mirror?'<span>Machine</span><span>Antminer L9</span>':''}<span>Paws sold</span><span>${x.sold} of ${x.cap}</span><span>Pack</span><span>${x.dogs} dog${x.dogs===1?'':'s'}</span></div></div><p class="small">${x.sample?'':'Your dog\'s status only mirrors this machine. '}Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Play mode: no money moves.</p>
-    <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner&&h?'<button class="btn" data-close>Your dog lives in No. '+h.n+'</button>':full?'<button class="btn" data-close>Full: pick another</button>':`<button class="btn main" data-movedh="${x.n}">${h?'Move my puppy here':'Make this my doghouse'}</button>`}<button class="btn cl" data-close>Close</button></div>`);return}
+    <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner&&h?'<button class="btn" data-close>Your dog lives in No. '+h.n+'</button>':full?'<button class="btn" data-close>Full: pick another</button>':`<button class="btn main" data-movedh="${x.n}">${h?'Move my puppy here':'Make this my doghouse'}</button>`}<button class="btn cl" data-close>Close</button></div>`,undefined,()=>openHouse(n));return}
   const x=FLEET.find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast(fit('10c','Not open yet: opens at 403 paws in No. 13.'));return}
   const mine=S.home===x.n, owner=S.paws>0;
   sheet(`No. ${x.n} ${x.name}`,`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${DH[x.st]}</b>: ${ST[x.st][1]}. <span class="small">(sample status)</span></p></div><div class="px"><div class="kv"><span>Machine</span><span>Antminer L9 ${x.g}G</span><span>Paws sold</span><span>${x.sold+(mine?S.paws:0)} of ${x.cap}</span><span>Pack</span><span>${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></div></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Proposed: if a machine is down for more than 48 hours, its dogs move to a doghouse with room.</p>
-  <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner?'<button class="btn" data-close>Your dog lives in No. '+S.home+'</button>':`<button class="btn main" data-movedh="${x.n}">Move my puppy here</button>`}<button class="btn cl" data-close>Close</button></div>`);
+  <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner?'<button class="btn" data-close>Your dog lives in No. '+S.home+'</button>':`<button class="btn main" data-movedh="${x.n}">Move my puppy here</button>`}<button class="btn cl" data-close>Close</button></div>`,undefined,()=>openHouse(n));
 }
 // Verify: says ONLY what exists. Whether the doghouse mirrors a real machine and its status in plain words;
 // proof data (hashrate, pool) is a placeholder line. No sample numbers here, in either mode.
@@ -1817,7 +1839,7 @@ function levelSheet(){
   const v=vm(), c=v.coins;if(!c||c.next===null)return;
   if(!home()){sheet('Pick a doghouse first','<p>Your dog lives in one doghouse. Pick one in the Village, then come back.</p><button class="btn main" data-close data-go="village">Open Village</button>');return}
   sheet(`Level ${c.level+1}`,`<p>Spend ${fmtC(c.next)} game coins on level ${c.level+1}? Your dog will dig ${fmtC(c.rate+COIN.step)} game coins a day.</p>`
-    +`<p class="small">${esc(PLAY_NUM)}</p><div class="row"><button class="btn main" data-lvconfirm="${c.level}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
+    +`<p class="small">${esc(PLAY_NUM)}</p><div class="row"><button class="btn main" data-lvconfirm="${c.level}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`,undefined,levelSheet);
 }
 const wLevelBought=(level,rate)=>`Level ${level}. Your dog digs ${fmtC(rate)} game coins a day.`; // W-11
 const wMissing=n=>`${fmtC(n)} more game coins to go.`; // W-7
@@ -1834,15 +1856,19 @@ async function liveLevel(from,b){
   // while the buy is out: aria-disabled, the disabled look (CSS), so the focused button keeps the focus (a disabled one
   // drops it to the page body); a second tap is refused (liveState.buying above, and the click handler)
   if(b){b.setAttribute('aria-disabled','true');b.setAttribute('aria-busy','true')}
+  // the reply closes the level sheet this buy was made in, never one the player opened since (D89 §2, as D88 item 3)
+  const own=b&&$('sheet').classList.contains('on')&&$('sheet').contains(b)?sheetSeq:-1;
   const r=await DL.buyLevel(from);
   if(b){b.removeAttribute('aria-disabled');b.removeAttribute('aria-busy')}
   if(r.reason==='busy'){ // the sheet stays open: its button is back, and so is the focus if it left
     if(b&&document.activeElement===document.body)b.focus({preventScroll:true});
     return;
   }
-  closeSheet();
+  const late=own!==sheetSeq;
+  if(late)render();else closeSheet(); // a sheet opened since stays, painted again from the fresh state below
+  if(late)repaintSheet();
   if(r.ok){
-    render();
+    if(!late)render();
     const m=liveState.me,L=N(r.data&&r.data.level),rate=m.coins?N(m.coins.rate_per_day):coinRate(L);
     toast(wLevelBought(L,rate));return;
   }
@@ -1974,7 +2000,7 @@ document.addEventListener('click',e=>{
     document.querySelectorAll('[data-authmode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.authmode===UI.authMode)));
     document.querySelectorAll('#authGo').forEach(x=>x.textContent=reg?'Sign up':'Log in');
     swapPass(reg)}
-  else if(b.hasAttribute('data-signin'))sheet('Sign in or sign up',`<p class="small" style="margin:0 0 10px">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</p>${authHTML()}<button class="btn" data-close>Not now</button>`);
+  else if(b.hasAttribute('data-signin'))sheet('Sign in or sign up',`<p class="small" style="margin:0 0 10px">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</p>${authHTML()}<button class="btn" data-close>Not now</button>`,undefined,()=>{if(isLive())closeSheet()}); // reopened while a sign-in was out: it closes once that sign-in lands
   else if(b.hasAttribute('data-signout')){signingOut=true;DL.signOut();signingOut=false;UI.walkMsg='';UI.pickLater=false;UI.pickSel=null;focusAcct();toast('Signed out. Back to the demo.')}
   else if(b.hasAttribute('data-reconnect'))DL.connect().then(r=>toast(r.ok?'Your dog is here. wow.':r.reason==='signed_out'?'Your sign-in ended. Sign in again.':r.reason==='account_changed'?reasonWords(r.reason,''):"Can't reach the game right now. Try again in a minute."));
   else if(b.hasAttribute('data-reloadhouses'))DL.loadDoghouses().then(r=>{if(!r.ok)toast("Can't reach the game right now. Try again in a minute.")});
@@ -2015,6 +2041,8 @@ document.addEventListener('submit',async e=>{
   const email=f.querySelector('#aEmail').value.trim(), pw=f.querySelector('#aPass').value, reg=UI.authMode==='register';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Type your email address.');f.querySelector('#aEmail').focus();return}
   if(pw.length<6){say('Passwords need at least 6 characters.');f.querySelector('#aPass').focus();return}
+  // the reply closes the sheet this form sits in, never one the player opened since (D89 §2, as D88 item 3)
+  const own=$('sheet').classList.contains('on')&&$('sheet').contains(f)?sheetSeq:-1;
   UI.authBusy=true;btn.disabled=true;btn.textContent=reg?'Signing up…':'Logging in…';say('');
   // Render's free plan sleeps: say so instead of leaving a silent button
   const wait=setTimeout(()=>say('Waking the game up. This can take up to a minute.',true),4000);
@@ -2024,7 +2052,7 @@ document.addEventListener('submit',async e=>{
     // D88 item 1: disabling the button dropped the focus to the page body (WebKit may still report the button itself), so a
     // failure hands it back to the button that was pressed, unless the player moved it elsewhere while waiting
     if(!r.ok){const fa=document.activeElement;if(!fa||fa===document.body||fa===btn)btn.focus({preventScroll:true})}}
-  if(r.ok){closeSheet();render();
+  if(r.ok){const late=own!==sheetSeq;if(!late)closeSheet();render();if(late){repaintSheet();if(!$('sheet').classList.contains('on')&&(!document.activeElement||document.activeElement===document.body))focusAcctBox();toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
     // the sheet's opener (the account box's button) was rebuilt while signing in, so closeSheet found nothing to return to:
     // the focus goes to the account box itself (D88 item 2, replacing D87's "Sign out")
     const fa=document.activeElement;if(!fa||fa===document.body||$('sheet').contains(fa))focusAcctBox();
