@@ -71,9 +71,12 @@
   /* Phone width (D89 overflow pass, same approach as buy.html 69d2fa1). At 360-375 px the stats band's
      two 1fr columns took their minimum from the widest figure ("6,000+" in 1.9rem mono plus 18 px side
      padding), 153 px each, and pushed the page 17 px wide. minmax(0,1fr) holds the columns to the page;
-     below 560 px the tiles' side padding and the figure shrink so the figure still fits inside its tile. */
+     below 560 px the tiles' side padding and the figure shrink. Two tiles a row fit the figure and keep
+     the labels readable down to ~390 px only (at 375 a label column is 98 px, at 320 "6,000+" spills its
+     98 px tile), so below 380 px the band is one tile a row. */
   @media(max-width:900px){.ent-band{grid-template-columns:repeat(2,minmax(0,1fr));}}
   @media(max-width:560px){.eb-stat{padding:18px 10px;}.eb-num{font-size:1.6rem;}}
+  @media(max-width:380px){.ent-band{grid-template-columns:minmax(0,1fr);}}
 </style>
 </head>
 <body>
