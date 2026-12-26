@@ -113,9 +113,26 @@ svg{display:block}
 .connline{margin:6px 0 0;text-align:center;font:700 14px/1.3 var(--sans);color:var(--g)}
 .views{flex:1;overflow-y:auto;overscroll-behavior:contain}
 /* the "simulated data" strip: in normal flow between the header and the scrolling views (and above the
-   signed-in pick), so no scrolled screen shows a replayed status without it; nothing lies under it, no close button */
+   signed-in pick), so no scrolled screen shows a replayed status without it; nothing lies under it.
+   Roman, 2026-12-26: it and the mode label each carry a close control; closed stays closed on this device */
 .sim{flex:none;margin:0;padding:3px 8px 6px;background:var(--N);color:var(--W);border:0;border-top:4px solid var(--Y);font:600 14px/17px var(--sans)}
 .sim b{font-weight:900}
+.simrow{flex:none;position:relative}
+.modewrap{display:flex;justify-content:center;align-items:center;gap:2px;margin:8px 0 0}
+.modewrap .modeline{margin:0}
+.modewrap[hidden],.simrow[hidden]{display:none}
+/* the close control: a drawn cross in a 44 px square; the mode label's sits beside it without growing the header */
+.xbtn{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-8px 0;padding:0;border:0;background:none;color:var(--C);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.xbtn:focus-visible{outline:3px solid var(--Y);outline-offset:-6px;box-shadow:none!important}
+.xbtn .xg{display:block;width:14px;height:14px;background:currentColor;clip-path:polygon(0 14%,14% 0,50% 36%,86% 0,100% 14%,64% 50%,100% 86%,86% 100%,50% 64%,14% 100%,0 86%,36% 50%)}
+/* the strip's cross sits over its first line's end: a float made by CSS keeps that one line short (the strip's
+   text is rebuilt on every render, so the room is kept by a pseudo-element, not by markup) */
+/* the mode label's cross takes 28 px of the row, so the label stays on one line at 360 px; its 44 px hit area
+   reaches 8 px to each side over nothing that can be tapped */
+.modewrap .xbtn{position:relative;width:28px}
+.modewrap .xbtn::before{content:"";position:absolute;top:0;bottom:0;left:-8px;right:-8px}
+.simrow .sim::before{content:"";float:right;width:28px;height:17px}
+.simx{position:absolute;top:0;right:0;margin:0;align-items:flex-start;padding-top:8px;color:var(--W)}
 .view{display:none;padding:0 16px 24px}
 .view.on{display:block}
 .view>.small,.view>.lead,.view>.pm,.view .onsoil{color:var(--onsoil)}
@@ -384,10 +401,10 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <span class="chip where" id="where"></span>
         <span class="chips"><span class="chip" id="treatsChip" title="Treats"></span><span class="chip" id="streakChip" title="Streak"></span></span>
       </div>
-      <p class="modeline" id="modeLine">Demo · play mode · no real money</p>
+      <div class="modewrap" id="modeWrap"><p class="modeline" id="modeLine">Demo · play mode · no real money</p><button type="button" class="xbtn" data-dismiss="mode" aria-label="Close" aria-describedby="modeLine"><span class="xg" aria-hidden="true"></span></button></div>
       <p class="connline" id="connLine" hidden></p>
     </header>
-    <p class="sim" id="simBand" hidden></p>
+    <div class="simrow" id="simRow" hidden><p class="sim" id="simBand" hidden></p><button type="button" class="xbtn simx" data-dismiss="sim" aria-label="Close" aria-describedby="simBand"><span class="xg" aria-hidden="true"></span></button></div>
     <div class="views">
       <section class="view on" id="v-dog" aria-label="Dog">
         <h2 class="sr">Dog</h2>
@@ -1419,6 +1436,7 @@ function render(){
   $('liveOff').hidden=!live;
   // ONE honest label: Demo, or your account; both in play mode with no real money
   $('modeLine').textContent=live?'Your account · play mode · no real money':'Demo · play mode · no real money';
+  $('modeWrap').hidden=closedText('mode');
   const conn=live||!DL.hasSession()?'':liveState.connecting?'Connecting to your account…':liveState.failed?'Your account is out of reach right now, so this is the demo.':'';
   $('connLine').textContent=conn;$('connLine').hidden=!conn;
   $('where').textContent=h?`No. ${h.n} ${h.name}`.trim():'no doghouse yet';
@@ -1514,7 +1532,7 @@ function render(){
   document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.v===S.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
   // on the two views that show a doghouse's status; Shop and Profile show none
-  const band=sim&&(S.view==='dog'||S.view==='village');$('simBand').hidden=!band;$('simBand').innerHTML=band?simNote():'';
+  const band=sim&&(S.view==='dog'||S.view==='village');$('simBand').hidden=!band;$('simBand').innerHTML=band?simNote():'';$('simRow').hidden=!band||closedText('sim');
   renderOnb();
   lockBehind();
   save();
@@ -1702,7 +1720,7 @@ var acctHtml=null; // the account box's last markup (D88 item 2); var, so a rend
 // the onboarding overlay is up for the demo onboarding, or for a signed-in player with no dog yet (live pick)
 const livePickOn=()=>isLive()&&!liveState.me.has_dog&&!UI.pickLater;
 const onbOn=()=>!!S.onb||livePickOn();
-function lockBehind(){const sh=$('sheet').classList.contains('on'),ob=onbOn(),on=ob||sh;document.querySelector('.demo').toggleAttribute('inert',sh);document.querySelectorAll('.phone>.top,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!ob||sh)}
+function lockBehind(){const sh=$('sheet').classList.contains('on'),ob=onbOn(),on=ob||sh;document.querySelector('.demo').toggleAttribute('inert',sh);document.querySelectorAll('.phone>.top,.phone>.simrow,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!ob||sh)}
 // one bottom sheet; a sheet opened from inside the sheet (Verify) keeps the first opener, so focus goes home on close
 // sheetSeq: moves on whenever the sheet shows something else or closes, so a late reply can tell its own sheet from one
 // the player opened since (D88 item 3)
@@ -1712,6 +1730,13 @@ function closeSheet(){if(!$('sheet').classList.contains('on'))return;sheetSeq++;
 // focus after an action that rebuilds or closes what held it (director's ruling 2026-12-25): the control a sighted
 // player uses next in that view. The Walk button when the Dog view shows, else the Dog tab that leads to it.
 const shown=e=>!!e&&e.getClientRects().length>0;
+// Roman, 2026-12-26: the mode label and the "simulated data" strip can be closed by the player, and a closed one stays
+// closed on this device (one key per text). The focus then goes to the next control after it, never the page body.
+const DISMISS={mode:'wowsuch_dogs_closed_modeline',sim:'wowsuch_dogs_closed_simband'},closedHere=new Set();
+const closedText=k=>{if(closedHere.has(k))return true;try{return localStorage.getItem(DISMISS[k])==='1'}catch(e){return false}};
+function dismissText(b){const k=b.dataset.dismiss,row=b.parentElement;if(!DISMISS[k])return;closedHere.add(k);try{localStorage.setItem(DISMISS[k],'1')}catch(e){}
+  row.hidden=true;const nx=[...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].find(n=>(row.compareDocumentPosition(n)&4)&&!n.disabled&&n.getAttribute('tabindex')!=='-1'&&!n.closest('[inert],[hidden]')&&shown(n));
+  (nx||document.querySelector(".tabs [aria-current='page']"))?.focus({preventScroll:true})}
 function focusWalk(){const w=$('walkBtn');(shown(w)?w:document.querySelector(".tabs [data-v='dog']"))?.focus({preventScroll:true})}
 // the first button of the rebuilt account box (Profile), when no overlay is over it
 function focusAcct(){const a=$('acct').querySelector('button');if(!onbOn()&&shown(a))a.focus({preventScroll:true})}
@@ -1904,6 +1929,7 @@ document.addEventListener('click',e=>{
   // aria-disabled and still explains itself, so this is scoped to the three buttons that wait on a call
   if(b.getAttribute('aria-disabled')==='true'&&(b.id==='feedBtn'||b.id==='tempBtn'||b.hasAttribute('data-lvconfirm')))return;
   if(b.dataset.v)go(b.dataset.v);
+  else if(b.dataset.dismiss)dismissText(b);
   else if(b.id==='walkBtn'){if(isLive())liveWalk();else walk()}
   else if(b.id==='petBtn')pet();
   else if(b.id==='feedBtn'){if(isLive())liveFeed();else demoFeed()}
