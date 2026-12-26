@@ -511,7 +511,6 @@ const FEED_PET_TEXT_DRAFT={
   fedToday:'Fed today',
   fedToast:'Yum! Your dog is happy.',
   notEnough:'You need 2 treats to feed your dog. Walk to get more.',
-  feedAria:'Feed your dog for 2 treats',
   petAria:'Pet your dog'
 };
 // The price (option (ii) of the design note 2026-12-24), and how long the face holds in the Demo (signed in: the game's fed_until)
@@ -1392,7 +1391,7 @@ function paintFeed(v,live){
   const out=live&&liveState.feeding;
   b.disabled=!out&&(v.fed||short);
   if(out)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
-  if(v.fed)b.removeAttribute('aria-label');else b.setAttribute('aria-label',T.feedAria);
+  b.removeAttribute('aria-label'); // the shown label is the spoken name in every state (wording W2 (a), 2026-12-26)
   if(live&&liveState.feeding)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy'); // "true", as Level up: an empty value reads as not busy
   $('feedNote').textContent=short?T.notEnough:'';$('feedNote').hidden=!short||v.noFeed;
 }
