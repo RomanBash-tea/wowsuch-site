@@ -2056,7 +2056,7 @@ document.addEventListener('submit',async e=>{
     // D88 item 1: disabling the button dropped the focus to the page body (WebKit may still report the button itself), so a
     // failure hands it back to the button that was pressed, unless the player moved it elsewhere while waiting
     if(!r.ok){const fa=document.activeElement;if(!fa||fa===document.body||fa===btn)btn.focus({preventScroll:true})}}
-  if(r.ok){const late=own!==sheetSeq;if(!late)closeSheet();render();if(late){repaintSheet();if(!$('sheet').classList.contains('on')&&(!document.activeElement||document.activeElement===document.body))focusAcctBox();toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
+  if(r.ok){const late=own!==sheetSeq;if(!late)closeSheet();render();if(late){repaintSheet();const fl=document.activeElement;if(!$('sheet').classList.contains('on')&&(!fl||fl===document.body||$('sheet').contains(fl)))focusAcctBox();toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
     // the sheet's opener (the account box's button) was rebuilt while signing in, so closeSheet found nothing to return to:
     // the focus goes to the account box itself (D88 item 2, replacing D87's "Sign out")
     const fa=document.activeElement;if(!fa||fa===document.body||$('sheet').contains(fa))focusAcctBox();
