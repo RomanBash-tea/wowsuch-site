@@ -142,6 +142,36 @@
     }
     t.addEventListener("click", toggle);
     t.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") toggle(e); });
+    function shut() {
+      d.classList.remove("open");
+      t.setAttribute("aria-expanded", "false");
+    }
+    /* The focus leaving the open dropdown (Tab past its last link, Shift+Tab before the toggle)
+       closes it; the focus stays where it went. A focus that leaves with no destination (Safari
+       skips links on Tab, so Shift+Tab from the toggle leaves the page) is judged a tick later:
+       closed if the focus ended outside the dropdown, unless a pointer was just pressed inside it.
+       Safari does not focus a pressed link, so that press also takes the focus away with no
+       destination, and closing then would hide the link under the pointer before its click.
+       Switching to another window keeps the focused element, so it keeps the dropdown open. */
+    var pressedAt = 0;
+    d.addEventListener("pointerdown", function () { pressedAt = Date.now(); });
+    d.addEventListener("focusout", function (e) {
+      if (!d.classList.contains("open")) return;
+      if (e.relatedTarget) { if (!d.contains(e.relatedTarget)) shut(); return; }
+      setTimeout(function () {
+        if (d.classList.contains("open") && Date.now() - pressedAt > 600 && !d.contains(document.activeElement)) shut();
+      }, 0);
+    });
+    /* Escape closes it. The focus goes back to the toggle when it was inside the dropdown or had
+       nowhere to be (the body); a focus already elsewhere (the burger, after the phone menu's own
+       Escape handler above ran first) stays there. */
+    document.addEventListener("keydown", function (e) {
+      if ((e.key === "Escape" || e.key === "Esc") && d.classList.contains("open")) {
+        var a = document.activeElement;
+        shut();
+        if (!a || a === document.body || d.contains(a)) t.focus({ preventScroll: true });
+      }
+    });
   });
   document.addEventListener("click", function (e) {
     if (!e.target.closest(".has-drop")) {
