@@ -227,8 +227,9 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 /* feed and pet (design note 2026-12-24): the Feed button, the see-through button over the dog and its heart */
 .btn.feed{display:block;width:calc(100% - 12px);margin:0 8px 10px 4px;font-size:17px}
 .btn.feed[hidden],.feednote[hidden]{display:none}
-.petbtn{position:absolute;left:128px;top:260px;width:112px;height:96px;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.petbtn,.dhbtn{position:absolute;left:128px;top:260px;width:112px;height:96px;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .petbtn:focus-visible{box-shadow:none!important;outline-offset:0}
+.dhbtn{left:256px;top:208px;width:144px;height:112px} /* the doghouse below its plaque, clear of the Verify button and the dog; inside the scene at 360 px */
 .heart{position:absolute;left:232px;top:250px;width:28px;height:24px;fill:#b13e53;filter:drop-shadow(0 0 1px #fff) drop-shadow(2px 2px 0 var(--K));opacity:0;pointer-events:none}
 .heart.go{animation:heartup 1.3s steps(8)}
 @keyframes heartup{0%{opacity:0;transform:translateY(8px)}15%,70%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
@@ -420,6 +421,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
             <span class="saytail" data-px="tail" aria-hidden="true"></span>
             <div class="plus" id="plus">+10</div>
             <button type="button" class="petbtn" id="petBtn"></button>
+            <button type="button" class="dhbtn" id="dhBtn" aria-labelledby="where" hidden></button>
             <svg class="heart" id="heart" viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg>
           </div>
           <div class="phr" id="phr" aria-hidden="true"></div>
@@ -1373,7 +1375,7 @@ function drawScene(v,d,st,h){
   const pl=$('plaque');
   const want=h?`<b>No. ${h.n}</b><button class="vbtn" data-verify="${h.n}">${PX.glyph.look}Verify</button>`:'';
   if(pl.dataset.k!==want){pl.innerHTML=want;pl.dataset.k=want}
-  pl.hidden=!h;
+  pl.hidden=!h;$('dhBtn').hidden=!h; // the doghouse itself leads to its card in the Village (D88 item 18); its name is the top chip's
 }
 // the streak hero: counter + flame, 7 pips toward the +30 bonus (every 7th day in a row), the freeze shield.
 // Pips follow the walk logic: a walk that makes the streak a multiple of 7 pays +30, so after it all 7 are lit.
@@ -1728,6 +1730,14 @@ function nextDay(){
   const m=night(d);if(MONEY_LAYER)toast(m.net<=0?'Night dig: electricity cost more than the dig. 0 in, 0 out.':m.h>0?`Night dig: +${num(m.you.doge,4)} DOGE to your piggy bank.`:'Night dig done. Guest puppies don\'t dig.');
 }
 function go(v){S.view=v;render();document.querySelector('.views').scrollTop=0}
+// D88 item 18: a tap on the doghouse in the scene goes to the same doghouse in the Village tab (the view that already exists):
+// its card scrolled to the middle and focused; a card that is not there (the village did not load): the Village tab's button
+function toHouse(){
+  const h=home();go('village');const e=h&&document.querySelector(`[data-dh="${h.n}"]`);
+  if(!e){document.querySelector(".tabs [data-v='village']").focus({preventScroll:true});return}
+  const v=document.querySelector('.views'),r=e.getBoundingClientRect(),q=v.getBoundingClientRect();v.scrollTop+=r.top-q.top-(q.height-r.height)/2;
+  e.focus({preventScroll:true});
+}
 let opener=null;
 var acctHtml=null; // the account box's last markup (D88 item 2); var, so a render before this line finds it declared
 // the onboarding overlay is up for the demo onboarding, or for a signed-in player with no dog yet (live pick)
@@ -1945,6 +1955,7 @@ document.addEventListener('click',e=>{
   if(b.getAttribute('aria-disabled')==='true'&&(b.id==='feedBtn'||b.id==='tempBtn'||b.hasAttribute('data-lvconfirm')))return;
   if(b.dataset.v)go(b.dataset.v);
   else if(b.dataset.dismiss)dismissText(b);
+  else if(b.id==='dhBtn')toHouse();
   else if(b.id==='walkBtn'){if(isLive())liveWalk();else walk()}
   else if(b.id==='petBtn')pet();
   else if(b.id==='feedBtn'){if(isLive())liveFeed();else demoFeed()}
