@@ -1841,7 +1841,9 @@ const shown=e=>!!e&&e.getClientRects().length>0;
 const DISMISS={mode:()=>isLive()?'wowsuch_dogs_closed_modeline_account':'wowsuch_dogs_closed_modeline_demo',sim:()=>'wowsuch_dogs_closed_simband'},closedHere=new Set();
 const closedText=k=>{const key=DISMISS[k]();if(closedHere.has(key))return true;try{return localStorage.getItem(key)==='1'}catch(e){return false}};
 function dismissText(b){const k=b.dataset.dismiss,row=b.parentElement;if(!DISMISS[k])return;const key=DISMISS[k]();closedHere.add(key);try{localStorage.setItem(key,'1')}catch(e){}
-  row.hidden=true;const nx=[...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].find(n=>(row.compareDocumentPosition(n)&4)&&!n.disabled&&n.getAttribute('tabindex')!=='-1'&&!n.closest('[inert],[hidden]')&&shown(n));
+  // the phone's "Next day" (D88 item 16) follows the mode label in the header but is skipped: one Enter after the close
+  // must not move the demo day on; the focus lands where it does on live, the next control after the header row
+  row.hidden=true;const nx=[...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].find(n=>(row.compareDocumentPosition(n)&4)&&!n.disabled&&!n.hasAttribute('data-next')&&n.getAttribute('tabindex')!=='-1'&&!n.closest('[inert],[hidden]')&&shown(n));
   (nx||document.querySelector(".tabs [aria-current='page']"))?.focus({preventScroll:true})}
 function focusWalk(){const w=$('walkBtn');(shown(w)?w:document.querySelector(".tabs [data-v='dog']"))?.focus({preventScroll:true})}
 // the first button of the rebuilt account box (Profile), when no overlay is over it
