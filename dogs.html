@@ -115,7 +115,7 @@ svg{display:block}
 /* the "simulated data" strip: in normal flow between the header and the scrolling views (and above the
    signed-in pick), so no scrolled screen shows a replayed status without it; nothing lies under it.
    Roman, 2026-12-26: it and the mode label each carry a close control; closed stays closed on this device */
-.sim{flex:none;margin:0;padding:3px 8px 6px;background:var(--N);color:var(--W);border:0;border-top:4px solid var(--Y);font:600 14px/17px var(--sans)}
+.sim{flex:none;margin:0;padding:3px 8px 6px;background:var(--N);color:var(--W);border:0;border-top:4px solid var(--Y);font:600 14px/17px var(--sans);text-wrap:pretty}
 .sim b{font-weight:900}
 .simrow{flex:none;position:relative}
 .modewrap{display:flex;justify-content:center;align-items:center;gap:2px;margin:8px 0 0}
@@ -124,7 +124,10 @@ svg{display:block}
 /* the close control: a drawn cross in a 44 px square; the mode label's sits beside it without growing the header */
 .xbtn{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-8px 0;padding:0;border:0;background:none;color:var(--C);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .xbtn:focus-visible{outline:3px solid var(--Y);outline-offset:-6px;box-shadow:none!important}
-.xbtn .xg{display:block;width:14px;height:14px;background:currentColor;clip-path:polygon(0 14%,14% 0,50% 36%,86% 0,100% 14%,64% 50%,100% 86%,86% 100%,50% 64%,14% 100%,0 86%,36% 50%)}
+/* the ONE cross drawing (design review 2026-12-26, S1): 14 px, a 7x7 grid of 2 px squares, in the game's stepped pixels.
+   Used by the mode label's and the strip's close, and by the switched-off notice's close (switched-off.js, close variant,
+   which exists on this page only and borrows this class) */
+.xg{display:block;flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1H0zM5 0h2v1H5zM0 1h3v1H0zM4 1h3v1H4zM1 2h5v1H1zM2 3h3v1H2zM1 4h5v1H1zM0 5h3v1H0zM4 5h3v1H4zM0 6h2v1H0zM5 6h2v1H5z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1H0zM5 0h2v1H5zM0 1h3v1H0zM4 1h3v1H4zM1 2h5v1H1zM2 3h3v1H2zM1 4h5v1H1zM0 5h3v1H0zM4 5h3v1H4zM0 6h2v1H0zM5 6h2v1H5z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
 /* the strip's cross sits over its first line's end: a float made by CSS keeps that one line short (the strip's
    text is rebuilt on every render, so the room is kept by a pseudo-element, not by markup) */
 /* the mode label's cross takes 28 px of the row, so the label stays on one line at 360 px; its 44 px hit area
@@ -1732,9 +1735,11 @@ function closeSheet(){if(!$('sheet').classList.contains('on'))return;sheetSeq++;
 const shown=e=>!!e&&e.getClientRects().length>0;
 // Roman, 2026-12-26: the mode label and the "simulated data" strip can be closed by the player, and a closed one stays
 // closed on this device (one key per text). The focus then goes to the next control after it, never the page body.
-const DISMISS={mode:'wowsuch_dogs_closed_modeline',sim:'wowsuch_dogs_closed_simband'},closedHere=new Set();
-const closedText=k=>{if(closedHere.has(k))return true;try{return localStorage.getItem(DISMISS[k])==='1'}catch(e){return false}};
-function dismissText(b){const k=b.dataset.dismiss,row=b.parentElement;if(!DISMISS[k])return;closedHere.add(k);try{localStorage.setItem(DISMISS[k],'1')}catch(e){}
+// The mode label is two texts, "Demo · …" and "Your account · …": each has its own key, so each is seen at least once
+// (design review 2026-12-26, S2).
+const DISMISS={mode:()=>isLive()?'wowsuch_dogs_closed_modeline_account':'wowsuch_dogs_closed_modeline_demo',sim:()=>'wowsuch_dogs_closed_simband'},closedHere=new Set();
+const closedText=k=>{const key=DISMISS[k]();if(closedHere.has(key))return true;try{return localStorage.getItem(key)==='1'}catch(e){return false}};
+function dismissText(b){const k=b.dataset.dismiss,row=b.parentElement;if(!DISMISS[k])return;const key=DISMISS[k]();closedHere.add(key);try{localStorage.setItem(key,'1')}catch(e){}
   row.hidden=true;const nx=[...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].find(n=>(row.compareDocumentPosition(n)&4)&&!n.disabled&&n.getAttribute('tabindex')!=='-1'&&!n.closest('[inert],[hidden]')&&shown(n));
   (nx||document.querySelector(".tabs [aria-current='page']"))?.focus({preventScroll:true})}
 function focusWalk(){const w=$('walkBtn');(shown(w)?w:document.querySelector(".tabs [data-v='dog']"))?.focus({preventScroll:true})}

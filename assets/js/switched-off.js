@@ -97,7 +97,6 @@
       I + ".wowOffClose{display:flex;align-items:center;justify-content:center;gap:4px;padding-right:0}" +
       I + ".wowOffClose .wowOffT{flex:0 1 auto;min-width:0}" +
       I + " .wowOffX{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin:-10px 0}" +
-      I + " .wowOffX svg{width:12px;height:12px}" +
       "@media " + PHONE + "{" + I + ".wowOffClose{padding:6px 0 6px 16px;text-align:left;line-height:1.35}" +
       I + ".wowOffClose .wowOffT{flex:1 1 auto;text-wrap:pretty}" + I + " .wowOffX{margin:-6px 0}}";
     document.head.appendChild(s);
@@ -133,7 +132,11 @@
       x.className = "wowOffX";
       x.setAttribute("aria-label", CLOSE_NAME);
       x.setAttribute("aria-describedby", t.id);
-      x.appendChild(icon("M2 2L10 10M10 2L2 10"));
+      /* the dog page's one cross drawing (dogs.html .xg, a 14 px stepped pixel cross): this variant exists only there */
+      var g = document.createElement("span");
+      g.className = "xg";
+      g.setAttribute("aria-hidden", "true");
+      x.appendChild(g);
       x.addEventListener("click", closeIt);
       el.appendChild(t);
       el.appendChild(x);
