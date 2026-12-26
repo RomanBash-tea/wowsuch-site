@@ -489,6 +489,9 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <h2 class="t">Profile</h2>
         <div class="px acct" id="acct" tabindex="-1"></div>
         <div class="px"><div class="kv" id="profileKv"></div></div>
+        <!-- the phone's Demo block sits directly under the numbers it changes (design review 2026-12-25 S2; director's D88
+             item 16); the D89 small print stays the last thing on this tab -->
+        <div class="pdemo" id="demoPhone" hidden><h3 class="sub" id="demoHead" hidden></h3><div class="row"><button class="btn" data-preset="new">New shibe</button><button class="btn" data-preset="guest">Free player, day 20</button><button class="btn" data-preset="owner">Owner of a dog</button></div></div>
         <div class="px m"><b>Dog size</b><span class="v" id="sizeV"></span><div class="cells" id="sizeBar" data-money hidden aria-hidden="true"></div><span class="small" data-fit="2c">puppy 1–3 paws · dog 4–19 · big dog 20+</span></div>
         <h3 class="sub">Frens</h3>
         <p class="pm" style="margin:0 0 8px" data-fit="9">A fren and their dog join your doghouse as guests. +100 treats after their first walk, +300 after their first purchase. One level only.</p>
@@ -497,7 +500,6 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <div class="badges" id="badges"></div>
         <h3 class="sub">Little dictionary</h3>
         <div class="px"><table class="gloss" id="gloss"></table></div>
-        <div class="pdemo" id="demoPhone" hidden><h3 class="sub" id="demoHead" hidden></h3><div class="row"><button class="btn" data-preset="new">New shibe</button><button class="btn" data-preset="guest">Free player, day 20</button><button class="btn" data-preset="owner">Owner of a dog</button></div></div>
         <!-- director's D89 (2026-12-26): the three texts the player can close are always found again here, word for word,
              in plain small print: the switched-off notice (switched-off.js fills it while a switch-off is declared), the
              mode label (its own text: "Play mode: no money moves" is on this tab only when signed in), and the
