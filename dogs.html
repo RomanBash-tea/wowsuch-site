@@ -1953,7 +1953,7 @@ function authHTML(){
 }
 let lastOnb='';
 function renderOnb(){
-  const o=$('onb'),on=onbOn();o.classList.toggle('on',on);$('phone').classList.toggle('onbon',on);if(!on){lastOnb='';return}
+  const o=$('onb'),on=onbOn();o.classList.toggle('on',on);$('phone').classList.toggle('onbon',on);if(!on){o.querySelector('#authForm')?.remove();lastOnb='';return} // closed: no sign-in form left behind (D88 item 19)
   const lp=livePickOn();
   // signed in: the demo's pick, walk and sign-up steps are the real thing now, so they are skipped
   if(!lp&&isLive()&&S.step>=2&&S.step<=4)S.step=5;
