@@ -108,6 +108,10 @@ svg{display:block}
 .pnext::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
 .walk{scroll-margin-bottom:12px} /* after the phone's Next day, Walk is brought just into view (M2) */
 @media(min-width:900px){.pnext,.pdemo{display:none}} /* the desktop panel has these controls */
+/* the phone's Demo block (director's D88 item 16, S1 ruled): the three players only, stacked at full width, 16 px apart;
+   "Start over" stays on the desktop panel (on a phone "New shibe" does the same) */
+.pdemo .row{flex-direction:column;align-items:stretch;gap:16px}
+.pdemo .btn{margin:0}
 /* 2026-12-11, phone feedback: the "Much Village" caption stayed stuck at the bottom and looked broken.
    On a phone the page IS the phone frame: the "About this mock" panel (title, demo clock, presets) is not shown below it. */
 /* ---------- header: where + chips, then ONE mode label ---------- */
@@ -493,7 +497,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <div class="badges" id="badges"></div>
         <h3 class="sub">Little dictionary</h3>
         <div class="px"><table class="gloss" id="gloss"></table></div>
-        <div class="pdemo" id="demoPhone" hidden><h3 class="sub" id="demoHead" hidden></h3><div class="row"><button class="btn" data-restart>Start over</button><button class="btn" data-preset="new">New shibe</button><button class="btn" data-preset="guest">Free player, day 20</button><button class="btn" data-preset="owner">Owner of a dog</button></div></div>
+        <div class="pdemo" id="demoPhone" hidden><h3 class="sub" id="demoHead" hidden></h3><div class="row"><button class="btn" data-preset="new">New shibe</button><button class="btn" data-preset="guest">Free player, day 20</button><button class="btn" data-preset="owner">Owner of a dog</button></div></div>
         <!-- director's D89 (2026-12-26): the three texts the player can close are always found again here, word for word,
              in plain small print: the switched-off notice (switched-off.js fills it while a switch-off is declared), the
              mode label (its own text: "Play mode: no money moves" is on this tab only when signed in), and the
@@ -1772,7 +1776,7 @@ function toHouse(){
   e.focus({preventScroll:true});
 }
 // the phone's Demo block buttons (Profile) leave their view: back to the top, and the focus goes to the control used next:
-// Walk, or, when the onboarding opens over the view (Start over, New shibe), its first control (D88 item 16). renderOnb()
+// Walk, or, when the onboarding opens over the view (New shibe), its first control (D88 item 16). renderOnb()
 // cannot focus it itself: it runs while the overlay is still inert, and lockBehind() then makes the pressed button inert.
 function toTop(){document.querySelector('.views').scrollTop=0;
   if(onbOn())$('onb').querySelector('button:not([disabled])')?.focus({preventScroll:true});else $('walkBtn').focus({preventScroll:true})}
@@ -2054,7 +2058,6 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-livepick-later')){UI.pickLater=true;render();toast('Pick a doghouse any time in the Village.')}
   else if(b.id==='next')nextDay();
   else if(b.hasAttribute('data-next')){nextDay();nextToWalk()}
-  else if(b.hasAttribute('data-restart')){presetSet('new');toTop()}
   else if(b.id==='boost'&&MONEY_LAYER){S.boost=!S.boost;render();toast(S.boost?'Demo: coin prices ×1.25. Press Next day to bank a paying night.':'Demo: back to the design document\'s prices.')}
   else if(b.id==='reset'){presetSet('new')}
   else if(b.dataset.preset){presetSet(b.dataset.preset);if(b.closest('.pdemo'))toTop()}
