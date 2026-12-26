@@ -97,6 +97,9 @@ svg{display:block}
 /* below the two-column layout (900 px) the demo panel would stack under the phone frame: not shown at all, as on phones
    (2026-12-11; .98 so a fractional width under browser zoom cannot fall between the two rules) */
 @media(max-width:899.98px){.demo{display:none}}
+/* D88 item 7a: the phone frame's own main heading, read only where the desktop panel (and its h1) is hidden */
+.phone>h1.sr{display:none;margin:0}
+@media(max-width:899.98px){.phone>h1.sr{display:block}}
 /* 2026-12-11, phone feedback: the "Much Village" caption stayed stuck at the bottom and looked broken.
    On a phone the page IS the phone frame: the "About this mock" panel (title, demo clock, presets) is not shown below it. */
 /* ---------- header: where + chips, then ONE mode label ---------- */
@@ -143,6 +146,8 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .plaque b{font:900 16px/1 var(--sans);white-space:nowrap}
 .vbtn{display:inline-flex;align-items:center;gap:6px;border:0;min-height:34px;padding:4px 8px 6px;background:var(--s1);color:var(--W);font:800 14px/1 var(--sans);box-shadow:inset 0 -4px 0 var(--K),inset 4px 4px 0 var(--s2)}
 .vbtn:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--K)}
+/* D88 item 8: an invisible hit area at least 44 px high, centred on the 38 px button; the drawing does not change */
+.vbtn{position:relative}.vbtn::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,44px);transform:translateY(-50%)}
 /* the big dog's head is 6 units (24 px) taller: the speech box and its tail sit 16 px higher for it, the +10 beside its head */
 #scene[data-size=bigdog] .say{bottom:164px}#scene[data-size=bigdog] .saytail{top:220px}#scene[data-size=bigdog] .plus{left:206px;top:232px}
 /* the puppy is 24 px shorter than the dog: its speech box and tail sit 24 px lower, so the tail ends 8 px above its head as for the dog; its +10 drops with the head (2026-12-11) */
@@ -373,6 +378,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
   </aside>
 
   <main class="phone" id="phone" aria-label="Game">
+    <h1 class="sr">Much Village</h1>
     <header class="top">
       <div class="bar">
         <span class="chip where" id="where"></span>
@@ -384,6 +390,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
     <p class="sim" id="simBand" hidden></p>
     <div class="views">
       <section class="view on" id="v-dog" aria-label="Dog">
+        <h2 class="sr">Dog</h2>
         <div class="scene" id="scene">
           <div class="world">
             <svg id="sceneSvg" viewBox="0 0 112 96" width="448" height="384" shape-rendering="crispEdges" aria-hidden="true"></svg>
@@ -443,7 +450,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 
       <section class="view" id="v-profile" aria-label="Profile">
         <h2 class="t">Profile</h2>
-        <div class="px acct" id="acct"></div>
+        <div class="px acct" id="acct" tabindex="-1"></div>
         <div class="px"><div class="kv" id="profileKv"></div></div>
         <div class="px m"><b>Dog size</b><span class="v" id="sizeV"></span><div class="cells" id="sizeBar" data-money hidden aria-hidden="true"></div><span class="small" data-fit="2c">puppy 1–3 paws · dog 4–19 · big dog 20+</span></div>
         <h3 class="sub">Frens</h3>
@@ -1020,7 +1027,8 @@ const DL=(()=>{
       if(g!==gen)return staleRes();
       const r=fail(e,['already_walked','bad_local_date','date_before_last_walk','no_dog']);
       if(r.reason==='already_walked'){(state.me||m).walked_today=true;sealMe()}
-      if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'||r.reason==='no_dog')await fetchMe(g).catch(()=>{});
+      // a refusal's re-read has the call's own deadline; past it the refusal's sentence stands (D88 item 4)
+      if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'||r.reason==='no_dog')await fetchMe(g,CALL_LIMIT_MS).catch(()=>{});
       if(r.reason==='network'){
         // past the deadline (or the connection dropped) the game may have stored the walk: look at the dog ONCE (own limit)
         // before the page says anything. Walked -> the game's own words for a walk it already holds; otherwise the view's
@@ -1046,8 +1054,9 @@ const DL=(()=>{
     }catch(e){
       if(g!==gen)return staleRes();
       const r=fail(e,['owner_cannot_move','doghouse_not_open','no_such_doghouse']);
-      if(r.reason==='owner_cannot_move')await fetchMe(g).catch(()=>{});
-      if(r.reason==='doghouse_not_open'||r.reason==='no_such_doghouse')await housesRaw(g);
+      // a refusal's re-read has the call's own deadline; past it the refusal's sentence stands (D88 item 4)
+      if(r.reason==='owner_cannot_move')await fetchMe(g,CALL_LIMIT_MS).catch(()=>{});
+      if(r.reason==='doghouse_not_open'||r.reason==='no_such_doghouse')await housesRaw(g,CALL_LIMIT_MS);
       if(r.reason==='network'){
         // the reply may only have been lost: look at the dog ONCE (own limit) before the page says anything. It lives in the
         // doghouse named here -> the pick is done; the old doghouse, no dog, or the look fails too -> the network line
@@ -1139,7 +1148,8 @@ const DL=(()=>{
         if(g!==gen)return staleRes();
         return bought?{ok:true,data:{level:lvl()}}:r;
       }
-      if(['stale_level','at_top','not_enough_coins','no_dog'].includes(r.reason)){await fetchMe(g).catch(()=>{});if(g!==gen)return staleRes()}
+      // a refusal's re-read has the call's own deadline; past it the refusal's sentence stands (D88 item 4)
+      if(['stale_level','at_top','not_enough_coins','no_dog'].includes(r.reason)){await fetchMe(g,CALL_LIMIT_MS).catch(()=>{});if(g!==gen)return staleRes()}
       return r;
     }finally{endBusy('buying',g);emit()}
   }
@@ -1169,7 +1179,7 @@ const DL=(()=>{
       // past the deadline the feed may have been stored: that look has its own limit, and the view's words for a feed it
       // cannot see are true whether or not it was stored (D87 item 3)
       if(['already_fed','not_enough_treats','no_dog','bad_local_date','date_before_last_walk','lost_reply','network'].includes(r.reason)){
-        await fetchMe(g,r.reason==='network'||r.reason==='lost_reply'?READBACK_LIMIT_MS:0).catch(()=>{});
+        await fetchMe(g,r.reason==='network'||r.reason==='lost_reply'?READBACK_LIMIT_MS:CALL_LIMIT_MS).catch(()=>{}); // a refusal: the call's own deadline (D88 item 4)
         if(g!==gen)return staleRes();
         if((r.reason==='lost_reply'||r.reason==='network')&&!had&&state.me.fed_today&&state.me.local_date===ctx.local_date)return {ok:true,data:{treats:N(state.me.treats),fed_until:state.me.fed_until}};
       }
@@ -1199,7 +1209,7 @@ const DL=(()=>{
       // the game refused, or its answer was lost, or the call ran out of time (it may have been stored: one look under its
       // own limit, and the view's words for a puppy it cannot see are true either way, D87 item 3): show what it holds now
       if(['not_enough_treats','puppy_active','no_dog','lost_reply','network'].includes(r.reason)){
-        await fetchMe(g,r.reason==='network'||r.reason==='lost_reply'?READBACK_LIMIT_MS:0).catch(()=>{});
+        await fetchMe(g,r.reason==='network'||r.reason==='lost_reply'?READBACK_LIMIT_MS:CALL_LIMIT_MS).catch(()=>{}); // a refusal: the call's own deadline (D88 item 4)
         if(g!==gen)return staleRes();
         const p=state.me.puppy;
         if((r.reason==='lost_reply'||r.reason==='network')&&p&&p.ends_at&&p.ends_at!==before&&Date.parse(p.ends_at)>Date.now())return {ok:true,data:{treats:N(state.me.treats),...state.me.puppy}};
@@ -1256,11 +1266,12 @@ function vm(){
   const d=today();return {live:false,coins:coinsOf(),paws:S.paws,treats:S.treats,streak:streakNow(d),walked:S.last===d,dbl:isDouble(d),pack:S.home?packCount(S.home,d):0,freeze:freezeReady(d),walks:S.walks,best:S.best,pup:tempOn(d)?S.temp.to-d:0,fed:S.fedDate===d,noFeed:false};
 }
 function reasonWords(reason,what){
-  if(reason==='network')return `Can't reach the game right now. ${what} Try again in a minute.`;
+  // an empty `what` leaves no double space (D88 item 6)
+  if(reason==='network')return `Can't reach the game right now.${what?' '+what:''} Try again in a minute.`;
   if(reason==='lost_reply')return 'The game answered but the reply got lost. Check your dog before trying again.';
   if(reason==='account_changed')return 'The sign-in in this browser changed while that was on its way, so this page now follows the new one. Check your dog before trying again.';
   if(reason==='signed_out')return 'Your sign-in ended. Sign in again from Profile.';
-  return `Something went wrong on our side. ${what} Try again in a minute.`;
+  return `Something went wrong on our side.${what?' '+what:''} Try again in a minute.`;
 }
 function tzWords(){
   const p=DL.pinState();
@@ -1480,9 +1491,16 @@ function render(){
   $('piggyNote').textContent=!MONEY_LAYER?'':live?`Sample piggy bank, not your account: worth about ${usd(pv,3)}. Withdrawal (proposed): once a week, from 20 DOGE or 0.005 LTC.`:(S.paws>0?'':'Locked until you buy your own puppy; then it is yours. ')+`Worth about ${usd(pv,3)}. Withdrawal (proposed): once a week, from 20 DOGE or 0.005 LTC.`;
   $('topupBtn').disabled=!live&&(S.paws<=0||pv<5);$('withdrawBtn').disabled=!live&&(S.piggy.doge<20&&S.piggy.ltc<0.005||S.paws<=0);
   // profile: account box first
-  $('acct').innerHTML=live?`<p>Signed in as <b>${esc(liveState.email||'your account')}</b>. Play mode: no money moves.</p><button class="btn" data-signout>Sign out</button><p class="small" style="margin:8px 0 0">Signing out here also signs you out of the village game in this browser: it is the same account.</p>`
+  // D88 item 2: the box is rebuilt on every render; an unchanged box is left alone, and a changed one keeps the focus it
+  // held: the same control if it is still there, else the box itself (tabindex -1), never the page body
+  const acctBox=$('acct'), acctNow=live?`<p>Signed in as <b>${esc(liveState.email||'your account')}</b>. Play mode: no money moves.</p><button class="btn" data-signout>Sign out</button><p class="small" style="margin:8px 0 0">Signing out here also signs you out of the village game in this browser: it is the same account.</p>`
     :DL.hasSession()?`<p>${liveState.connecting?'Connecting to your account…':'Your account is out of reach right now, so this is the demo.'}</p><div class="row"><button class="btn main" data-reconnect>Try again</button><button class="btn" data-signout>Sign out</button></div>`
     :`<p>Demo: sample data, kept in this browser only.</p><button class="btn main" data-signin>Sign in or sign up</button>`;
+  if(acctNow!==acctHtml){
+    const fa=document.activeElement, held=fa!==acctBox&&acctBox.contains(fa), key=held&&['data-signout','data-reconnect','data-signin'].find(k=>fa.hasAttribute(k));
+    acctBox.innerHTML=acctHtml=acctNow;
+    if(held)((key&&acctBox.querySelector(`[${key}]`))||acctBox).focus({preventScroll:true});
+  }
   const pupRow=v.pup?`<span>Puppy friend</span><span>${days(v.pup)} left</span>`:'';
   $('profileKv').innerHTML=live?`<span>Your dog</span><span>${sizeOf(v.paws)}${v.paws?`, ${v.paws} paw${v.paws>1?'s':''}`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${v.treats}</span>${pupRow}<span>Streak</span><span>${v.streak}</span><span>Walks</span><span>${v.walks}</span><span>Streak freeze</span><span>${v.noDog?'—':v.freeze?'ready':'used this week'}</span>`
     :`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span>${pupRow}<span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
@@ -1573,8 +1591,10 @@ async function liveFeed(){
   // Feed kept the focus while the request was out (aria-disabled); a fed dog disables it now, which drops the focus (WebKit
   // still reports the disabled button as focused for a moment): give it to Feed if Feed is enabled, else to the Walk
   // button, unless the player moved it elsewhere
-  const fb=$('feedBtn'), fa=document.activeElement;
-  if(fa===document.body||(fa===fb&&fb.disabled))(fb.disabled?$('walkBtn'):fb).focus({preventScroll:true});
+  // A player who left the Dog view while the feed was out (WebKit does not focus a tab on a click, so the focus fell to
+  // the body when Feed was hidden): the selected tab's button (D88 item 5)
+  const fb=$('feedBtn'), fa=document.activeElement, ft=fb.disabled?$('walkBtn'):fb;
+  if(fa===document.body||(fa===fb&&fb.disabled))(shown(ft)?ft:document.querySelector('.tabs [aria-current=page]'))?.focus({preventScroll:true});
   if(r.ok){happyBurst();render();toast(FEED_PET_TEXT_DRAFT.fedToast);setTimeout(DL.refresh,1500);return}
   // a toast only: the note under Walk belongs to the walk, and nothing but a walk clears it
   if(r.reason==='bad_local_date'||r.reason==='date_before_last_walk'){toast(tzWords());return}
@@ -1613,11 +1633,13 @@ async function liveWalk(){
 // Live doghouse pick / move (the first pick gives a new player their dog)
 async function liveMove(n,b){
   if(liveState.moving)return;
-  const was=b&&b.textContent;
+  const was=b&&b.textContent, noDog=!liveState.me.has_dog;
   if(b){b.textContent=liveState.me.has_dog?'Moving…':'Saving…';b.setAttribute('aria-busy','true')}
+  // the sheet this pick was made in, if any: the reply closes that one only, never one the player opened since (D88 item 3)
+  const own=b&&$('sheet').classList.contains('on')&&$('sheet').contains(b)?sheetSeq:-1;
   const r=await DL.pickDoghouse(n);
   if(!r.ok&&b&&document.contains(b)){b.textContent=was;b.removeAttribute('aria-busy')} // the form is not rebuilt on a failure, so the label is put back here
-  closeSheet();
+  if(own===sheetSeq)closeSheet();
   if(r.ok){
     UI.pickLater=false;UI.pickSel=null;render();
     // a pick from the onboarding list: once the overlay is gone, focus goes to the Walk button (the Village behind is
@@ -1631,7 +1653,7 @@ async function liveMove(n,b){
   }
   if(r.reason==='busy')return;
   if(r.reason==='doghouse_not_open'||r.reason==='no_such_doghouse'){UI.pickSel=null;render()}
-  toast(r.reason==='owner_cannot_move'?'Your dog has paws, so it stays in its doghouse.':r.reason==='doghouse_not_open'?"That doghouse isn't open yet. Pick another one.":r.reason==='no_such_doghouse'?'That doghouse is gone. Pick another one.':reasonWords(r.reason,'Your dog did not move.'));
+  toast(r.reason==='owner_cannot_move'?'Your dog has paws, so it stays in its doghouse.':r.reason==='doghouse_not_open'?"That doghouse isn't open yet. Pick another one.":r.reason==='no_such_doghouse'?'That doghouse is gone. Pick another one.':reasonWords(r.reason,noDog?'':'Your dog did not move.')); // a player with no dog yet has no dog that did not move (D88 item 6)
 }
 // Live paw packs (play mode: no money)
 async function liveBuy(p,b){
@@ -1676,19 +1698,25 @@ function nextDay(){
 }
 function go(v){S.view=v;render();document.querySelector('.views').scrollTop=0}
 let opener=null;
+var acctHtml=null; // the account box's last markup (D88 item 2); var, so a render before this line finds it declared
 // the onboarding overlay is up for the demo onboarding, or for a signed-in player with no dog yet (live pick)
 const livePickOn=()=>isLive()&&!liveState.me.has_dog&&!UI.pickLater;
 const onbOn=()=>!!S.onb||livePickOn();
 function lockBehind(){const sh=$('sheet').classList.contains('on'),ob=onbOn(),on=ob||sh;document.querySelector('.demo').toggleAttribute('inert',sh);document.querySelectorAll('.phone>.top,.views,.tabs').forEach(e=>e.toggleAttribute('inert',on));$('onb').toggleAttribute('inert',!ob||sh)}
 // one bottom sheet; a sheet opened from inside the sheet (Verify) keeps the first opener, so focus goes home on close
-function sheet(t,html,kind){if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
-function closeSheet(){if(!$('sheet').classList.contains('on'))return;$('sheet').classList.remove('on','vfy');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus({preventScroll:true})}
+// sheetSeq: moves on whenever the sheet shows something else or closes, so a late reply can tell its own sheet from one
+// the player opened since (D88 item 3)
+let sheetSeq=0;
+function sheet(t,html,kind){sheetSeq++;if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
+function closeSheet(){if(!$('sheet').classList.contains('on'))return;sheetSeq++;$('sheet').classList.remove('on','vfy');lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus({preventScroll:true})}
 // focus after an action that rebuilds or closes what held it (director's ruling 2026-12-25): the control a sighted
 // player uses next in that view. The Walk button when the Dog view shows, else the Dog tab that leads to it.
 const shown=e=>!!e&&e.getClientRects().length>0;
 function focusWalk(){const w=$('walkBtn');(shown(w)?w:document.querySelector(".tabs [data-v='dog']"))?.focus({preventScroll:true})}
 // the first button of the rebuilt account box (Profile), when no overlay is over it
 function focusAcct(){const a=$('acct').querySelector('button');if(!onbOn()&&shown(a))a.focus({preventScroll:true})}
+// after Log in: the account box itself, not its "Sign out", where a stray Enter would sign the player out (D88 item 2)
+function focusAcctBox(){const a=$('acct');if(!onbOn()&&shown(a))a.focus({preventScroll:true})}
 
 // a doghouse card in the Village: what it is, what its status means, and where your dog can live
 function openHouse(n){
@@ -1934,10 +1962,14 @@ document.addEventListener('submit',async e=>{
   const wait=setTimeout(()=>say('Waking the game up. This can take up to a minute.',true),4000);
   const r=await DL.signIn(email,pw,reg);
   clearTimeout(wait);UI.authBusy=false;
-  if(document.contains(btn)){btn.disabled=false;btn.textContent=UI.authMode==='register'?'Sign up':'Log in'}
+  if(document.contains(btn)){btn.disabled=false;btn.textContent=UI.authMode==='register'?'Sign up':'Log in';
+    // D88 item 1: disabling the button dropped the focus to the page body (WebKit may still report the button itself), so a
+    // failure hands it back to the button that was pressed, unless the player moved it elsewhere while waiting
+    if(!r.ok){const fa=document.activeElement;if(!fa||fa===document.body||fa===btn)btn.focus({preventScroll:true})}}
   if(r.ok){closeSheet();render();
-    // the sheet's opener (the account box's button) was rebuilt while signing in, so closeSheet found nothing to return to
-    const fa=document.activeElement;if(!fa||fa===document.body||$('sheet').contains(fa))focusAcct();
+    // the sheet's opener (the account box's button) was rebuilt while signing in, so closeSheet found nothing to return to:
+    // the focus goes to the account box itself (D88 item 2, replacing D87's "Sign out")
+    const fa=document.activeElement;if(!fa||fa===document.body||$('sheet').contains(fa))focusAcctBox();
     toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
   say(r.signedIn?"You're signed in, but your dog didn't load. Try again from Profile in a minute."
     :({no_session:"The game didn't sign you in. Try logging in.",
