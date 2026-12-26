@@ -370,10 +370,10 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 </head>
 <body>
 <div class="stage">
-  <aside class="demo" aria-label="About this mock">
+  <aside class="demo" aria-label="About this demo">
     <div class="px intro">
       <h1>Much Village</h1>
-      <p class="sub">Dogs mock: the core of design document v0.7</p>
+      <p class="sub">Dogs demo: the core of design document v0.7</p>
       <p style="margin:0">Click through it as a player would: meet your puppy, pick a doghouse, tap Walk once a day for treats, keep the streak, help the pack goal. Each doghouse stands for one real Antminer L9.</p>
     </div>
     <div class="px card">
@@ -392,7 +392,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
       <h2>What this is</h2>
       <p class="small" style="margin:0 0 6px" data-fit="5a">Play mode. Sample doghouses and numbers taken from the design document's 28 Nov economics. No money moves and nothing is charged; progress stays in this browser only.</p>
       <p class="small" style="margin:0 0 6px" data-fit="5">Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, treats, streak, walks, the village, paw packs and the puppy friend then come from the game; the night dig, piggy bank, Moonrocket and frens stay sample.</p>
-      <p class="small" style="margin:0 0 6px">Not in this mock: real purchases, withdrawals, the 09:00 push, frens joining, the doghouse Telegram group.</p>
+      <p class="small" style="margin:0 0 6px">Not in this demo: real purchases, withdrawals, the 09:00 push, frens joining, the doghouse Telegram group.</p>
       <p class="small" style="margin:0">It sits beside the current village game, which is unchanged.</p>
     </div>
   </aside>
@@ -1969,7 +1969,7 @@ document.addEventListener('click',e=>{
   else if(b.hasAttribute('data-close')){closeSheet();if(b.dataset.go)go(b.dataset.go)}
   else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();toast('A puppy friend for 7 days. wow.')}
   else if(b.id==='topupBtn'){toast('One paw needs $5 in the piggy bank.')}
-  else if(b.id==='withdrawBtn'){toast('Withdrawals are not part of this mock.')}
+  else if(b.id==='withdrawBtn'){toast('Withdrawals are not part of this demo.')}
   else if(b.id==='inviteBtn'&&isLive())toast('Frens are sample only: no invite link in the live game yet.');
   else if(b.id==='inviteBtn'){const t='https://example.com/invite/shibe-'+(hash(S.walks+7)%9000+1000);let pr;try{pr=navigator.clipboard.writeText(t)}catch(err){pr=Promise.reject(err)}pr.then(()=>toast('Invite link copied (sample link).'),()=>toast('Sample invite link: '+t))}
   else if(b.dataset.pickdh){S.home=+b.dataset.pickdh;render()}
