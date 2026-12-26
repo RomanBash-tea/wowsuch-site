@@ -22,8 +22,14 @@
      goes away (hide()). It snaps, with no animation, and --wow-offnote-h follows it.
    - CLOSE (Roman, 2026-12-26, a second variant for the dog game only): a close control; once
      closed, the notice stays closed on this device for the same declared switch-off.
-   MODE picks between the two for the dog game. Above 600 px the notice looks as it did, except
-   that the dog game in CLOSE mode carries the close control at every width.
+   MODE picks between the two for the dog game; SITE_FOLD switches the fold on for the rest of the site.
+   Director's order D89 (2026-12-26): the dog game CLOSES (no fold on the dog page), and the rest of the
+   site keeps the notice exactly as it was (full, no fold, no close) until legal and Roman answer wording
+   entry W5, so the fold stays built but dark there. A close on the dog page is stored under a key no
+   other page reads. Above 600 px the notice looks as it did, except that the dog game in CLOSE mode
+   carries the close control at every width.
+   PRINT: on the dog page the notice's sentence is also kept, word for word, in the small print at the
+   bottom of the Profile tab (#wowSwitchedOffPrint) for as long as the switch-off is declared, closed or not.
 
    Loaded by core.js on every page that uses it, and directly by dogs.html. Self-contained:
    it brings its own style so it reads the same on the light pages and the dark dog page. */
@@ -39,19 +45,25 @@
   var TEXT = "Our machines are switched off for now, so a machine ordered today will not start " +
     "hashing within one business day. Our team tells you by email when it can start.";
 
-  /* The dog game's variant: "fold" (D88 item 17) or "close" (Roman's ask of 2026-12-26). The director picks. */
-  var MODE = "fold";
+  /* The dog game's variant: "fold" (D88 item 17) or "close" (Roman's ask of 2026-12-26).
+     The director picked "close" (D89, 2026-12-26). */
+  var MODE = "close";
+  /* The fold on every other page (D88 item 17): dark until legal and Roman answer W5 (director's D89). */
+  var SITE_FOLD = false;
   /* The folded line. Empty = TEXT itself, cut by the browser with an ellipsis (M1): no new word.
      Only an approved line goes here (wording entry W5). The second variant pictured for Roman is the
      approved text's own first clause, cut at its comma: "Our machines are switched off for now". */
   var FOLD_LINE = "";
   /* The close control's accessible name: the word the dog page's own "Close" buttons already carry
-     (the doghouse sheet and the Verify sheet). The control is a drawn cross; this word is spoken, never shown. */
+     (the doghouse sheet and the Verify sheet), followed by the notice's own words (aria-labelledby), so the
+     page's three closes can be told apart by ear with no new word (director's D89). The control is a drawn
+     cross; this word is spoken, never shown. */
   var CLOSE_NAME = "Close";
 
   var PHONE = "(max-width: 600px)";
   var DOGS = /\/dogs(\.html)?$/.test(location.pathname);
   var CLOSE_MODE = DOGS && MODE === "close";
+  var FOLD_ON = DOGS ? MODE === "fold" : SITE_FOLD;
   var FOLD_KEYS = { dogs: "wowsuch_offnote_folded_dogs", site: "wowsuch_offnote_folded_site" };
   var FOLD_KEY = DOGS ? FOLD_KEYS.dogs : FOLD_KEYS.site;
   var CLOSED_KEY = "wowsuch_offnote_closed";  /* localStorage: the declared instant the reader closed */
@@ -130,8 +142,9 @@
       var x = document.createElement("button");
       x.type = "button";
       x.className = "wowOffX";
+      x.id = ID + "X";
       x.setAttribute("aria-label", CLOSE_NAME);
-      x.setAttribute("aria-describedby", t.id);
+      x.setAttribute("aria-labelledby", x.id + " " + t.id);
       /* the dog page's one cross drawing (dogs.html .xg, a 14 px stepped pixel cross): this variant exists only there */
       var g = document.createElement("span");
       g.className = "xg";
@@ -141,7 +154,7 @@
       el.appendChild(t);
       el.appendChild(x);
       if (focused) x.focus({ preventScroll: true });
-    } else if (phone()) {
+    } else if (FOLD_ON && phone()) {
       el.className = "wowOffFold";
       var b = document.createElement("button");
       b.type = "button";
@@ -199,7 +212,16 @@
     syncHeight();
   }
 
+  /* The dog page's Profile small print: the same TEXT, while a switch-off is declared (shown or closed). */
+  function print(on) {
+    var p = document.getElementById(ID + "Print");
+    if (!p) return;
+    p.textContent = on ? TEXT : "";
+    p.hidden = !on;
+  }
+
   function show() {
+    print(true);
     if (CLOSE_MODE && closedFor(since)) { remove(document.getElementById(ID)); return; }
     if (document.getElementById(ID)) return;
     addStyle();
@@ -226,6 +248,7 @@
 
   function hide() {
     remove(document.getElementById(ID));
+    print(false);
     /* S4: a later switch-off is shown in full, and open, in both parts of the site */
     sSet(FOLD_KEYS.dogs, null);
     sSet(FOLD_KEYS.site, null);

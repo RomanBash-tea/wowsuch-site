@@ -139,6 +139,8 @@ svg{display:block}
 .view{display:none;padding:0 16px 24px}
 .view.on{display:block}
 .view>.small,.view>.lead,.view>.pm,.view .onsoil{color:var(--onsoil)}
+/* the Profile tab's small print (director's D89): no control, no heading */
+.view>.fine{margin:10px 0 0}
 .lead{margin:0 0 14px;font-weight:700}
 .pm{font-size:14px;margin:0 0 14px}
 h2.t{margin:22px 0 14px;font:400 24px/1.3 var(--title);color:var(--Y);text-shadow:3px 3px 0 var(--K)}
@@ -404,10 +406,10 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <span class="chip where" id="where"></span>
         <span class="chips"><span class="chip" id="treatsChip" title="Treats"></span><span class="chip" id="streakChip" title="Streak"></span></span>
       </div>
-      <div class="modewrap" id="modeWrap"><p class="modeline" id="modeLine">Demo · play mode · no real money</p><button type="button" class="xbtn" data-dismiss="mode" aria-label="Close" aria-describedby="modeLine"><span class="xg" aria-hidden="true"></span></button></div>
+      <div class="modewrap" id="modeWrap"><p class="modeline" id="modeLine">Demo · play mode · no real money</p><button type="button" class="xbtn" id="modeX" data-dismiss="mode" aria-label="Close" aria-labelledby="modeX modeLine"><span class="xg" aria-hidden="true"></span></button></div>
       <p class="connline" id="connLine" hidden></p>
     </header>
-    <div class="simrow" id="simRow" hidden><p class="sim" id="simBand" hidden></p><button type="button" class="xbtn simx" data-dismiss="sim" aria-label="Close" aria-describedby="simBand"><span class="xg" aria-hidden="true"></span></button></div>
+    <div class="simrow" id="simRow" hidden><p class="sim" id="simBand" hidden></p><button type="button" class="xbtn simx" id="simX" data-dismiss="sim" aria-label="Close" aria-labelledby="simX simBand"><span class="xg" aria-hidden="true"></span></button></div>
     <div class="views">
       <section class="view on" id="v-dog" aria-label="Dog">
         <h2 class="sr">Dog</h2>
@@ -480,6 +482,13 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <div class="badges" id="badges"></div>
         <h3 class="sub">Little dictionary</h3>
         <div class="px"><table class="gloss" id="gloss"></table></div>
+        <!-- director's D89 (2026-12-26): the three texts the player can close are always found again here, word for word,
+             in plain small print: the switched-off notice (switched-off.js fills it while a switch-off is declared), the
+             mode label (its own text: "Play mode: no money moves" is on this tab only when signed in), and the
+             "simulated data" strip (the same simNote() the strip shows, while it applies) -->
+        <p class="small fine" id="wowSwitchedOffPrint" hidden></p>
+        <p class="small fine" id="modePrint"></p>
+        <p class="small fine" id="simPrint" hidden></p>
       </section>
     </div>
     <nav class="tabs" aria-label="Screens">
@@ -1438,7 +1447,7 @@ function render(){
   ['next','reset'].forEach(id=>{$(id).disabled=live});document.querySelectorAll('[data-preset]').forEach(b=>{b.disabled=live});
   $('liveOff').hidden=!live;
   // ONE honest label: Demo, or your account; both in play mode with no real money
-  $('modeLine').textContent=live?'Your account · play mode · no real money':'Demo · play mode · no real money';
+  $('modeLine').textContent=$('modePrint').textContent=live?'Your account · play mode · no real money':'Demo · play mode · no real money';
   $('modeWrap').hidden=closedText('mode');
   const conn=live||!DL.hasSession()?'':liveState.connecting?'Connecting to your account…':liveState.failed?'Your account is out of reach right now, so this is the demo.':'';
   $('connLine').textContent=conn;$('connLine').hidden=!conn;
@@ -1536,6 +1545,8 @@ function render(){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+S.view));
   // on the two views that show a doghouse's status; Shop and Profile show none
   const band=sim&&(S.view==='dog'||S.view==='village');$('simBand').hidden=!band;$('simBand').innerHTML=band?simNote():'';$('simRow').hidden=!band||closedText('sim');
+  // the strip's sentence in the Profile small print, from the same source string, while it applies (director's D89)
+  $('simPrint').hidden=!sim;$('simPrint').innerHTML=sim?simNote():'';
   renderOnb();
   lockBehind();
   save();
