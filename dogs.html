@@ -777,7 +777,9 @@ const DL=(()=>{
       expires_at:p.expires_in?Date.now()+p.expires_in*1000:null,user_id:userId,email:email};
     saveSession(session);
   }
-  const CALL_LIMIT_MS=75000; // a cold start took 36.7 s (2026-12-06); a pick or a sign-in still silent after this ends as `network`
+  // a cold start took 36.7 s (2026-12-06); a pick or a sign-in still silent after this ends as `network`. 64 s = the 4 s
+  // before "Waking the game up. This can take up to a minute." shows, plus that minute, so the sentence stays true (D89 §2)
+  const CALL_LIMIT_MS=64000;
   const READBACK_LIMIT_MS=30000; // the one look at the dog after a pick, walk, feed, level or puppy call that timed out
   let refreshInFlight=null, refreshGen=-1;
   function refreshSession(){
@@ -1104,7 +1106,7 @@ const DL=(()=>{
      until that one has ended: refused -> this pack goes as usual; otherwise the dog is re-read and this tap reports
      what the game now holds. This tab only: two tabs or devices, or a reload, are not covered (162 option a). */
   const packsOut=new Map(); // user_id -> Promise<'answered'|'refused'|'unknown'>, never rejects
-  const PACK_WAIT_MS=75000; // a cold start took 36.7 s (2026-12-06); past this the tap gives up, and the next one waits again
+  const PACK_WAIT_MS=64000; // the call's own deadline (CALL_LIMIT_MS, D89 §2); past this the tap gives up, and the next one waits again
   async function settledPack(earlier,g){
     const before=N(state.me.paws);let t;
     const end=await Promise.race([earlier,new Promise(ok=>{t=setTimeout(ok,PACK_WAIT_MS,'unknown')})]);clearTimeout(t);chkGen(g);
