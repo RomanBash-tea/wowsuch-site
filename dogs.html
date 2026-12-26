@@ -1441,6 +1441,9 @@ function paintFeed(v,live){
   b.removeAttribute('aria-label'); // the shown label is the spoken name in every state (wording W2 (a), 2026-12-26)
   if(live&&liveState.feeding)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy'); // "true", as Level up: an empty value reads as not busy
   $('feedNote').textContent=short?T.notEnough:'';$('feedNote').hidden=!short||v.noFeed;
+  // the note is the button's description while it shows, so a screen reader says why Feed is off: the shown words only,
+  // the name stays the shown label (D89 §2). Removed when the note hides: a hidden element named here would still be read
+  if(short&&!v.noFeed)b.setAttribute('aria-describedby','feedNote');else b.removeAttribute('aria-describedby');
 }
 function render(){
   // Live claims a status only when the game sent one for the player's own doghouse
