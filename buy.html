@@ -84,6 +84,29 @@
   @media(max-width:900px){.contact-grid{grid-template-columns:1fr;}}
   .center-cta{text-align:center;margin-top:26px;}
   .seg .unit,.stepper .unit{font-family:var(--mono);font-weight:600;color:var(--ink-soft);font-size:.86rem;}
+  /* Phone width (D88 item 10). The page was ~600 px wide at 360-412 px in both engines:
+     (1) the cross-sell row kept four columns at every width (an inline style, which beat
+     components.css's one-column rule below 860 px); now four, two below 860 px, one below 560 px.
+     (2) the calculator's single column is 1fr, whose minimum is the content's min-content, so the
+     price table's unbreakable figures stretched the whole calculator to 460 px, and the
+     calculator's overflow:hidden then cut the table's right edge off. minmax(0,1fr) holds the
+     calculator to the page width; below 560 px the panels' side padding and the table's cells are
+     tightened so the table fits whole, up to 500 rigs at 360 px. */
+  .xsell.xsell-4{grid-template-columns:repeat(4,1fr);}
+  @media(max-width:860px){.xsell.xsell-4{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:560px){.xsell.xsell-4{grid-template-columns:1fr;}}
+  @media(max-width:1040px){.calc{grid-template-columns:minmax(0,1fr);}}
+  @media(max-width:560px){
+    .calc .inputs,.calc .results{padding:22px 16px;}
+    .scen-table th,.scen-table td{padding-left:4px;padding-right:4px;}
+    .scen-table td{font-size:.8rem;}
+    /* last resort, narrower than the table can get: it scrolls inside its panel instead of being cut */
+    .scen-wrap{overflow-x:auto;}
+  }
+  @media(max-width:350px){
+    .scen-table th,.scen-table td{padding-left:3px;padding-right:3px;}
+    .scen-table td{font-size:.72rem;}
+  }
 </style>
 </head>
 <body class="has-mobile-cta">
@@ -477,7 +500,7 @@
   <div class="sec-head center reveal"><span class="eyebrow">much options, very flexible</span>
     <h2>Other ways to mine with us</h2>
   </div>
-  <div class="xsell reveal" style="grid-template-columns:repeat(4,1fr)">
+  <div class="xsell xsell-4 reveal">
     <a class="xsell-card" href="rent-to-own.html"><div class="xs-ico">🪙</div><h3>Rent to own</h3><p>By the chip: from 12 chips (~$13.89/mo) over 18 months at 0%, repairs included.</p><span class="xs-go">Rent to own →</span></a>
     <a class="xsell-card" href="enterprise.html"><div class="xs-ico">🏭</div><h3>Enterprise &amp; colocation</h3><p>50+ machines or your own fleet — hosting, colocation, on-site repair and management.</p><span class="xs-go">Go enterprise →</span></a>
     <a class="xsell-card" href="lease.html"><div class="xs-ico">💵</div><h3>Lease &amp; earn</h3><p>Already own miners? Ship them to us — we run them, you're paid daily in USDC.</p><span class="xs-go">Lease &amp; earn →</span></a>
