@@ -2124,8 +2124,9 @@ document.querySelectorAll('[data-px]').forEach(e=>{const k=e.dataset.px;e.innerH
 Object.assign($('plaque').style,{left:PX.plaque.x+'px',top:PX.plaque.y+'px',width:PX.plaque.w+'px'});
 // a game session held on ARRIVAL (signed in on the Village) retires the demo onboarding in this browser, at any step it
 // was left on, before the first paint: the player already has an account, so a cold connect never shows demo steps, and
-// a session that ends later leaves Profile reachable for signing in again. One that signs up from INSIDE the onboarding
-// is not held on arrival, so it still ends at "What's next". (Refute rounds 1-2, 2026-12-11.)
+// a session that ends later leaves Profile reachable for signing in again. One that signs up from the onboarding's
+// sign-up step is not held on arrival, so it still ends at "What's next"; one that signs in or up from the first step's
+// "Sign in or sign up" sheet leaves the onboarding at once (the submit handler retires it).
 if(DL.hasSession()&&S.onb){S.onb=false;save()}
 render();
 // a held game session: try Live; any failure leaves the page in Demo, quietly
