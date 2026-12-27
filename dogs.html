@@ -1841,12 +1841,16 @@ async function livePuppy(){
   // disables it, which drops the focus (WebKit still reports the disabled button as focused for a moment): give it to the
   // button if it is enabled, else to the Walk button if shown, else to the selected tab's button (the player may have left
   // the Shop meanwhile: D89 §2), unless the player moved it elsewhere
-  const tb=$('tempBtn'), ta=document.activeElement, w=$('walkBtn');
-  if(ta===document.body||(ta===tb&&tb.disabled))(!tb.disabled&&shown(tb)?tb:shown(w)?w:document.querySelector('.tabs [aria-current=page]'))?.focus({preventScroll:true});
+  tempFocus();
   if(r.ok){toast('A puppy friend for 7 days. wow.');setTimeout(DL.refresh,1500);return}
   // the first two are the game's own sentences for these refusals (app/routers/dogs.py)
   toast(r.reason==='not_enough_treats'?'You need 300 treats for a puppy friend.':r.reason==='puppy_active'?'Your puppy friend is still here.'
     :r.reason==='no_dog'?'Pick a doghouse first. wow.':reasonWords(r.reason,''));
+}
+// after a puppy purchase (live or demo) the button may be disabled, which drops the focus to the page body
+function tempFocus(){
+  const tb=$('tempBtn'), ta=document.activeElement, w=$('walkBtn');
+  if(!ta||ta===document.body||(ta===tb&&tb.disabled))(!tb.disabled&&shown(tb)?tb:shown(w)?w:document.querySelector('.tabs [aria-current=page]'))?.focus({preventScroll:true});
 }
 function nextDay(){
   const d=today(), n=night(d);
@@ -2171,7 +2175,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.buy)buy(+b.dataset.buy);
   else if(b.dataset.confirm){const p=b.dataset.confirm;S.paws+=+p;closeSheet();render();document.querySelector(`[data-buy="${p}"]`)?.focus({preventScroll:true});toast(`Your ${sizeOf(S.paws)} has ${S.paws} paws. such dog.`)}
   else if(b.hasAttribute('data-close')){closeSheet();if(b.dataset.go)go(b.dataset.go)}
-  else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();toast('A puppy friend for 7 days. wow.')}
+  else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();tempFocus();toast('A puppy friend for 7 days. wow.')}
   else if(b.id==='topupBtn'){toast('One paw needs $5 in the piggy bank.')}
   else if(b.id==='withdrawBtn'){toast('Withdrawals are not part of this demo.')}
   else if(b.id==='inviteBtn'&&isLive())toast('Frens are sample only: no invite link in the live game yet.');
