@@ -761,6 +761,33 @@ const DL=(()=>{
   const clearStop=()=>{try{localStorage.removeItem(LS_STOP)}catch(e){}};
   const usable=s=>s&&s.access_token&&!(s.refresh_token&&tokDigest(String(s.refresh_token))===stoppedTok())?s:null;
   let session=usable(loadSession());
+  /* LS_DOG: the dog this device last saw for ONE account, kept only so that the picture is not empty while the page
+     connects: {u, size, level}. u = a short digest of the account (its user id, else its email), size = the drawing size
+     (0 puppy, 1 dog, 2 big dog), level = the game-coin level. Nothing else is kept: no paws, treats, streak or time.
+     Written from each answer that shows this account's dog (emit), removed when the game says there is no dog, on every
+     dropped session (a sign-out, a sign-in that could not be renewed), when the shared key moves to another account or is
+     emptied, and whenever it names an account other than the one being connected. Read only while connecting. */
+  const LS_DOG='wowsuch_dogs_last_seen';
+  const acctKey=s=>s&&s.user_id?tokDigest('u:'+String(s.user_id)):s&&s.email?tokDigest('e:'+String(s.email).trim().toLowerCase()):null;
+  const forgetDog=()=>{try{localStorage.removeItem(LS_DOG)}catch(e){}};
+  const readDog=()=>{try{return JSON.parse(localStorage.getItem(LS_DOG)||'null')}catch(e){return null}};
+  function keepDog(){
+    if(!state.on||!state.me||!session)return;
+    const u=acctKey(session);
+    if(!u||!state.me.has_dog){forgetDog();return}
+    const s=sizeOf(N(state.me.paws)), lv=N(state.me.coins&&state.me.coins.level);
+    const val=JSON.stringify({u,size:s==='big dog'?2:s==='dog'?1:0,level:Math.max(0,Math.floor(lv))});
+    try{if(localStorage.getItem(LS_DOG)!==val)localStorage.setItem(LS_DOG,val)}catch(e){}
+  }
+  // the record, only while this tab is connecting and only for the account being connected; any other account's record,
+  // or one of the wrong shape, is removed and nothing is drawn from it
+  function rememberedDog(){
+    if(!state.connecting||state.on||!session)return null;
+    const r=readDog();if(!r)return null;
+    const u=acctKey(session);
+    if(!u||!r||typeof r!=='object'||r.u!==u||![0,1,2].includes(r.size)||!Number.isInteger(r.level)||r.level<0){forgetDog();return null}
+    return {size:r.size,level:r.level};
+  }
   /* gen: the account generation. It moves on every 'moved', every dropSession (sign-out here, a 401 that ended the
      session) and every signIn. Each async call captures it before its first await; a result that comes back under
      another gen belongs to an account this tab no longer shows, so it is discarded (no state write) and the call
@@ -780,7 +807,7 @@ const DL=(()=>{
     const s=usable(loadSession()), valid=!!(s&&s.access_token);
     if(!session)return valid?(session=s,'adopted'):'same';
     if(!valid||(s.user_id&&session.user_id&&s.user_id!==session.user_id)){
-      gen++;dropReason=null;
+      gen++;dropReason=null;forgetDog();
       session=valid?s:null;
       Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false,gettingPuppy:false,feeding:false});
       setTimeout(()=>{emit();if(session)connect(true)},0);
@@ -792,7 +819,7 @@ const DL=(()=>{
   const state={on:false,connecting:false,failed:false,email:null,me:null,houses:null,walking:false,moving:false,buying:false,gettingPuppy:false,feeding:false};
   const listeners=new Set();
   const onStateChange=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
-  const emit=()=>{state.email=session&&session.email||null;listeners.forEach(fn=>fn(state))};
+  const emit=()=>{state.email=session&&session.email||null;keepDog();listeners.forEach(fn=>fn(state))};
 
   // same shape village.html writes; expires_in is a duration, so the deadline is fixed once, on arrival
   function applySession(p,userId,email){
@@ -920,6 +947,7 @@ const DL=(()=>{
   function dropSession(force,keepKey){
     if(keepKey&&session&&session.refresh_token){try{localStorage.setItem(LS_STOP,tokDigest(String(session.refresh_token)))}catch(e){}}
     if(force)clearStop();
+    forgetDog();
     gen++;dropReason=force?null:'signed_out';if(!keepKey)clearSession(force);session=null;
     Object.assign(state,{on:false,me:null,houses:null,failed:false,walking:false,moving:false,buying:false,gettingPuppy:false,feeding:false})}
   // error -> reason code; a 401 that survived the refresh ends the session
@@ -996,6 +1024,8 @@ const DL=(()=>{
     if(!session||!session.access_token)return Promise.resolve(notLive);
     if(connInFlight&&connGen===gen)return connInFlight;
     const g=gen;connGen=g;
+    // a record kept for another account is removed before anything is drawn from it
+    {const r=readDog();if(r&&(typeof r!=='object'||r.u!==acctKey(session)))forgetDog()}
     state.connecting=true;state.failed=false;emit();
     const p=(async()=>{
       try{const hp=housesRaw(g,CALL_LIMIT_MS);await fetchMe(g,CALL_LIMIT_MS);await hp;chkGen(g);state.on=true;if(!background||visitOwed===g)recordVisit();return {ok:true}}
@@ -1277,7 +1307,7 @@ const DL=(()=>{
     }finally{endBusy('gettingPuppy',g);emit()}
   }
   state.email=session&&session.email||null;
-  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,buyLevel,getPuppy,feed,recordVisit,dayCtx,pinState,
+  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,buyLevel,getPuppy,feed,recordVisit,dayCtx,pinState,rememberedDog,
     hasSession:()=>!!(session&&session.access_token)};
 })();
 const liveState=DL.state, onStateChange=DL.onStateChange;
@@ -1392,12 +1422,19 @@ function scenePhrases(st,d,walked,streak){
 let phKey='', burstT;
 // the picture alone. The minute tick calls it when the face turns, never render(): render() also saves this tab's demo (over a
 // walk made in another tab) and rebuilds the other views (which drops the keyboard focus)
+// while the page connects to a held session: the drawing size of the dog this device last saw for that account, or null.
+// That dog is drawn standing, with its drawing's own face, no dig site and no puppy friend; walks, feeds and pets of the
+// demo meanwhile neither change its face nor make it jump
+const REM_SZ=['puppy','dog','bigdog'];
+const remSize=()=>{const r=DL.rememberedDog();return r?REM_SZ[r.size]:null};
 function paintScene(v,st){
+  const rs=remSize();
+  if(rs){faceSt=st;faceKey=faceOf(st,v);$('sceneSvg').innerHTML=worldSVG(st,'idle',false,rs,'');return}
   const sz=dogSize(v.paws), mood=moodOf(st);faceSt=st;faceKey=faceOf(st,v);
   $('sceneSvg').innerHTML=worldSVG(st,mood,st==='dig',sz,mood==='happy'?'':facePatch(st,sz,faceKey))+(v.pup?friendSVG(mood):'');
 }
 function drawScene(v,d,st,h){
-  $('scene').dataset.size=dogSize(v.paws);paintScene(v,st);
+  $('scene').dataset.size=remSize()||dogSize(v.paws);paintScene(v,st);
   const key=[st,d,v.walked,v.streak,!!v.pup].join('|');
   if(key!==phKey){phKey=key;$('phr').innerHTML=phHTML(scenePhrases(st,d,v.walked,v.streak).filter(([,slot])=>!v.pup||slot<3),SLOTS,hash(d*7+(v.walked?1:0))%6)}
   // the plaque on the doghouse: its number and the Verify button
@@ -1609,7 +1646,7 @@ function celebrate(add,streak,d){
   // the jump follows the face, as happyBurst(): a dog at the vet keeps its bandaged drawing, so it does not jump. Read from
   // the status the walk's own render() paints next (as render() reads it), so a drawing that turns healthy there keeps the jump
   const h=home(), st=h?h.st:(isLive()?'nap':'dig');
-  const sc=$('scene');sc.classList.remove('walking');if(st!=='vet'){void sc.offsetWidth;sc.classList.add('walking')}
+  const sc=$('scene');sc.classList.remove('walking');if(st!=='vet'&&!remSize()){void sc.offsetWidth;sc.classList.add('walking')}
   // happy face + a burst of three phrases around the dog for 1.3 s, then back to work
   happyUntil=Date.now()+1300;
   $('burst').innerHTML=phHTML([['wow',0],['such walk',1],[streak>1?'so streak':'many treats',2]],BURST,hash(d)%6,' b');
@@ -1622,7 +1659,7 @@ let happyT;
 function happyBurst(){
   // the jump follows the face: a dog at the vet keeps its bandaged face (moodOf), so pet and feed do not make it jump
   // (nor does a walk: celebrate() follows the same rule)
-  const sc=$('scene');if(faceSt!=='vet'){sc.classList.remove('walking');void sc.offsetWidth;sc.classList.add('walking')}
+  const sc=$('scene');if(faceSt!=='vet'&&!remSize()){sc.classList.remove('walking');void sc.offsetWidth;sc.classList.add('walking')}
   happyUntil=Date.now()+1300;paintScene(vm(),faceSt);
   clearTimeout(happyT);happyT=setTimeout(()=>{if(!sc.classList.contains('bursting'))sc.classList.remove('walking');paintScene(vm(),faceSt)},1320);
 }
