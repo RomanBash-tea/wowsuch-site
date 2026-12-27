@@ -2059,7 +2059,8 @@ document.addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.target, msg=f.querySelector('#authErr'), btn=f.querySelector('#authGo');
   if(UI.authBusy)return;
-  const say=(t,info)=>{msg.textContent=t;msg.classList.toggle('info',!!info)};
+  // a late reply whose form is gone (the sheet closed meanwhile) shows the same sentence in the toast, not in a removed node
+  const say=(t,info)=>{if(!document.contains(msg)){toast(t);return}msg.textContent=t;msg.classList.toggle('info',!!info)};
   const email=f.querySelector('#aEmail').value.trim(), pw=f.querySelector('#aPass').value, reg=UI.authMode==='register';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){say('Type your email address.');f.querySelector('#aEmail').focus({preventScroll:true});return}
   if(pw.length<6){say('Passwords need at least 6 characters.');f.querySelector('#aPass').focus({preventScroll:true});return}
@@ -2081,7 +2082,8 @@ document.addEventListener('submit',async e=>{
   if(retire){S.onb=false;S.view='dog';save()}
   // focus lost: the body, the closed sheet, or a now hidden control
   const lost=()=>{const a=document.activeElement;return !a||a===document.body||(!$('sheet').classList.contains('on')&&$('sheet').contains(a))||!a.getClientRects().length};
-  const refocus=()=>{if(fromOnb&&!onbOn())focusWalk();else focusAcctBox()};
+  // the onboarding still up (the live doghouse pick after a sign-up with no dog): its first visible control
+  const refocus=()=>{if(fromOnb&&!onbOn())focusWalk();else if(onbOn())[...$('onb').querySelectorAll('button:not([disabled])')].find(shown)?.focus({preventScroll:true});else focusAcctBox()};
   if(r.ok){const late=own!==sheetSeq;if(!late)closeSheet();render();if(late){repaintSheet();if(!$('sheet').classList.contains('on')&&lost())refocus();toast(r.data.has_dog?'Signed in. Your dog is here. wow.':'Signed in. Now pick a doghouse. wow.');return}
     // the sheet's opener (the account box's button) was rebuilt while signing in, so closeSheet found nothing to return to:
     // the focus goes to the account box itself (D88 item 2, replacing D87's "Sign out")
