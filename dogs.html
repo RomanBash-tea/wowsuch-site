@@ -246,7 +246,10 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .btn.feed[hidden],.feednote[hidden]{display:none}
 .petbtn,.dhbtn{position:absolute;left:128px;top:260px;width:112px;height:96px;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .petbtn:focus-visible{box-shadow:none!important;outline-offset:0}
-.dhbtn{left:256px;top:208px;width:144px;height:112px} /* the doghouse below its plaque, clear of the Verify button and the dog; inside the scene at 360 px */
+/* the doghouse below its plaque, clear of the Verify button and the dog; it ends 20 px above the doghouse's foot, so the
+   temporary puppy standing there stays outside it, and its right edge stops at the scene's edge below 352 px (the world is
+   centred in the scene, so the visible right edge is 32 px past half the screen) */
+.dhbtn{left:256px;top:208px;width:min(144px,calc(50vw - 32px));height:92px}
 .heart{position:absolute;left:232px;top:250px;width:28px;height:24px;fill:#b13e53;filter:drop-shadow(0 0 1px #fff) drop-shadow(2px 2px 0 var(--K));opacity:0;pointer-events:none}
 .heart.go{animation:heartup 1.3s steps(8)}
 @keyframes heartup{0%{opacity:0;transform:translateY(8px)}15%,70%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
@@ -2251,7 +2254,10 @@ setInterval(()=>{const m=isLive()&&liveState.me, v=vm();
   else if(over&&now>=pupNext){pupNext=now+pupWait;pupWait=Math.min(pupWait*2,57e4);DL.refresh()}},60000);
 // the view re-renders on every data-layer change; a session that ends mid-call is said once, in plain words
 let wasLive=false, signingOut=false;
-onStateChange(st=>{const now=st.on&&!!st.me;if(wasLive&&!now&&!DL.hasSession()&&!signingOut)toast('Your sign-in ended. Sign in again from Profile.');wasLive=now;render()});
+let lastLevel=null;
+onStateChange(st=>{const now=st.on&&!!st.me;if(wasLive&&!now&&!DL.hasSession()&&!signingOut)toast('Your sign-in ended. Sign in again from Profile.');wasLive=now;render();
+  // a level changed elsewhere (another device) and read back here: an open level sheet is painted again from it
+  const lv=st.me&&st.me.coins?st.me.coins.level:null;if(lv!==lastLevel){const was=lastLevel;lastLevel=lv;if(was!==null&&lv!==null&&sheetRe===levelSheet)repaintSheet()}});
 // the scene's role colours (day/night via light-dark), then the static pixel icons and the plaque's place
 document.head.insertAdjacentHTML('beforeend',`<style>${PX.css}</style>`);
 $('petBtn').setAttribute('aria-label',FEED_PET_TEXT_DRAFT.petAria);
