@@ -1772,7 +1772,7 @@ let sheetSeq=0;
 let sheetRe=null, repainting=false, sheetPaints=0;
 function sheet(t,html,kind,re){if(!repainting)sheetSeq++;sheetPaints++;sheetRe=re||null;if(!$('sheet').classList.contains('on'))opener=document.activeElement;$('sheet').classList.toggle('vfy',kind==='verify');$('sheetT').textContent=t;$('sheetB').innerHTML=html;$('sheet').classList.add('on');lockBehind();if(!repainting)$('sheet').querySelector('#sheetB button')?.focus({preventScroll:true})}
 function closeSheet(){if(!$('sheet').classList.contains('on'))return;sheetSeq++;sheetRe=null;$('sheet').classList.remove('on','vfy');
-  // one sign-in form in the page (D88 item 19): the onboarding's sign-up step shares its ids
+  // one sign-in form in the page: the onboarding's sign-up step shares its ids
   $('sheetB').querySelector('#authForm')?.remove();lockBehind();if(opener&&document.contains(opener)&&!opener.closest('[inert]'))opener.focus({preventScroll:true})}
 // a late reply to a call made in another sheet leaves the one shown now open (D88 item 3), but the state under it may have
 // changed (Move, then Verify, then Back while saving: the reopened card still offered "Move"): paint it again from the
@@ -1952,7 +1952,7 @@ function authHTML(){
 }
 let lastOnb='';
 function renderOnb(){
-  const o=$('onb'),on=onbOn();o.classList.toggle('on',on);$('phone').classList.toggle('onbon',on);if(!on){o.querySelector('#authForm')?.remove();lastOnb='';return} // no form left behind (D88 item 19)
+  const o=$('onb'),on=onbOn();o.classList.toggle('on',on);$('phone').classList.toggle('onbon',on);if(!on){o.querySelector('#authForm')?.remove();lastOnb='';return} // no form left behind
   const lp=livePickOn();
   // signed in: the demo's pick, walk and sign-up steps are the real thing now, so they are skipped
   if(!lp&&isLive()&&S.step>=2&&S.step<=4)S.step=5;
@@ -1977,7 +1977,7 @@ function renderOnb(){
   else if(i===3){const wl=S.last===today()?'Walked. wow.':'Walk';foot=`<button class="walk${wl.length>8?' long':''}" data-onb-walk>${wl}</button>`}
   else if(i===4){extra=`<div class="px plain">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</div>${authHTML()}`;foot='<button class="btn" data-onb-next>Not now: keep the demo</button>'}
   else{if(i===5)extra=`<p class="small">${PLAY_LABEL}</p>`;foot=`<button class="btn main" data-onb-next>${i===6?'Done':'Next'}</button>`;
-    // D88 item 19: sign-in for a player whose storage was lost
+    // sign-in for a player whose storage was lost
     if(i===0&&!isLive())foot+='<button class="btn" data-signin>Sign in or sign up</button>'}
   // only the greeting is the dog talking (VT323 in its speech box; numbers in the readable sans); every other step is
   // the game explaining itself, so it is plain Nunito on the panel (design review 2026-12-10 S-2)
@@ -2065,7 +2065,7 @@ document.addEventListener('submit',async e=>{
   if(pw.length<6){say('Passwords need at least 6 characters.');f.querySelector('#aPass').focus({preventScroll:true});return}
   // the reply closes the sheet this form sits in, never one the player opened since (D89 §2, as D88 item 3)
   const own=$('sheet').classList.contains('on')&&$('sheet').contains(f)?sheetSeq:-1;
-  // D88 item 19: read before the wait (the player may tap on meanwhile)
+  // read before the wait (the player may tap on meanwhile)
   const fromOnb=!!S.onb&&S.step===0&&!isLive()&&$('sheet').contains(f);
   UI.authBusy=true;btn.disabled=true;btn.textContent=reg?'Signing up…':'Logging in…';say('');
   // Render's free plan sleeps: say so instead of leaving a silent button
