@@ -72,9 +72,14 @@
 
   function sGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function sSet(k, v) { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } }
-  var closedNow = false;  /* the close also holds for this page where storage is refused */
+  /* The declared instant closed on this page: null = not closed here; "" = closed before the instant was known (a
+     notice shown from an older answer that carried none), kept for the first instant that arrives. The close also
+     holds for this page where storage is refused, and only for that instant: a new switch-off shows in full. */
+  var closedAt = null;
+  function saveClosed(s) { try { if (s) localStorage.setItem(CLOSED_KEY, s); } catch (e) { /* private mode: this page only */ } }
   function closedFor(s) {
-    if (closedNow) return true;
+    if (closedAt === "" && s) { closedAt = s; saveClosed(s); }
+    if (closedAt !== null && closedAt === s) return true;
     try { return !!s && localStorage.getItem(CLOSED_KEY) === s; } catch (e) { return false; }
   }
 
@@ -108,6 +113,13 @@
       I + " .wowOffX{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;margin:-10px 0}" +
       "@media " + PHONE + "{" + I + ".wowOffClose{padding:6px 0 6px 16px;text-align:left;line-height:1.35}" +
       I + ".wowOffClose .wowOffT{flex:1 1 auto;text-wrap:pretty}" + I + " .wowOffX{margin:-6px 0}}";
+    /* The cross drawing, the same as the dog page's own .xg, so the close stays visible under a dog page kept
+       in the browser's cache from before that drawing existed */
+    if (CLOSE_MODE) {
+      var XG = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E" +
+        "%3Cpath d='M0 0h2v1H0zM5 0h2v1H5zM0 1h3v1H0zM4 1h3v1H4zM1 2h5v1H1zM2 3h3v1H2zM1 4h5v1H1zM0 5h3v1H0zM4 5h3v1H4zM0 6h2v1H0zM5 6h2v1H5z'/%3E%3C/svg%3E\") 0 0/100% 100% no-repeat";
+      s.textContent += I + " .xg{display:block;flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:" + XG + ";mask:" + XG + "}";
+    }
     document.head.appendChild(s);
   }
 
@@ -200,8 +212,8 @@
     var el = document.getElementById(ID);
     if (!el) return;
     var nx = nextControl(el);
-    closedNow = true;
-    try { if (since) localStorage.setItem(CLOSED_KEY, since); } catch (e) { /* private mode: this page only */ }
+    closedAt = since;
+    saveClosed(since);
     remove(el);
     if (nx) nx.focus({ preventScroll: true });
   }
@@ -248,6 +260,7 @@
   function hide() {
     remove(document.getElementById(ID));
     print(false);
+    closedAt = null;
     /* S4: a later switch-off is shown in full, and open, in both parts of the site */
     sSet(FOLD_KEYS.dogs, null);
     sSet(FOLD_KEYS.site, null);
@@ -284,21 +297,43 @@
     return null;
   }
 
-  function start() {
-    var r = recalled();
-    if (r && r.d) { since = r.s; show(); }
-    fetch(STATUS_URL).then(function (r) {
+  /* One ask at a time. A page left open (the dog game kept as an app, a tab in the background) asks again each time
+     it is shown, so a switch-off declared after its last answer, or an answer that never came, is not left hidden
+     until a reload: at most once a minute after an answer, at once after a failed ask. */
+  var asking = false, answeredAt = 0;
+  var ASK_GAP_MS = 60 * 1000;
+  function ask() {
+    if (asking) return;
+    asking = true;
+    fetch(STATUS_URL, { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) {
+      asking = false;
+      answeredAt = Date.now();
       var declared = !!(j && isInstant(j.fleet_dark_declared_since));
       since = declared ? j.fleet_dark_declared_since : "";
       remember(declared, since);
       if (declared) show(); else hide();
     }).catch(function () {
+      asking = false;
       /* No answer is "not declared" for a fresh page; a notice shown from this session's
          last answer stays until an answer says otherwise. */
     });
+  }
+
+  function askAgain() {
+    if (document.visibilityState === "hidden") return;
+    if (answeredAt && Date.now() - answeredAt >= 0 && Date.now() - answeredAt < ASK_GAP_MS) return;
+    ask();
+  }
+
+  function start() {
+    var r = recalled();
+    if (r && r.d) { since = r.s; show(); }
+    ask();
+    document.addEventListener("visibilitychange", askAgain);
+    window.addEventListener("pageshow", function (e) { if (e.persisted) askAgain(); });
   }
 
   if (document.body) start();
