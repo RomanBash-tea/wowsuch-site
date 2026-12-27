@@ -99,11 +99,11 @@ svg{display:block}
 /* D88 item 7a: the phone frame's own main heading, read only where the desktop panel (and its h1) is hidden */
 .phone>h1.sr{display:none;margin:0}
 @media(max-width:899.98px){.phone>h1.sr{display:block}}
-/* the phone's "Next day" sits in the header row beside the Demo label (design review 2026-12-25 M1): a demo tool,
+/* the phone's "Next day" sits in the header row beside the Demo label: a demo tool,
    drawn yellow and flat like the label, 28 px tall; its ::after reaches 8 px above and below, a 44 px tap area. No clip-path
    here: a clipped box would clip that tap area too. The label row centres and wraps; the label's own margin is 0. */
 /* the row itself has no margin: each item brings its own 8 px above (.modewrap below, .pnext here), so with the mode
-   label closed (#modeWrap hidden, director's D89) "Next day" stands alone in the row at the label's height and place,
+   label closed (#modeWrap hidden) "Next day" stands alone in the row at the label's height and place,
    and with both hidden the row takes no room at all, as the header did before this item; row-gap 0 for the same reason.
    Below ~390 px the label with its close cross and "Next day" no longer fit one line: "Next day" wraps, centred, 8 px
    under the label, while it shows */
@@ -112,7 +112,7 @@ svg{display:block}
 .pnext::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}
 .walk{scroll-margin-bottom:12px} /* after the phone's Next day, Walk is brought just into view (M2) */
 @media(min-width:900px){.pnext,.pdemo{display:none}} /* the desktop panel has these controls */
-/* the phone's Demo block (director's D88 item 16, S1 ruled): the three players only, stacked at full width, 16 px apart;
+/* the phone's Demo block: the three players only, stacked at full width, 16 px apart;
    "Start over" stays on the desktop panel (on a phone "New shibe" does the same) */
 .pdemo .row{flex-direction:column;align-items:stretch;gap:16px;margin:4px 8px 16px 4px} /* the cards' own margins: same width as the cards, 16 px before the next one */
 .pdemo .btn{margin:0}
@@ -493,8 +493,8 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <h2 class="t">Profile</h2>
         <div class="px acct" id="acct" tabindex="-1"></div>
         <div class="px"><div class="kv" id="profileKv"></div></div>
-        <!-- the phone's Demo block sits directly under the numbers it changes (design review 2026-12-25 S2; director's D88
-             item 16); the D89 small print stays the last thing on this tab -->
+        <!-- the phone's Demo block sits directly under the numbers it changes; the small print stays the last thing on
+             this tab -->
         <div class="pdemo" id="demoPhone" hidden><h3 class="sub" id="demoHead" hidden></h3><div class="row"><button class="btn" data-preset="new">New shibe</button><button class="btn" data-preset="guest">Free player, day 20</button><button class="btn" data-preset="owner">Owner of a dog</button></div></div>
         <div class="px m"><b>Dog size</b><span class="v" id="sizeV"></span><div class="cells" id="sizeBar" data-money hidden aria-hidden="true"></div><span class="small" data-fit="2c">puppy 1–3 paws · dog 4–19 · big dog 20+</span></div>
         <h3 class="sub">Frens</h3>
@@ -585,7 +585,7 @@ const MONEY_LAYER=false;
    doghouse room and the move rule; the level only sets the digging speed. */
 const COIN={base:100,step:100,price:150,top:20}, COIN_DAY=864e5;
 const PLAY_LABEL='Game coins are play only. They are not money or crypto, and they never become either.'; // W-1
-// the heading over the phone's Demo block in Profile: its one word, kept here only (D88 item 16); '' drops the heading
+// the heading over the phone's Demo block in Profile: its words, kept here only; '' drops the heading
 const DEMO_HEAD='Jump to a player';
 /* dev-inbox 171, decision of 2026-12-23 (part 3): the new text for the lines that stop fitting
    while the money layer is off, and the CLAIMS Q-9 line. One key per line, listed in dev-inbox/171-line-slots.md.
@@ -1782,11 +1782,11 @@ function toHouse(){
   e.focus({preventScroll:true});
 }
 // the phone's Demo block buttons (Profile) leave their view: back to the top, and the focus goes to the control used next:
-// Walk, or, when the onboarding opens over the view (New shibe), its first control (D88 item 16). renderOnb()
+// Walk, or, when the onboarding opens over the view (New shibe), its first control. renderOnb()
 // cannot focus it itself: it runs while the overlay is still inert, and lockBehind() then makes the pressed button inert.
 function toTop(){document.querySelector('.views').scrollTop=0;
   if(onbOn())$('onb').querySelector('button:not([disabled])')?.focus({preventScroll:true});else $('walkBtn').focus({preventScroll:true})}
-// the header's Next day (design review 2026-12-25 M2): no jump to the top; the focus goes to Walk (or, off the Dog view,
+// the header's Next day: no jump to the top; the focus goes to Walk (or, off the Dog view,
 // the Dog tab), and Walk is brought just into view: if it already shows, nothing moves
 function nextToWalk(){focusWalk();const w=$('walkBtn');if(shown(w))w.scrollIntoView({block:'nearest'})}
 let opener=null;
@@ -1841,7 +1841,7 @@ const shown=e=>!!e&&e.getClientRects().length>0;
 const DISMISS={mode:()=>isLive()?'wowsuch_dogs_closed_modeline_account':'wowsuch_dogs_closed_modeline_demo',sim:()=>'wowsuch_dogs_closed_simband'},closedHere=new Set();
 const closedText=k=>{const key=DISMISS[k]();if(closedHere.has(key))return true;try{return localStorage.getItem(key)==='1'}catch(e){return false}};
 function dismissText(b){const k=b.dataset.dismiss,row=b.parentElement;if(!DISMISS[k])return;const key=DISMISS[k]();closedHere.add(key);try{localStorage.setItem(key,'1')}catch(e){}
-  // the phone's "Next day" (D88 item 16) follows the mode label in the header but is skipped: one Enter after the close
+  // the phone's "Next day" follows the mode label in the header but is skipped: one Enter after the close
   // must not move the demo day on; the focus lands where it does on live, the next control after the header row
   row.hidden=true;const nx=[...document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]')].find(n=>(row.compareDocumentPosition(n)&4)&&!n.disabled&&!n.hasAttribute('data-next')&&n.getAttribute('tabindex')!=='-1'&&!n.closest('[inert],[hidden]')&&shown(n));
   (nx||document.querySelector(".tabs [aria-current='page']"))?.focus({preventScroll:true})}
