@@ -1,11 +1,10 @@
 /* Site-wide "machines switched off" notice.
 
-   Product decision 2026-12-22 (copy option (a)).
    One notice for the whole site, shown only
    while the machines are DECLARED switched off, and gone the moment they are switched back on.
    The selling pages' "within one business day" lines stay as they are, under the notice.
 
-   The signal is the same one dashboard.html reads (spec 158, W2 follow-up): the game service's
+   The signal is the same one dashboard.html reads: the game service's
    public status answer carries `fleet_dark_declared_since`, an instant set by a human
    (FLEET_DARK_SINCE on the service). It is never guessed from the feed's figures.
    No answer, an error or an unreadable value all mean "not declared": no notice.
@@ -15,17 +14,17 @@
    once; every page still asks again and removes the notice if the answer has changed.
 
    On a phone (600 px wide and below, the dog page's own phone breakpoint) the reader can make it
-   smaller (design review 2026-12-25, M1, M2, S1, S3, S4; director's D88 item 17):
+   smaller:
    - FOLD: the whole bar is one button; a tap folds it to one line and another tap opens it again.
      The first view in a tab is always the full notice; the folded state lasts for the tab's session,
      kept separately for the dog game and for the rest of the site; it is forgotten when the notice
      goes away (hide()). It snaps, with no animation, and --wow-offnote-h follows it.
-   - CLOSE (Roman, 2026-12-26, a second variant for the dog game only): a close control; once
+   - CLOSE (the dog game only): a close control; once
      closed, the notice stays closed on this device for the same declared switch-off.
    MODE picks between the two for the dog game; SITE_FOLD switches the fold on for the rest of the site.
-   Director's order D89 (2026-12-26): the dog game CLOSES (no fold on the dog page), and the rest of the
-   site keeps the notice exactly as it was (full, no fold, no close) until legal and Roman answer wording
-   entry W5, so the fold stays built but dark there. A close on the dog page is stored under a key no
+   The dog game CLOSES (no fold on the dog page), and the rest of the
+   site keeps the notice exactly as it was (full, no fold, no close); the fold stays built but dark
+   there. A close on the dog page is stored under a key no
    other page reads. Above 600 px the notice looks as it did, except that the dog game in CLOSE mode
    carries the close control at every width.
    PRINT: on the dog page the notice's sentence is also kept, word for word, in the small print at the
@@ -45,18 +44,16 @@
   var TEXT = "Our machines are switched off for now, so a machine ordered today will not start " +
     "hashing within one business day. Our team tells you by email when it can start.";
 
-  /* The dog game's variant: "fold" (D88 item 17) or "close" (Roman's ask of 2026-12-26).
-     The director picked "close" (D89, 2026-12-26). */
+  /* The dog game's variant: "fold" or "close". */
   var MODE = "close";
-  /* The fold on every other page (D88 item 17): dark until legal and Roman answer W5 (director's D89). */
+  /* The fold on every other page: built, switched off. */
   var SITE_FOLD = false;
-  /* The folded line. Empty = TEXT itself, cut by the browser with an ellipsis (M1): no new word.
-     Only an approved line goes here (wording entry W5). The second variant pictured for Roman is the
-     approved text's own first clause, cut at its comma: "Our machines are switched off for now". */
+  /* The folded line. Empty = TEXT itself, cut by the browser with an ellipsis: no new word.
+     Only an approved line goes here. */
   var FOLD_LINE = "";
   /* The close control's accessible name: the word the dog page's own "Close" buttons already carry
      (the doghouse sheet and the Verify sheet), followed by the notice's own words (aria-labelledby), so the
-     page's three closes can be told apart by ear with no new word (director's D89). The control is a drawn
+     page's three closes can be told apart by ear with no new word. The control is a drawn
      cross; this word is spoken, never shown. */
   var CLOSE_NAME = "Close";
 

@@ -113,7 +113,7 @@ svg{display:block}
 .views{flex:1;overflow-y:auto;overscroll-behavior:contain}
 /* the "simulated data" strip: in normal flow between the header and the scrolling views (and above the
    signed-in pick), so no scrolled screen shows a replayed status without it; nothing lies under it.
-   Roman, 2026-12-26: it and the mode label each carry a close control; closed stays closed on this device */
+   It and the mode label each carry a close control; closed stays closed on this device */
 .sim{flex:none;margin:0;padding:3px 8px 6px;background:var(--N);color:var(--W);border:0;border-top:4px solid var(--Y);font:600 14px/17px var(--sans);text-wrap:pretty}
 .sim b{font-weight:900}
 .simrow{flex:none;position:relative}
@@ -1799,10 +1799,9 @@ function repaintSheet(){
 // focus after an action that rebuilds or closes what held it (director's ruling 2026-12-25): the control a sighted
 // player uses next in that view. The Walk button when the Dog view shows, else the Dog tab that leads to it.
 const shown=e=>!!e&&e.getClientRects().length>0;
-// Roman, 2026-12-26: the mode label and the "simulated data" strip can be closed by the player, and a closed one stays
+// The mode label and the "simulated data" strip can be closed by the player, and a closed one stays
 // closed on this device (one key per text). The focus then goes to the next control after it, never the page body.
-// The mode label is two texts, "Demo · …" and "Your account · …": each has its own key, so each is seen at least once
-// (design review 2026-12-26, S2).
+// The mode label is two texts, "Demo · …" and "Your account · …": each has its own key, so each is seen at least once.
 const DISMISS={mode:()=>isLive()?'wowsuch_dogs_closed_modeline_account':'wowsuch_dogs_closed_modeline_demo',sim:()=>'wowsuch_dogs_closed_simband'},closedHere=new Set();
 const closedText=k=>{const key=DISMISS[k]();if(closedHere.has(key))return true;try{return localStorage.getItem(key)==='1'}catch(e){return false}};
 function dismissText(b){const k=b.dataset.dismiss,row=b.parentElement;if(!DISMISS[k])return;const key=DISMISS[k]();closedHere.add(key);try{localStorage.setItem(key,'1')}catch(e){}
