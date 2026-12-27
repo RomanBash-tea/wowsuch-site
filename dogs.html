@@ -252,6 +252,8 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 @keyframes heartup{0%{opacity:0;transform:translateY(8px)}15%,70%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
 #scene[data-size=bigdog] .petbtn{left:112px;top:236px;width:132px;height:120px}#scene[data-size=bigdog] .heart{left:238px;top:226px}
 #scene[data-size=puppy] .petbtn{left:148px;top:284px;width:92px;height:72px}#scene[data-size=puppy] .heart{left:232px;top:274px}
+/* while the page connects with the dog this device last saw: the picture only, none of the demo's words or bursts over it */
+#scene.remdog :is(.say,.saytail,.plus,.heart,.phr,.status){display:none!important}
 .note{margin:0 0 16px;text-align:center;font:700 14px/1.4 var(--sans);color:var(--onsoil)}
 .rk-row{display:flex;align-items:center;gap:8px;margin:2px 0}
 .rk{position:relative;flex:1;padding:8px 0}
@@ -737,6 +739,9 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
    nothing in the console.
    ===================================================================================================== */
 const N=x=>Number.isFinite(+x)?+x:0;
+// true: the dog record also keeps the game-coin level, and the coin box shows that level while the remembered dog is drawn
+// (paintCoins); false: the record is {u, size} and the coin box is as it is today
+const REMEMBER_LEVEL=false;
 const DL=(()=>{
   const API_BASE='https://wowsuch-game.onrender.com', LS_SESSION='wowsuch_game_session';
   const loadSession=()=>{try{return JSON.parse(localStorage.getItem(LS_SESSION)||'null')}catch(e){return null}};
@@ -762,31 +767,42 @@ const DL=(()=>{
   const usable=s=>s&&s.access_token&&!(s.refresh_token&&tokDigest(String(s.refresh_token))===stoppedTok())?s:null;
   let session=usable(loadSession());
   /* LS_DOG: the dog this device last saw for ONE account, kept only so that the picture is not empty while the page
-     connects: {u, size, level}. u = a short digest of the account (its user id, else its email), size = the drawing size
-     (0 puppy, 1 dog, 2 big dog), level = the game-coin level. Nothing else is kept: no paws, treats, streak or time.
-     Written from each answer that shows this account's dog (emit), removed when the game says there is no dog, on every
-     dropped session (a sign-out, a sign-in that could not be renewed), when the shared key moves to another account or is
-     emptied, and whenever it names an account other than the one being connected. Read only while connecting. */
+     connects: {u, size}. u = a short digest of the account (its user id, else its email), size = the drawing size
+     (0 puppy, 1 dog, 2 big dog); with REMEMBER_LEVEL also level = the game-coin level. Nothing else is kept: no paws,
+     treats, streak or time.
+     Written (emit) from each /dogs/me answer this tab fetched for its current session, and only while the shared key still
+     holds that same account; removed when such an answer says there is no dog, on every dropped session (a sign-out, a
+     sign-in that could not be renewed), whenever this page finds the shared key empty or holding another account (on
+     load and before each call to the game), and whenever it names an account other than the one being connected. */
   const LS_DOG='wowsuch_dogs_last_seen';
   const acctKey=s=>s&&s.user_id?tokDigest('u:'+String(s.user_id)):s&&s.email?tokDigest('e:'+String(s.email).trim().toLowerCase()):null;
   const forgetDog=()=>{try{localStorage.removeItem(LS_DOG)}catch(e){}};
   const readDog=()=>{try{return JSON.parse(localStorage.getItem(LS_DOG)||'null')}catch(e){return null}};
+  // removes the record unless the shared key holds a session of the account it names
+  const forgetForeignDog=k=>{const r=readDog();if(r&&(!k||!k.access_token||typeof r!=='object'||r.u!==acctKey(k)))forgetDog()};
+  forgetForeignDog(loadSession());
+  const dogSizeNo=m=>{const s=sizeOf(N(m.paws));return s==='big dog'?2:s==='dog'?1:0};
+  const dogLevelNo=m=>Math.max(0,Math.floor(N(m.coins&&m.coins.level)));
   function keepDog(){
-    if(!state.on||!state.me||!session)return;
-    const u=acctKey(session);
-    if(!u||!state.me.has_dog){forgetDog();return}
-    const s=sizeOf(N(state.me.paws)), lv=N(state.me.coins&&state.me.coins.level);
-    const val=JSON.stringify({u,size:s==='big dog'?2:s==='dog'?1:0,level:Math.max(0,Math.floor(lv))});
+    // only an answer fetched under the current generation, for the session this tab holds now
+    if(!state.me||meFor!==gen||!session)return;
+    const u=acctKey(session), k=loadSession();
+    // the shared key no longer holds this account (signed out or switched elsewhere): nothing is written
+    if(!u||!k||!k.access_token||acctKey(k)!==u)return;
+    if(!state.me.has_dog){forgetDog();return}
+    const val=JSON.stringify(REMEMBER_LEVEL?{u,size:dogSizeNo(state.me),level:dogLevelNo(state.me)}:{u,size:dogSizeNo(state.me)});
     try{if(localStorage.getItem(LS_DOG)!==val)localStorage.setItem(LS_DOG,val)}catch(e){}
   }
-  // the record, only while this tab is connecting and only for the account being connected; any other account's record,
-  // or one of the wrong shape, is removed and nothing is drawn from it
-  function rememberedDog(){
+  /* The dog to draw while this tab connects, or null. Once /dogs/me has answered under this generation it is that answer's
+     dog (null when it says there is no dog); before that, the record, only for the account being connected. Any other
+     account's record, or one of the wrong shape, is removed and nothing is drawn from it. */
+  function connectingDog(){
     if(!state.connecting||state.on||!session)return null;
+    const u=acctKey(session);if(!u)return null;
+    if(state.me&&meFor===gen)return state.me.has_dog?{size:dogSizeNo(state.me),level:REMEMBER_LEVEL?dogLevelNo(state.me):null}:null;
     const r=readDog();if(!r)return null;
-    const u=acctKey(session);
-    if(!u||!r||typeof r!=='object'||r.u!==u||![0,1,2].includes(r.size)||!Number.isInteger(r.level)||r.level<0){forgetDog();return null}
-    return {size:r.size,level:r.level};
+    if(typeof r!=='object'||r.u!==u||![0,1,2].includes(r.size)){forgetDog();return null}
+    return {size:r.size,level:REMEMBER_LEVEL&&Number.isInteger(r.level)&&r.level>=0?r.level:null};
   }
   /* gen: the account generation. It moves on every 'moved', every dropSession (sign-out here, a 401 that ended the
      session) and every signIn. Each async call captures it before its first await; a result that comes back under
@@ -804,7 +820,8 @@ const DL=(()=>{
   const MOVED=()=>Object.assign(new Error('account moved'),{moved:true});
   function syncSession(){
     if(!storageOk)return 'same';
-    const s=usable(loadSession()), valid=!!(s&&s.access_token);
+    const raw=loadSession();forgetForeignDog(raw);
+    const s=usable(raw), valid=!!(s&&s.access_token);
     if(!session)return valid?(session=s,'adopted'):'same';
     if(!valid||(s.user_id&&session.user_id&&s.user_id!==session.user_id)){
       gen++;dropReason=null;forgetDog();
@@ -980,8 +997,9 @@ const DL=(()=>{
   // meSeq: every /dogs/me ask takes a number when it is sent; an answer is written only if no answer to a LATER ask has
   // been written already, so a day-1 answer that lands after day 2's never replaces it (two refreshes can be out across
   // midnight: refresh() is single-flight per walk day)
-  let meSeq=0, meWrote=0, sealedAt=0;
-  const putMe=(s,m)=>{if(s>=meWrote){state.me=m;meWrote=s}};
+  // meFor: the generation whose ask wrote state.me (the record is written only from an answer of the current one)
+  let meSeq=0, meWrote=0, sealedAt=0, meFor=-1;
+  const putMe=(s,m)=>{if(s>=meWrote){state.me=m;meWrote=s;meFor=gen}};
   // after an answer that changed the dog: a /dogs/me asked before it may not know the change, so it is not written over it
   const sealMe=()=>{sealedAt=meWrote=++meSeq};
   // asks again, at most twice, when the answer moved the day (the first ask may not know the pin yet) or was thrown away
@@ -1028,7 +1046,9 @@ const DL=(()=>{
     {const r=readDog();if(r&&(typeof r!=='object'||r.u!==acctKey(session)))forgetDog()}
     state.connecting=true;state.failed=false;emit();
     const p=(async()=>{
-      try{const hp=housesRaw(g,CALL_LIMIT_MS);await fetchMe(g,CALL_LIMIT_MS);await hp;chkGen(g);state.on=true;if(!background||visitOwed===g)recordVisit();return {ok:true}}
+      try{const hp=housesRaw(g,CALL_LIMIT_MS);await fetchMe(g,CALL_LIMIT_MS);
+        // the dog's answer is in: the record follows it at once, and the picture no longer draws the record
+        chkGen(g);emit();await hp;chkGen(g);state.on=true;if(!background||visitOwed===g)recordVisit();return {ok:true}}
       catch(e){
         if(g!==gen)return staleRes();
         state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out'&&r.reason!=='account_changed')state.failed=true;return r}
@@ -1307,7 +1327,7 @@ const DL=(()=>{
     }finally{endBusy('gettingPuppy',g);emit()}
   }
   state.email=session&&session.email||null;
-  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,buyLevel,getPuppy,feed,recordVisit,dayCtx,pinState,rememberedDog,
+  return {state,onStateChange,connect,signIn,signOut,refresh,loadDoghouses,walk,pickDoghouse,buyPack,buyLevel,getPuppy,feed,recordVisit,dayCtx,pinState,connectingDog,
     hasSession:()=>!!(session&&session.access_token)};
 })();
 const liveState=DL.state, onStateChange=DL.onStateChange;
@@ -1420,13 +1440,14 @@ function scenePhrases(st,d,walked,streak){
   return out;
 }
 let phKey='', burstT;
+// while the page connects to a held session: the drawing size of the account's dog (the one this device last saw, then the
+// game's answer once /dogs/me is in), or null. That dog is drawn standing, with its drawing's own face, no dig site and no
+// puppy friend; the scene's status line, speech bubble, phrases, burst, +10 and heart are hidden meanwhile (#scene.remdog),
+// and walks, feeds and pets of the demo neither change its face nor make it jump
+const REM_SZ=['puppy','dog','bigdog'];
+const remSize=()=>{const r=DL.connectingDog();return r?REM_SZ[r.size]:null};
 // the picture alone. The minute tick calls it when the face turns, never render(): render() also saves this tab's demo (over a
 // walk made in another tab) and rebuilds the other views (which drops the keyboard focus)
-// while the page connects to a held session: the drawing size of the dog this device last saw for that account, or null.
-// That dog is drawn standing, with its drawing's own face, no dig site and no puppy friend; walks, feeds and pets of the
-// demo meanwhile neither change its face nor make it jump
-const REM_SZ=['puppy','dog','bigdog'];
-const remSize=()=>{const r=DL.rememberedDog();return r?REM_SZ[r.size]:null};
 function paintScene(v,st){
   const rs=remSize();
   if(rs){faceSt=st;faceKey=faceOf(st,v);$('sceneSvg').innerHTML=worldSVG(st,'idle',false,rs,'');return}
@@ -1434,7 +1455,8 @@ function paintScene(v,st){
   $('sceneSvg').innerHTML=worldSVG(st,mood,st==='dig',sz,mood==='happy'?'':facePatch(st,sz,faceKey))+(v.pup?friendSVG(mood):'');
 }
 function drawScene(v,d,st,h){
-  $('scene').dataset.size=remSize()||dogSize(v.paws);paintScene(v,st);
+  const rs=remSize();$('scene').classList.toggle('remdog',!!rs);
+  $('scene').dataset.size=rs||dogSize(v.paws);paintScene(v,st);
   const key=[st,d,v.walked,v.streak,!!v.pup].join('|');
   if(key!==phKey){phKey=key;$('phr').innerHTML=phHTML(scenePhrases(st,d,v.walked,v.streak).filter(([,slot])=>!v.pup||slot<3),SLOTS,hash(d*7+(v.walked?1:0))%6)}
   // the plaque on the doghouse: its number and the Verify button
@@ -1465,7 +1487,8 @@ function paintCoins(v){
   if(!c)return;
   if(!$('coinIc').firstChild)$('coinIc').innerHTML=COIN_SVG;
   $('coinN').textContent=`${fmtC(c.bal)} game coins`;                          // W-2
-  $('coinLvl').textContent=`Level ${c?c.level:0}`;                                  // W-4
+  const rl=REMEMBER_LEVEL?(DL.connectingDog()||{}).level:null; // REMEMBER_LEVEL: the remembered level while connecting
+  $('coinLvl').textContent=`Level ${rl!=null?rl:c?c.level:0}`;                                  // W-4
   $('coinRate').textContent=`Your dog digs ${fmtC(c.rate)} game coins a day.`; // W-3
   $('coinPlay').textContent=PLAY_NUM;                                          // W-1
 }
@@ -1649,7 +1672,7 @@ function celebrate(add,streak,d){
   const sc=$('scene');sc.classList.remove('walking');if(st!=='vet'&&!remSize()){void sc.offsetWidth;sc.classList.add('walking')}
   // happy face + a burst of three phrases around the dog for 1.3 s, then back to work
   happyUntil=Date.now()+1300;
-  $('burst').innerHTML=phHTML([['wow',0],['such walk',1],[streak>1?'so streak':'many treats',2]],BURST,hash(d)%6,' b');
+  $('burst').innerHTML=remSize()?'':phHTML([['wow',0],['such walk',1],[streak>1?'so streak':'many treats',2]],BURST,hash(d)%6,' b');
   sc.classList.add('bursting');clearTimeout(burstT);
   burstT=setTimeout(()=>{$('burst').innerHTML='';sc.classList.remove('bursting','walking');p.classList.remove('go');render()},1320);
 }
@@ -1667,7 +1690,7 @@ function happyBurst(){
 let heartT;
 function pet(){
   happyBurst();
-  const h=$('heart');h.classList.remove('go');void h.getBoundingClientRect();h.classList.add('go');
+  const h=$('heart');h.classList.remove('go');void h.getBoundingClientRect();if(!remSize())h.classList.add('go');
   // under reduced motion the heart has no fade, so take it away when the happy burst ends
   clearTimeout(heartT);heartT=setTimeout(()=>h.classList.remove('go'),1320);
 }
