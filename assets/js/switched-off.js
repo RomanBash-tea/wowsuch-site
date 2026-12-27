@@ -188,6 +188,8 @@
       var n = all[i];
       if (el.contains(n) || !(el.compareDocumentPosition(n) & 4)) continue;
       if (n.disabled || n.getAttribute("tabindex") === "-1" || (n.closest && n.closest("[inert],[hidden]"))) continue;
+      // a control marked data-next acts on one press (it moves a demo day on): never hand it the focus after the close
+      if (n.hasAttribute && n.hasAttribute("data-next")) continue;
       if (!n.getClientRects().length) continue;
       return n;
     }
