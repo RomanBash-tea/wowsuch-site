@@ -257,7 +257,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 #scene.remdog :is(.say,.saytail,.plus,.phr,.status,.plaque,.dhbtn){display:none!important}
 /* the header over that dog: the doghouse chip's place carries the connecting line, the treats and streak chips go; the bar's
    height is the chip's, so nothing jumps when the game answers */
-.top.remdog .chips{display:none}
+.top.remdog .chips{display:none}.top.remdog .modewrap{visibility:hidden}
 .note{margin:0 0 16px;text-align:center;font:700 14px/1.4 var(--sans);color:var(--onsoil)}
 .rk-row{display:flex;align-items:center;gap:8px;margin:2px 0}
 .rk{position:relative;flex:1;padding:8px 0}
@@ -798,6 +798,8 @@ const DL=(()=>{
   function connectingDog(){
     if(!state.connecting||state.on||!session)return null;
     const u=acctKey(session);if(!u)return null;
+    // the shared key no longer holds this account (signed out or switched in another tab or page): nothing is drawn
+    const k=loadSession();if(!k||!k.access_token||acctKey(k)!==u)return null;
     if(state.me&&meFor===gen)return state.me.has_dog?{size:dogSizeNo(state.me)}:null;
     const r=readDog();if(!r)return null;
     if(typeof r!=='object'||r.u!==u||![0,1,2].includes(r.size)){forgetDog();return null}
@@ -839,10 +841,12 @@ const DL=(()=>{
   /* A sign-out (or another account) in another tab or page while this tab is still connecting: the record goes at once
      if the shared key no longer holds its account, and the picture is repainted without it. Only while connecting, and
      nothing else: no reconnect, no change for a tab that has its answer. */
+  // The repaint runs when the remembered dog is drawn (#scene.remdog) and is no longer due: the other tab may have removed the
+  // record before its session-key change arrives here, so the record's own presence cannot be the test
   window.addEventListener('storage',e=>{
     if(!state.connecting||state.on||(e.key!==null&&e.key!==LS_SESSION&&e.key!==LS_DOG))return;
-    const had=readDog();forgetForeignDog(loadSession());
-    if(had&&!readDog())listeners.forEach(fn=>fn(state));
+    forgetForeignDog(loadSession());
+    if(document.getElementById('scene')?.classList.contains('remdog')&&!connectingDog())listeners.forEach(fn=>fn(state));
   });
 
   // same shape village.html writes; expires_in is a duration, so the deadline is fixed once, on arrival
@@ -1504,13 +1508,14 @@ function paintLevels(v){
   const c=v.coins, box=$('levels');
   let html='', w7='';
   if(c){
-    const top=c.next===null, short=!top&&c.bal<c.next, waiting=isLive()&&liveState.buying;
+    // over the remembered dog Level up stays enabled, so that its tap answers with the connecting line
+    const rem=!!remSize(), top=c.next===null, short=!top&&c.bal<c.next, waiting=isLive()&&liveState.buying;
     w7=short?`${fmtC(c.next-c.bal)} more game coins to go.`:'';                                              // W-7
     html=`<div class="px pack wide"><span class="ic" aria-hidden="true">${COIN_SVG}</span><div><b class="nm">Level ${c.level}</b>`
       +`<div class="small">${top?`Level ${c.top} is the top for now.`                                   // W-8
         :`Level ${c.level+1} · ${fmtC(c.next)} game coins. Your dog digs ${COIN.step} more game coins a day.`}</div>` // W-5
       +(short?`<div class="small" data-w7></div>`:'')                                                         // W-7, its text set below
-      +`</div><button class="btn main" data-level="${c.level}"${top||short||waiting?' disabled':''}>Level up</button><p class="small lbl">${esc(PLAY_NUM)}</p></div>`  // W-6, then W-1 under the row, inside its panel (the soil behind is too dark for small text)
+      +`</div><button class="btn main" data-level="${c.level}"${!rem&&(top||short||waiting)?' disabled':''}>Level up</button><p class="small lbl">${esc(PLAY_NUM)}</p></div>`  // W-6, then W-1 under the row, inside its panel (the soil behind is too dark for small text)
       ;
   }
   // refute round 1: the row is rebuilt only when its shape changes (the W-7 count ticks in place), and a focused
@@ -1520,14 +1525,16 @@ function paintLevels(v){
   const e7=box.querySelector('[data-w7]');if(e7&&e7.textContent!==w7)e7.textContent=w7;
 }
 function paintFeed(v,live){
-  const b=$('feedBtn'), T=FEED_PET_TEXT_DRAFT, short=!v.fed&&v.treats<FEED_PRICE;
+  // over the remembered dog the demo's treats and feed do not speak for the account: "Feed · 2 treats", enabled so that its
+  // tap answers with the connecting line, no note
+  const rem=!!remSize(), b=$('feedBtn'), T=FEED_PET_TEXT_DRAFT, fed=v.fed&&!rem, short=!fed&&!rem&&v.treats<FEED_PRICE;
   b.hidden=v.noFeed;
-  b.textContent=v.fed?T.fedToday:T.feedButton;
+  b.textContent=fed?T.fedToday:T.feedButton;
   // working state while the request is out: aria-disabled, the disabled look (CSS), so the button keeps the keyboard focus
   // (a disabled one drops it to the page body), also when a refresh while it is out says fed; a second tap is refused
   // (liveFeed, and the click handler); the disabling waits for the answer, and liveFeed then moves the focus
   const out=live&&liveState.feeding;
-  b.disabled=!out&&(v.fed||short);
+  b.disabled=!out&&(fed||short);
   if(out)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');
   b.removeAttribute('aria-label'); // the shown label is the spoken name in every state (wording W2 (a), 2026-12-26)
   if(live&&liveState.feeding)b.setAttribute('aria-busy','true');else b.removeAttribute('aria-busy'); // "true", as Level up: an empty value reads as not busy
@@ -1551,11 +1558,12 @@ function render(){
   const demoOnly=!live&&!DL.hasSession();$('nextPhone').hidden=!demoOnly||!v.walked;$('demoPhone').hidden=!demoOnly;
   $('demoHead').textContent=DEMO_HEAD;$('demoHead').hidden=!DEMO_HEAD;
   // ONE honest label: Demo, or your account; both in play mode with no real money. Over the remembered dog (the page is
-  // connecting) the header says nothing of the demo: the account's label, which holds no number; the connecting line sits in
-  // the doghouse chip's place (the bar keeps its height when the game answers, where the line below would go and the header
-  // shrink), the treats and streak chips go (CSS .top.remdog)
+  // connecting) the header says nothing of the demo and claims nothing for the account: the label's row keeps its place
+  // unseen, its close button with it (a close there would store the Demo label's close); the connecting line sits in the
+  // doghouse chip's place (the bar keeps its height when the game answers, where the line below would go and the header
+  // shrink); the treats and streak chips go (CSS .top.remdog)
   const rem=!!remSize();$('phone').querySelector('.top').classList.toggle('remdog',rem);
-  $('modeLine').textContent=$('modePrint').textContent=live||rem?'Your account · play mode · no real money':'Demo · play mode · no real money';
+  $('modeLine').textContent=$('modePrint').textContent=live?'Your account · play mode · no real money':'Demo · play mode · no real money';
   $('modeWrap').hidden=closedText('mode');
   const conn=live||rem||!DL.hasSession()?'':liveState.connecting?'Connecting to your account…':liveState.failed?'Your account is out of reach right now, so this is the demo.':'';
   $('connLine').textContent=conn;$('connLine').hidden=!conn;
@@ -1573,14 +1581,16 @@ function render(){
   paintCoins(v);
   $('treatsN').textContent=v.treats;
   $('pupN').hidden=!v.pup;$('pupN').innerHTML=v.pup?`Puppy friend: <span class="nw">${days(v.pup)} left</span>`:'';
-  const walked=v.walked, dbl=v.dbl;
+  // over the remembered dog the demo's walk does not speak for the account: plain "Walk", no done look, no note (its tap
+  // answers with the connecting line)
+  const walked=v.walked&&!rem, dbl=v.dbl&&!rem;
   $('walkBtn').textContent=live&&liveState.walking?'Walking…':walked?'Walked today':dbl?'Walk  ×2 treats':'Walk';
   $('walkBtn').classList.toggle('long',$('walkBtn').textContent.length>8);
   $('walkBtn').classList.toggle('done',walked);
   if(live&&liveState.walking)$('walkBtn').setAttribute('aria-busy','true');else $('walkBtn').removeAttribute('aria-busy'); // "true", as Feed: an empty value reads as not busy
   paintFeed(v,live);
   if(live)$('walkNote').textContent=UI.walkMsg||(!h?'Pick a doghouse in the Village first.':walked?'All done. Come back tomorrow.':dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'+(v.freeze?'':' Streak freeze used this week.'));
-  else $('walkNote').textContent=walked?'All done. Come back tomorrow.':(special(d)||(dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'))+(S.streak&&S.last<d-1?(freezeReady(d)&&S.last===d-2?' A missed day: your free streak freeze will cover it.':' You missed a day: the streak starts again; treats stay.'):'');
+  else $('walkNote').textContent=rem?'':walked?'All done. Come back tomorrow.':(special(d)||(dbl?'Your pack hit its goal yesterday: double treats today.':'+10 treats, streak +1, pack +1.'))+(S.streak&&S.last<d-1?(freezeReady(d)&&S.last===d-2?' A missed day: your free streak freeze will cover it.':' You missed a day: the streak starts again; treats stay.'):'');
   if(h){const c=v.pack;$('packV').textContent=`${Math.min(c,20)} of 20 walks`;$('packBar').innerHTML=cells(Math.min(1,c/20),20);$('packNote').textContent=c>=20?'Goal met: double treats tomorrow for the whole pack.':`in No. ${h.n} today`}
   else{$('packV').textContent='—';$('packBar').innerHTML=cells(0,20);$('packNote').textContent='Pick a doghouse'}
   const wk=3+Math.floor(Math.max(0,S.off)/7), rk=Math.min(50000,18420+Math.max(0,S.off)*950+S.season);
@@ -2116,9 +2126,10 @@ document.addEventListener('click',e=>{
   // aria-disabled and still explains itself, so this is scoped to the three buttons that wait on a call
   if(b.getAttribute('aria-disabled')==='true'&&(b.id==='feedBtn'||b.id==='tempBtn'||b.hasAttribute('data-lvconfirm')))return;
   // the remembered dog is drawn (the page is connecting): Walk, Feed, Level up, the doghouse, and the demo's other writes
-  // (a doghouse pick or move, a paw buy, a puppy friend) write nothing, the demo's saved game included, and show no number;
-  // the tap answers with the connecting line, and the focus stays on the button
-  if(remSize()&&(['walkBtn','feedBtn','dhBtn','tempBtn'].includes(b.id)||['data-level','data-lvconfirm','data-movedh','data-pickdh','data-confirm','data-onb-walk'].some(a=>b.hasAttribute(a)))){toast('Connecting to your account…');return}
+  // (a doghouse pick or move, a paw buy, a puppy friend, the desktop Demo panel's Next day, Start over, presets and price
+  // switch) write nothing, the demo's saved game included, and show no number; the tap answers with the connecting line,
+  // and the focus stays on the button. The mode label's close (unseen meanwhile) would store the Demo label's close
+  if(remSize()&&(['walkBtn','feedBtn','dhBtn','tempBtn','next','reset','boost','modeX'].includes(b.id)||['data-level','data-lvconfirm','data-movedh','data-pickdh','data-confirm','data-onb-walk','data-preset','data-next'].some(a=>b.hasAttribute(a)))){toast('Connecting to your account…');return}
   if(b.dataset.v)go(b.dataset.v);
   else if(b.dataset.dismiss)dismissText(b);
   else if(b.id==='dhBtn')toHouse();
