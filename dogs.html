@@ -2155,8 +2155,9 @@ document.addEventListener('click',e=>{
   // the remembered dog is drawn (the page is connecting): Walk, Feed, Level up, the doghouse, and the demo's other writes
   // (a doghouse pick or move, a paw buy, a puppy friend, the desktop Demo panel's Next day, Start over, presets and price
   // switch) write nothing, the demo's saved game included, and show no number; the tap answers with the connecting line,
-  // and the focus stays on the button. The mode label's close (unseen meanwhile) would store the Demo label's close
-  if(remSize()&&(['walkBtn','feedBtn','dhBtn','tempBtn','next','reset','boost','modeX'].includes(b.id)||['data-level','data-lvconfirm','data-movedh','data-pickdh','data-confirm','data-onb-walk','data-preset','data-next'].some(a=>b.hasAttribute(a)))){toast('Connecting to your account…');return}
+  // and the focus stays on the button. The mode label's close (unseen meanwhile) would store the Demo label's close. The
+  // invite button writes nothing, but its sample link is numbered from the demo's walks
+  if(remSize()&&(['walkBtn','feedBtn','dhBtn','tempBtn','next','reset','boost','modeX','inviteBtn'].includes(b.id)||['data-level','data-lvconfirm','data-movedh','data-pickdh','data-confirm','data-onb-walk','data-preset','data-next'].some(a=>b.hasAttribute(a)))){toast('Connecting to your account…');return}
   if(b.dataset.v)go(b.dataset.v);
   else if(b.dataset.dismiss)dismissText(b);
   else if(b.id==='dhBtn')toHouse();
