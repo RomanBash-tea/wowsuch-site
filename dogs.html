@@ -832,6 +832,14 @@ const DL=(()=>{
   const listeners=new Set();
   const onStateChange=fn=>{listeners.add(fn);return()=>listeners.delete(fn)};
   const emit=()=>{state.email=session&&session.email||null;keepDog();listeners.forEach(fn=>fn(state))};
+  /* A sign-out (or another account) in another tab or page while this tab is still connecting: the record goes at once
+     if the shared key no longer holds its account, and the picture is repainted without it. Only while connecting, and
+     nothing else: no reconnect, no change for a tab that has its answer. */
+  window.addEventListener('storage',e=>{
+    if(!state.connecting||state.on||(e.key!==null&&e.key!==LS_SESSION&&e.key!==LS_DOG))return;
+    const had=readDog();forgetForeignDog(loadSession());
+    if(had&&!readDog())listeners.forEach(fn=>fn(state));
+  });
 
   // same shape village.html writes; expires_in is a duration, so the deadline is fixed once, on arrival
   function applySession(p,userId,email){
