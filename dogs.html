@@ -1563,7 +1563,10 @@ function render(){
   // doghouse chip's place (the bar keeps its height when the game answers, where the line below would go and the header
   // shrink); the treats and streak chips go (CSS .top.remdog)
   const rem=!!remSize();$('phone').querySelector('.top').classList.toggle('remdog',rem);
-  $('modeLine').textContent=$('modePrint').textContent=live?'Your account · play mode · no real money':'Demo · play mode · no real money';
+  // (the unseen row holds the account's label so that it takes the room the label takes once the game answers: at 320 px it
+  // wraps to two lines; the Profile small print keeps the Demo one meanwhile)
+  $('modePrint').textContent=live?'Your account · play mode · no real money':'Demo · play mode · no real money';
+  $('modeLine').textContent=live||rem?'Your account · play mode · no real money':'Demo · play mode · no real money';
   $('modeWrap').hidden=closedText('mode');
   const conn=live||rem||!DL.hasSession()?'':liveState.connecting?'Connecting to your account…':liveState.failed?'Your account is out of reach right now, so this is the demo.':'';
   $('connLine').textContent=conn;$('connLine').hidden=!conn;
