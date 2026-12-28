@@ -133,7 +133,8 @@
         if (navlinks.style.maxHeight) navlinks.style.maxHeight = "";
         return;
       }
-      var top = header.getBoundingClientRect().bottom, bottom = window.innerHeight;
+      /* clientHeight: the layout viewport the fixed menu and bar are placed in; innerHeight follows a pinch zoom */
+      var top = header.getBoundingClientRect().bottom, bottom = document.documentElement.clientHeight || window.innerHeight;
       if (bar && getComputedStyle(bar).display !== "none") bottom = Math.min(bottom, bar.getBoundingClientRect().top);
       navlinks.style.maxHeight = Math.max(44, Math.floor(bottom - top)) + "px";  /* 44: one link's height */
     };
@@ -158,16 +159,18 @@
   }
   /* The chat panel is drawn above the header, its menu and the Solutions list (z-index 201 against
      100), so while it is open the menu's and the dropdown's Escape handlers close the chat first,
-     wherever the focus is, as the chat's own close does: the panel hidden, the focus on the chat button.
-     Not by clicking the close button: that click would reach the page's outside-click handler and close
-     the menu as well. Returns true when it closed the chat. */
+     wherever the focus is: the panel is hidden and the focus stays where it is (in the menu or the
+     Solutions list, which stay open; moving it to the chat button would let the desktop dropdown's
+     focus-out close it too); only a focus with nowhere to be (the body) goes to the chat button. Not by
+     clicking the close button: that click would reach the page's outside-click handler and close the
+     menu as well. Returns true when it closed the chat. */
   function escChatFirst(e) {
-    var cp = byId("chatPanel"), fb = byId("chatFab");
+    var cp = byId("chatPanel"), fb = byId("chatFab"), a = document.activeElement;
     if (!cp || !cp.classList.contains("open")) return false;
     e.preventDefault();
     cp.classList.remove("open");
     cp.setAttribute("aria-hidden", "true");
-    if (fb) fb.focus();
+    if (fb && (!a || a === document.body || cp.contains(a))) fb.focus();
     return true;
   }
   document.querySelectorAll(".has-drop").forEach(function (d) {
@@ -226,15 +229,17 @@
     });
     /* Crossing the 1040 px line in either direction (a window widened or narrowed, a tablet turned)
        closes an open dropdown: the desktop row's floating list and the phone menu's in-flow list are
-       different things, and one must not carry over as the other. Widened with the focus on one of
-       the list's links: the focus goes to the toggle. Narrowed: the menu's own handler above has
-       already put it on the burger. */
+       different things, and one must not carry over as the other. With the focus on one of the
+       list's links it goes to the toggle wherever the toggle shows: widened, or narrowed into a
+       phone menu that is open. Narrowed into a closed menu, the menu's own handler above has already
+       put it on the burger. */
     if (narrow) {
       var onCross = function () {
         if (!d.classList.contains("open")) return;
         var inside = d.contains(document.activeElement) && document.activeElement !== t;
+        var nl = byId("navlinks");
         shut();
-        if (inside && !narrow.matches) t.focus({ preventScroll: true });
+        if (inside && (!narrow.matches || (nl && nl.classList.contains("open")))) t.focus({ preventScroll: true });
       };
       if (narrow.addEventListener) narrow.addEventListener("change", onCross);
       else if (narrow.addListener) narrow.addListener(onCross);
