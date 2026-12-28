@@ -242,7 +242,7 @@
         coStatus.className = "form-status err";
         coStatus.textContent = res && res.reason === "rejected"
           ? W.leadMsg.F2
-          : "We could not send your order — nothing has been reserved. Please try again a little later.";
+          : "We could not confirm that your request reached us. Your details are still in the form; please try again a little later.";
       }
     });
   });
