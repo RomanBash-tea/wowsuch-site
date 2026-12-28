@@ -73,9 +73,11 @@
     /* The closed menu is visibility:hidden (base.css), so the burger is the only way in:
        it says what it controls and whether that is open. */
     burger.setAttribute("aria-controls", "navlinks");
+    var fitMenu = null;  /* set below, once the 1040 px query exists */
     var setOpen = function (open) {
       navlinks.classList.toggle("open", open);
       burger.setAttribute("aria-expanded", open ? "true" : "false");
+      if (fitMenu) fitMenu();
     };
     setOpen(navlinks.classList.contains("open"));
     /* shutAt: when a pointerup outside closed the menu. WebKit can send that pointerup to the spot under
@@ -92,12 +94,13 @@
         if (!a.classList.contains("drop-toggle")) setOpen(false);
       });
     });
-    /* Escape closes an open menu and puts focus back on the burger. One Escape closes one layer: an
-       Escape the chat panel already handled (defaultPrevented) is left alone, and an open Solutions list
-       inside the menu is the top layer, so that Escape is left to the dropdown's handler below and the
-       menu stays open until the next one. */
+    /* Escape closes an open menu and puts focus back on the burger. One Escape closes one layer, the
+       one drawn on top: an open chat panel first (escChatFirst), then an open Solutions list inside the
+       menu (left to the dropdown's handler below), then the menu. An Escape already handled
+       (defaultPrevented) is left alone. */
     document.addEventListener("keydown", function (e) {
       if ((e.key === "Escape" || e.key === "Esc") && navlinks.classList.contains("open") && !e.defaultPrevented) {
+        if (escChatFirst(e)) return;
         if (navlinks.querySelector(".has-drop.open")) return;
         e.preventDefault();
         setOpen(false);
@@ -119,15 +122,50 @@
        row into the closed panel. Without this the panel's slide-out transition played on the way, so
        the closed menu showed below the header for about 0.3 s; it now jumps straight to its closed place. */
     var mq = window.matchMedia ? window.matchMedia("(max-width: 1040px)") : null;
+    /* The open phone menu runs from the header's bottom edge to the price bar's top (the screen's
+       bottom on a page without the bar), so its last link can always be scrolled into view above the
+       bar, which is drawn over the header's layer. Measured, not a fixed number: the topbar above the
+       sticky header moves the header down until the page scrolls, and the bar's height follows its
+       text. Re-measured on scroll and resize while the menu is open. */
+    var header = burger.closest("header"), bar = document.querySelector(".mobile-cta");
+    fitMenu = function () {
+      if (!header || !mq || !mq.matches || !navlinks.classList.contains("open")) {
+        if (navlinks.style.maxHeight) navlinks.style.maxHeight = "";
+        return;
+      }
+      var top = header.getBoundingClientRect().bottom, bottom = window.innerHeight;
+      if (bar && getComputedStyle(bar).display !== "none") bottom = Math.min(bottom, bar.getBoundingClientRect().top);
+      navlinks.style.maxHeight = Math.max(120, Math.floor(bottom - top)) + "px";
+    };
+    window.addEventListener("scroll", fitMenu, { passive: true });
+    window.addEventListener("resize", fitMenu);
+    fitMenu();
     if (mq) {
       var settle = function () {
         navlinks.style.transition = "none";
         void navlinks.offsetHeight;
         navlinks.style.transition = "";
+        /* Narrowed past the line with the focus in the nav row: that row is now the closed, hidden
+           phone menu, so the focus goes to the burger, the visible way back in, not the page body. */
+        if (mq.matches && !navlinks.classList.contains("open") && navlinks.contains(document.activeElement)) {
+          burger.focus({ preventScroll: true });
+        }
+        fitMenu();
       };
       if (mq.addEventListener) mq.addEventListener("change", settle);
       else if (mq.addListener) mq.addListener(settle);
     }
+  }
+  /* The chat panel is drawn above the header, its menu and the Solutions list (z-index 201 against
+     100), so while it is open the menu's and the dropdown's Escape handlers close the chat first,
+     wherever the focus is, through its own close button (which puts the focus on the chat button).
+     Returns true when it closed the chat. */
+  function escChatFirst(e) {
+    var cp = byId("chatPanel"), cc = byId("chatClose");
+    if (!cp || !cc || !cp.classList.contains("open")) return false;
+    e.preventDefault();
+    cc.click();
+    return true;
   }
   document.querySelectorAll(".has-drop").forEach(function (d) {
     var t = d.querySelector(".drop-toggle");
@@ -176,6 +214,7 @@
        already elsewhere stays there. An Escape the chat panel already handled is left alone. */
     document.addEventListener("keydown", function (e) {
       if ((e.key === "Escape" || e.key === "Esc") && d.classList.contains("open") && !e.defaultPrevented) {
+        if (escChatFirst(e)) return;
         var a = document.activeElement;
         e.preventDefault();
         shut();
@@ -184,14 +223,15 @@
     });
     /* Crossing the 1040 px line in either direction (a window widened or narrowed, a tablet turned)
        closes an open dropdown: the desktop row's floating list and the phone menu's in-flow list are
-       different things, and one must not carry over as the other. A focus inside the list goes to the
-       toggle (it is hidden when the line is crossed downwards, inside the closed phone menu). */
+       different things, and one must not carry over as the other. Widened with the focus on one of
+       the list's links: the focus goes to the toggle. Narrowed: the menu's own handler above has
+       already put it on the burger. */
     if (narrow) {
       var onCross = function () {
         if (!d.classList.contains("open")) return;
         var inside = d.contains(document.activeElement) && document.activeElement !== t;
         shut();
-        if (inside) t.focus({ preventScroll: true });
+        if (inside && !narrow.matches) t.focus({ preventScroll: true });
       };
       if (narrow.addEventListener) narrow.addEventListener("change", onCross);
       else if (narrow.addListener) narrow.addListener(onCross);

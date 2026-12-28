@@ -456,10 +456,7 @@ form.lead select,.checkout select{appearance:none;-webkit-appearance:none;cursor
   box-shadow:0 -4px 18px rgba(43,29,5,.18);}
 .mobile-cta .mc-price{font-family:var(--display);font-weight:800;font-size:1.1rem;line-height:1.1;}
 .mobile-cta .mc-price small{display:block;font-family:var(--body);font-weight:700;font-size:.7rem;color:var(--ink-soft);}
-@media(max-width:760px){.mobile-cta{display:flex;}body.has-mobile-cta{padding-bottom:72px;}body.has-mobile-cta .chat-fab{bottom:84px;}
-  /* The open phone menu ends above the price bar, so its last link can always be scrolled into view
-     (the bar sits over the header's layer). dvh where known: the visible height, toolbars excluded. */
-  body.has-mobile-cta nav.links{max-height:calc(100vh - 149px);max-height:calc(100dvh - 149px);}}
+@media(max-width:760px){.mobile-cta{display:flex;}body.has-mobile-cta{padding-bottom:72px;}body.has-mobile-cta .chat-fab{bottom:84px;}}
 
 /* ---------- misc ---------- */
 .tier{background:var(--paper);border:3px solid var(--ink);border-radius:var(--r-md);padding:24px 18px;
