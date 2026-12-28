@@ -463,9 +463,9 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
           <div class="status" id="statusPill"></div>
         </div>
         <div class="px hero" id="hero"></div>
-        <button class="walk" id="walkBtn">Walk</button>
+        <button class="walk" id="walkBtn" data-close-skip>Walk</button>
         <p class="note" id="walkNote"></p>
-        <button type="button" class="btn feed" id="feedBtn"></button>
+        <button type="button" class="btn feed" id="feedBtn" data-close-skip></button>
         <p class="note feednote" id="feedNote" hidden></p>
         <div class="duo">
           <div class="px tbox"><span data-px="bone" aria-hidden="true"></span><p style="margin:0"><span class="tnum" id="treatsN"></span><span class="tl">treats</span></p><p class="tl" id="pupN" style="margin:0" hidden></p></div>
@@ -491,7 +491,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <div class="packs" id="packs" data-money hidden></div>
         <div class="px plain" data-money hidden><b>In plain words.</b> A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. Rewards can fall to zero, and no profit, payout, or coin amount is promised.</div>
         <h3 class="sub">Treats</h3>
-        <div class="px pack wide"><span class="ic" data-px="puppy" aria-hidden="true"></span><div><b class="nm">Temporary puppy, 7 days</b><div class="small" id="tempDesc"></div></div><button class="btn main" id="tempBtn">300 treats</button></div>
+        <div class="px pack wide"><span class="ic" data-px="puppy" aria-hidden="true"></span><div><b class="nm">Temporary puppy, 7 days</b><div class="small" id="tempDesc"></div></div><button class="btn main" id="tempBtn" data-close-skip>300 treats</button></div>
         <h3 class="sub" data-money hidden>Piggy bank</h3>
         <div class="px piggy" data-money hidden>
           <div class="bones" id="piggyBones"></div>
@@ -1662,8 +1662,8 @@ function render(){
   // profile: account box first
   // D88 item 2: the box is rebuilt on every render; an unchanged box is left alone, and a changed one keeps the focus it
   // held: the same control if it is still there, else the box itself (tabindex -1), never the page body
-  const acctBox=$('acct'), acctNow=live?`<p>Signed in as <b>${esc(liveState.email||'your account')}</b>. Play mode: no money moves.</p><button class="btn" data-signout>Sign out</button><p class="small" style="margin:8px 0 0">Signing out here also signs you out of the village game in this browser: it is the same account.</p>`
-    :DL.hasSession()?`<p>${liveState.connecting?'Connecting to your account…':'Your account is out of reach right now, so this is the demo.'}</p><div class="row"><button class="btn main" data-reconnect>Try again</button><button class="btn" data-signout>Sign out</button></div>`
+  const acctBox=$('acct'), acctNow=live?`<p>Signed in as <b>${esc(liveState.email||'your account')}</b>. Play mode: no money moves.</p><button class="btn" data-signout data-close-skip>Sign out</button><p class="small" style="margin:8px 0 0">Signing out here also signs you out of the village game in this browser: it is the same account.</p>`
+    :DL.hasSession()?`<p>${liveState.connecting?'Connecting to your account…':'Your account is out of reach right now, so this is the demo.'}</p><div class="row"><button class="btn main" data-reconnect data-close-skip>Try again</button><button class="btn" data-signout data-close-skip>Sign out</button></div>`
     :`<p>Demo: sample data, kept in this browser only.</p><button class="btn main" data-signin>Sign in or sign up</button>`;
   if(acctNow!==acctHtml){
     const fa=document.activeElement, held=fa!==acctBox&&acctBox.contains(fa), key=held&&['data-signout','data-reconnect','data-signin'].find(k=>fa.hasAttribute(k));
@@ -1968,9 +1968,10 @@ function openHouse(n){
     sheet(`No. ${x.n} ${x.name}`.trim(),`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${DH[x.st]}</b>: ${stWords(x.st,x.mirror)}.${x.sample?'':` <span class="small">${x.mirror?'(follows its real machine)':'(no reading from a machine yet)'}</span>`}</p></div>${x.sample?`<p class="small">${SIM_ROW}</p>`:''}<div class="px"><div class="kv">${x.mirror?'<span>Machine</span><span>Antminer L9</span>':''}<span>Paws sold</span><span>${x.sold} of ${x.cap}</span><span>Pack</span><span>${x.dogs} dog${x.dogs===1?'':'s'}</span></div></div><p class="small">${x.sample?'':'Your dog\'s status only mirrors this machine. '}Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Play mode: no money moves.</p>
     <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner&&h?'<button class="btn" data-close>Your dog lives in No. '+h.n+'</button>':full?'<button class="btn" data-close>Full: pick another</button>':`<button class="btn main" data-movedh="${x.n}">${h?'Move my puppy here':'Make this my doghouse'}</button>`}<button class="btn cl" data-close>Close</button></div>`,undefined,()=>openHouse(n));return}
   const x=FLEET.find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast(fit('10c','Not open yet: opens at 403 paws in No. 13.'));return}
-  const mine=S.home===x.n, owner=S.paws>0;
+  // over the remembered dog the card says nothing of the demo's dog (its home, its paws, a move): Verify and Close only
+  const rem=!!remSize(), mine=!rem&&S.home===x.n, owner=!rem&&S.paws>0;
   sheet(`No. ${x.n} ${x.name}`,`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${DH[x.st]}</b>: ${ST[x.st][1]}. <span class="small">(sample status)</span></p></div><div class="px"><div class="kv"><span>Machine</span><span>Antminer L9 ${x.g}G</span><span>Paws sold</span><span>${x.sold+(mine?S.paws:0)} of ${x.cap}</span><span>Pack</span><span>${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></div></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Proposed: if a machine is down for more than 48 hours, its dogs move to a doghouse with room.</p>
-  <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner?'<button class="btn" data-close>Your dog lives in No. '+S.home+'</button>':`<button class="btn main" data-movedh="${x.n}">Move my puppy here</button>`}<button class="btn cl" data-close>Close</button></div>`,undefined,()=>openHouse(n));
+  <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${rem?'':mine?'<button class="btn" data-close>Your dog lives here</button>':owner?'<button class="btn" data-close>Your dog lives in No. '+S.home+'</button>':`<button class="btn main" data-movedh="${x.n}">Move my puppy here</button>`}<button class="btn cl" data-close>Close</button></div>`,undefined,()=>openHouse(n));
 }
 // Verify: says ONLY what exists. Whether the doghouse mirrors a real machine and its status in plain words;
 // proof data (hashrate, pool) is a placeholder line. No sample numbers here, in either mode.
@@ -1982,7 +1983,7 @@ function openVerify(n,fromSheet){
       ?`<p class="vline">${kennel(x.st)}<span>Mirrors a real Antminer L9 · status: ${DH[x.st]}</span></p><p>In plain words: ${stWords(x.st)}. This doghouse's status follows that machine.</p>`
       :`<p class="vline">${kennel(x.st)}<span>Not linked to a machine yet</span></p><p>This doghouse is not linked to a machine yet, so its status comes from the game, not from a machine.</p>`)
     :`<p><span class="vtag">Demo · sample doghouse</span></p><p class="vline">${kennel(x.st)}<span>Not linked to a machine</span></p><p>This is a sample doghouse in the demo, so it is not linked to a machine. In the live game, Verify says whether a doghouse mirrors a real Antminer L9 and what that machine is doing.</p>`;
-  sheet(`Verify No. ${x.n} ${x.name}`.trim(),`${what}<p class="vph">Live hashrate and pool stats: proof data coming soon</p><p class="small">${live?'Your account':'Demo'} · play mode · no real money.</p><div class="row">${fromSheet?`<button class="btn" data-back="${x.n}">Back</button>`:''}<button class="btn" data-close>Close</button></div>`,'verify');
+  sheet(`Verify No. ${x.n} ${x.name}`.trim(),`${what}<p class="vph">Live hashrate and pool stats: proof data coming soon</p>${remSize()?'':`<p class="small">${live?'Your account':'Demo'} · play mode · no real money.</p>`}<div class="row">${fromSheet?`<button class="btn" data-back="${x.n}">Back</button>`:''}<button class="btn" data-close>Close</button></div>`,'verify');
 }
 
 function buy(p){
@@ -2119,7 +2120,7 @@ function renderOnb(){
     foot=`<button class="btn main" data-livepick-go="${sel||''}" ${sel?'':'disabled'}>This one</button><button class="btn" data-livepick-later>Not now</button>`;
   }
   else if(i===2){const open=FLEET.filter(x=>x.st!=='closed'&&x.n>=10),sel=(open.find(x=>x.n===S.home)||open[0]).n;extra=`<div class="pick">${open.map(x=>`<button data-pickdh="${x.n}" aria-pressed="${sel===x.n}"><b>No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${DH[x.st]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next data-home="${sel}">This one</button>`}
-  else if(i===3){const wl=S.last===today()?'Walked. wow.':'Walk';foot=`<button class="walk${wl.length>8?' long':''}" data-onb-walk>${wl}</button>`}
+  else if(i===3){const wl=S.last===today()?'Walked. wow.':'Walk';foot=`<button class="walk${wl.length>8?' long':''}" data-onb-walk data-close-skip>${wl}</button>`}
   else if(i===4){extra=`<div class="px plain">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</div>${authHTML()}`;foot='<button class="btn" data-onb-next>Not now: keep the demo</button>'}
   else{if(i===5)extra=`<p class="small">${PLAY_LABEL}</p>`;foot=`<button class="btn main" data-onb-next>${i===6?'Done':'Next'}</button>`;
     // sign-in for a player whose storage was lost

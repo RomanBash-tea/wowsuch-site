@@ -202,10 +202,12 @@
       if (n.disabled || n.getAttribute("tabindex") === "-1" || (n.closest && n.closest("[inert],[hidden]"))) continue;
       // a control marked data-next acts on one press (it moves a demo day on): never hand it the focus after the close
       if (n.hasAttribute && n.hasAttribute("data-next")) continue;
-      // a region marked data-close-skip (the dog page's side Demo panel on desktop: its Next day and player buttons act on
-      // one press) never takes the focus after the close; the focus goes on into the game frame, where the phone's goes
+      // a control marked data-close-skip, or any control inside a region so marked, acts on one press and never takes the
+      // focus after the close (the dog page: Walk, Feed, the temporary puppy, Sign out, Try again, and on desktop its side
+      // Demo panel with Next day and the player buttons); the focus goes on to the next control that does not
       if (n.closest && n.closest("[data-close-skip]")) continue;
-      if (!n.getClientRects().length) continue;
+      // an unseen control (visibility hidden: it keeps its box but cannot take the focus) is passed over too
+      if (!n.getClientRects().length || getComputedStyle(n).visibility !== "visible") continue;
       return n;
     }
     return null;
