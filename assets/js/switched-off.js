@@ -297,43 +297,21 @@
     return null;
   }
 
-  /* One ask at a time. A page left open (the dog game kept as an app, a tab in the background) asks again each time
-     it is shown, so a switch-off declared after its last answer, or an answer that never came, is not left hidden
-     until a reload: at most once a minute after an answer, at once after a failed ask. */
-  var asking = false, answeredAt = 0;
-  var ASK_GAP_MS = 60 * 1000;
-  function ask() {
-    if (asking) return;
-    asking = true;
-    fetch(STATUS_URL, { cache: "no-store" }).then(function (r) {
+  function start() {
+    var r = recalled();
+    if (r && r.d) { since = r.s; show(); }
+    fetch(STATUS_URL).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (j) {
-      asking = false;
-      answeredAt = Date.now();
       var declared = !!(j && isInstant(j.fleet_dark_declared_since));
       since = declared ? j.fleet_dark_declared_since : "";
       remember(declared, since);
       if (declared) show(); else hide();
     }).catch(function () {
-      asking = false;
       /* No answer is "not declared" for a fresh page; a notice shown from this session's
          last answer stays until an answer says otherwise. */
     });
-  }
-
-  function askAgain() {
-    if (document.visibilityState === "hidden") return;
-    if (answeredAt && Date.now() - answeredAt >= 0 && Date.now() - answeredAt < ASK_GAP_MS) return;
-    ask();
-  }
-
-  function start() {
-    var r = recalled();
-    if (r && r.d) { since = r.s; show(); }
-    ask();
-    document.addEventListener("visibilitychange", askAgain);
-    window.addEventListener("pageshow", function (e) { if (e.persisted) askAgain(); });
   }
 
   if (document.body) start();
