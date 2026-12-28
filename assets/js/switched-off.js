@@ -202,6 +202,9 @@
       if (n.disabled || n.getAttribute("tabindex") === "-1" || (n.closest && n.closest("[inert],[hidden]"))) continue;
       // a control marked data-next acts on one press (it moves a demo day on): never hand it the focus after the close
       if (n.hasAttribute && n.hasAttribute("data-next")) continue;
+      // a region marked data-close-skip (the dog page's side Demo panel on desktop: its Next day and player buttons act on
+      // one press) never takes the focus after the close; the focus goes on into the game frame, where the phone's goes
+      if (n.closest && n.closest("[data-close-skip]")) continue;
       if (!n.getClientRects().length) continue;
       return n;
     }
