@@ -170,6 +170,9 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 /* ---------- dog screen: the scene ---------- */
 .scene{position:relative;margin:0 -16px;height:368px;overflow:hidden;background:var(--sky0)}
 .world{position:absolute;left:50%;top:-16px;width:448px;height:384px;margin-left:-224px}
+/* short screens: the scene gives up sky, never ground (its world keeps its foot on the scene's floor: at full height
+   bottom 0 is the same place as top -16px), so that Walk shows without scrolling. At 667 px and taller nothing changes */
+@media (max-height:666px){.scene{height:clamp(220px,42svh,368px)}.scene .world{top:auto;bottom:0}}
 .led-dig{fill:#a7f070;animation:blink 1.6s steps(1) infinite}
 .led-vet{fill:#ef7d57;animation:blinkv 1s steps(1) infinite}
 @keyframes blink{50%{fill:#257179}}
@@ -463,11 +466,12 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
           <div class="phr" id="burst" aria-hidden="true"></div>
           <div class="status" id="statusPill"></div>
         </div>
-        <div class="px hero" id="hero"></div>
+        <!-- the day's one action first, directly under the picture; the streak card follows -->
         <button class="walk" id="walkBtn" data-close-skip>Walk</button>
         <p class="note" id="walkNote"></p>
         <button type="button" class="btn feed" id="feedBtn" data-close-skip></button>
         <p class="note feednote" id="feedNote" hidden></p>
+        <div class="px hero" id="hero"></div>
         <div class="duo">
           <div class="px tbox"><span data-px="bone" aria-hidden="true"></span><p style="margin:0"><span class="tnum" id="treatsN"></span><span class="tl">treats</span></p><p class="tl" id="pupN" style="margin:0" hidden></p></div>
           <div class="px m"><b>Pack goal today</b><span class="v" id="packV"></span><div class="cells" id="packBar" aria-hidden="true"></div><span class="small" id="packNote"></span></div>
