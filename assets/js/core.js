@@ -92,9 +92,14 @@
         if (!a.classList.contains("drop-toggle")) setOpen(false);
       });
     });
-    /* Escape closes an open menu and puts focus back on the burger. */
+    /* Escape closes an open menu and puts focus back on the burger. One Escape closes one layer: an
+       Escape the chat panel already handled (defaultPrevented) is left alone, and an open Solutions list
+       inside the menu is the top layer, so that Escape is left to the dropdown's handler below and the
+       menu stays open until the next one. */
     document.addEventListener("keydown", function (e) {
-      if ((e.key === "Escape" || e.key === "Esc") && navlinks.classList.contains("open")) {
+      if ((e.key === "Escape" || e.key === "Esc") && navlinks.classList.contains("open") && !e.defaultPrevented) {
+        if (navlinks.querySelector(".has-drop.open")) return;
+        e.preventDefault();
         setOpen(false);
         burger.focus();
       }
@@ -165,16 +170,32 @@
         if (d.classList.contains("open") && Date.now() - pressedAt > 600 && !d.contains(document.activeElement)) shut();
       }, 0);
     });
-    /* Escape closes it. The focus goes back to the toggle when it was inside the dropdown or had
-       nowhere to be (the body); a focus already elsewhere (the burger, after the phone menu's own
-       Escape handler above ran first) stays there. */
+    /* Escape closes it, on the desktop row and in the phone menu alike (there the menu's own handler
+       above leaves this Escape to the dropdown, and the menu closes on the next one). The focus goes
+       back to the toggle when it was inside the dropdown or had nowhere to be (the body); a focus
+       already elsewhere stays there. An Escape the chat panel already handled is left alone. */
     document.addEventListener("keydown", function (e) {
-      if ((e.key === "Escape" || e.key === "Esc") && d.classList.contains("open")) {
+      if ((e.key === "Escape" || e.key === "Esc") && d.classList.contains("open") && !e.defaultPrevented) {
         var a = document.activeElement;
+        e.preventDefault();
         shut();
         if (!a || a === document.body || d.contains(a)) t.focus({ preventScroll: true });
       }
     });
+    /* Crossing the 1040 px line in either direction (a window widened or narrowed, a tablet turned)
+       closes an open dropdown: the desktop row's floating list and the phone menu's in-flow list are
+       different things, and one must not carry over as the other. A focus inside the list goes to the
+       toggle (it is hidden when the line is crossed downwards, inside the closed phone menu). */
+    if (narrow) {
+      var onCross = function () {
+        if (!d.classList.contains("open")) return;
+        var inside = d.contains(document.activeElement) && document.activeElement !== t;
+        shut();
+        if (inside) t.focus({ preventScroll: true });
+      };
+      if (narrow.addEventListener) narrow.addEventListener("change", onCross);
+      else if (narrow.addListener) narrow.addListener(onCross);
+    }
   });
   document.addEventListener("click", function (e) {
     if (!e.target.closest(".has-drop")) {
@@ -317,7 +338,7 @@
      plugin buy.html used to load, which called without it, has been removed. */
   var LEAD_URL = "https://wowsuch-game.onrender.com/leads";
   var LEAD_WARM_URL = "https://wowsuch-game.onrender.com/";
-  var LEAD_TIMEOUT_MS = 75000;  /* cold start measured 36.7 s on 2026-12-06 (spec 143 Step 0) */
+  var LEAD_TIMEOUT_MS = 64000;  /* W2 says "up to a minute": 64 s, as on the dog page (a cold start measured 36.7 s on 2026-12-06) */
   var LEAD_SLOW_MS = 4000;      /* after this long without an answer the page says W2 */
   /* Sources whose submissions are sent to the server. A source not listed keeps
      only the browser copy and resolves { ok: false, reason: "failed" }. "wallet"
@@ -579,8 +600,10 @@
         if (chatText) chatText.focus();
       }
     });
+    /* One Escape closes one layer: preventDefault marks this Escape as handled, so the menu's and the
+       dropdown's document handlers leave an open menu open until the next Escape. */
     panel.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeChat();
+      if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); closeChat(); }
     });
     if (chatClose) chatClose.addEventListener("click", closeChat);
   }

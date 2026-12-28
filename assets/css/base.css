@@ -203,6 +203,11 @@ nav.links > a:hover, nav.links .drop-toggle:hover{background:var(--gold-soft);}
 }
 
 /* ---------- marquee ---------- */
+/* The band is tilted and scaled past the page's edges on purpose; its wrapper clips it sideways at
+   the band's own row, so the page is never wider than the screen. overflow-x:clip keeps the tilted
+   corners visible above and below and makes no scroll box, so the band's margins collapse as before.
+   A browser without clip keeps today's band, 4-5 px wider than the page. */
+.marquee-clip{overflow-x:clip;}
 .marquee{background:var(--night);color:var(--gold-on-dark);overflow:hidden;white-space:nowrap;
   padding:12px 0;transform:rotate(-1deg) scale(1.02);margin:34px 0;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);}
 .marquee .track{display:inline-flex;gap:34px;animation:scroll 30s linear infinite;
