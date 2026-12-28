@@ -261,6 +261,13 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 /* the header over that dog: the doghouse chip's place carries the connecting line, the treats and streak chips go; the bar's
    height is the chip's, so nothing jumps when the game answers */
 .top.remdog .chips{display:none}.top.remdog .modewrap{visibility:hidden}
+/* and the tabs below it: no number and no state of the Demo under the picture, in the Shop or in the
+   Profile. Each value is kept in its place, unseen (visibility keeps its room, so no card jumps when the game answers, and
+   takes it out of what a screen reader reads); the card titles, the buttons (their taps answer with the connecting line),
+   the account box with Sign out, and the fixed texts stay. The Profile's small mode print goes too: its Demo label speaks
+   for the Demo while the header's own label row is unseen */
+.views.remdog :is(#hero>*,#treatsN,#pupN,#packV,#packBar,#packNote,#coinN,#coinLvl,#coinRate,#rocketV,#rocketBar,#rocketGlyph,#rocketNote,#levels .nm,#levels .small:not(.lbl),#profileKv>span:nth-child(even),#sizeV,#frensN,#badges>*,#modePrint){visibility:hidden}
+.views.remdog #levels [data-w7]::before{content:"\a0"} /* the level row's empty W-7 line holds one line of room */
 .note{margin:0 0 16px;text-align:center;font:700 14px/1.4 var(--sans);color:var(--onsoil)}
 .rk-row{display:flex;align-items:center;gap:8px;margin:2px 0}
 .rk{position:relative;flex:1;padding:8px 0}
@@ -1512,12 +1519,13 @@ function paintLevels(v){
   let html='', w7='';
   if(c){
     // over the remembered dog Level up stays enabled, so that its tap answers with the connecting line
-    const rem=!!remSize(), top=c.next===null, short=!top&&c.bal<c.next, waiting=isLive()&&liveState.buying;
+    // and its "more game coins to go" line is left out: the Demo's coins would decide whether the row has it
+    const rem=!!remSize(), top=c.next===null, short=!rem&&!top&&c.bal<c.next, waiting=isLive()&&liveState.buying;
     w7=short?`${fmtC(c.next-c.bal)} more game coins to go.`:'';                                              // W-7
     html=`<div class="px pack wide"><span class="ic" aria-hidden="true">${COIN_SVG}</span><div><b class="nm">Level ${c.level}</b>`
       +`<div class="small">${top?`Level ${c.top} is the top for now.`                                   // W-8
         :`Level ${c.level+1} · ${fmtC(c.next)} game coins. Your dog digs ${COIN.step} more game coins a day.`}</div>` // W-5
-      +(short?`<div class="small" data-w7></div>`:'')                                                         // W-7, its text set below
+      +(short||rem?`<div class="small" data-w7></div>`:'')                                                    // W-7, its text set below; over the remembered dog an empty line keeps its room (most accounts have it), so the row seldom grows when the game answers
       +`</div><button class="btn main" data-level="${c.level}"${!rem&&(top||short||waiting)?' disabled':''}>Level up</button><p class="small lbl">${esc(PLAY_NUM)}</p></div>`  // W-6, then W-1 under the row, inside its panel (the soil behind is too dark for small text)
       ;
   }
@@ -1566,6 +1574,7 @@ function render(){
   // doghouse chip's place (the bar keeps its height when the game answers, where the line below would go and the header
   // shrink); the treats and streak chips go (CSS .top.remdog)
   const rem=!!remSize();$('phone').querySelector('.top').classList.toggle('remdog',rem);
+  $('phone').querySelector('.views').classList.toggle('remdog',rem); // the tabs' Demo values, unseen (CSS .views.remdog)
   // (the unseen row holds the account's label so that it takes the room the label takes once the game answers: at 320 px it
   // wraps to two lines; the Profile small print keeps the Demo one meanwhile)
   $('modePrint').textContent=live?'Your account · play mode · no real money':'Demo · play mode · no real money';
@@ -1586,7 +1595,9 @@ function render(){
   document.querySelectorAll('[data-money]').forEach(e=>{e.hidden=!MONEY_LAYER}); // the real-machine money layer: one switch
   paintCoins(v);
   $('treatsN').textContent=v.treats;
-  $('pupN').hidden=!v.pup;$('pupN').innerHTML=v.pup?`Puppy friend: <span class="nw">${days(v.pup)} left</span>`:'';
+  // over the remembered dog the Demo's puppy friend takes no line (an empty line has no height: its class's display
+  // outranks the hidden attribute)
+  $('pupN').hidden=!v.pup||rem;$('pupN').innerHTML=v.pup&&!rem?`Puppy friend: <span class="nw">${days(v.pup)} left</span>`:'';
   // over the remembered dog the demo's walk does not speak for the account: plain "Walk", no done look, no note (its tap
   // answers with the connecting line)
   const walked=v.walked&&!rem, dbl=v.dbl&&!rem;
@@ -1618,7 +1629,7 @@ function render(){
   // live: names come from the server and go in escaped; the server's count already includes this player's paws
   const houses=fleet();
   $('map').innerHTML=live&&!liveState.houses?`<div class="px" style="grid-column:1/-1"><p>The village didn't load. Your dog is fine.</p><button class="btn" data-reloadhouses>Try again</button></div>`
-  :houses.map(x=>{const mine=live?!!h&&h.n===x.n:S.home===x.n,sold=live?x.sold:x.sold+(mine?S.paws:0),closed=x.st==='closed',full=!closed&&x.cap>0&&sold>=x.cap;return `<button class="px dh${mine?' home':''}${closed?' closed':''}" data-dh="${x.n}"${closed?' aria-disabled="true"':''}>${kennel(x.st)}${mine?`<span class="pawb" aria-hidden="true">${PX.glyph.paw}</span>`:''}<span class="n">No. ${x.n} ${esc(x.name)}</span><span class="k"><span class="dot st-${x.st}"></span>${DH[x.st]}${mine?' · your dog':''}</span><span class="k paws">${closed?(live?'no paws yet':esc(fit('10b','opens at 403 paws in No. 13'))):`${sold} of ${x.cap} paws · <span class="nw">L9${live?'':` ${x.g}G`}</span>`}</span>${full?'<span class="full">full</span>':`<span class="cells" aria-hidden="true">${cells(closed||!x.cap?0:Math.min(1,sold/x.cap),10)}</span>`}</button>`}).join('');
+  :houses.map(x=>{const mine=live?!!h&&h.n===x.n:!rem&&S.home===x.n,sold=live?x.sold:x.sold+(mine?S.paws:0),closed=x.st==='closed',full=!closed&&x.cap>0&&sold>=x.cap;return `<button class="px dh${mine?' home':''}${closed?' closed':''}" data-dh="${x.n}"${closed?' aria-disabled="true"':''}>${kennel(x.st)}${mine?`<span class="pawb" aria-hidden="true">${PX.glyph.paw}</span>`:''}<span class="n">No. ${x.n} ${esc(x.name)}</span><span class="k"><span class="dot st-${x.st}"></span>${DH[x.st]}${mine?' · your dog':''}</span><span class="k paws">${closed?(live?'no paws yet':esc(fit('10b','opens at 403 paws in No. 13'))):`${sold} of ${x.cap} paws · <span class="nw">L9${live?'':` ${x.g}G`}</span>`}</span>${full?'<span class="full">full</span>':`<span class="cells" aria-hidden="true">${cells(closed||!x.cap?0:Math.min(1,sold/x.cap),10)}</span>`}</button>`}).join('');
   const sim=simOn();
   $('villageNote').textContent=sim?'':live?`Live village: ${houses.length} doghouses from the game, play mode. A status follows its real machine only where the doghouse says so.`:'Sample village of 14 doghouses: names, paws sold and statuses are demo data, not live machines.';
   // shop: the shiba head grows with the pack (puppy, dog, big dog), drawn on the same pixel
@@ -1636,9 +1647,11 @@ function render(){
   $('tempDesc').textContent='A puppy friend stays beside your dog for 7 days. Just for fun. One at a time.';
   // while the request is out: the disabled look, but focusable (as Feed), also when a refresh while it is out brings the
   // puppy; a second tap is refused (livePuppy, the click handler); the disabling waits for the answer, livePuppy moves the focus
-  $('tempBtn').disabled=!getting&&(!!v.pup||v.treats<300||(live?v.noDog:!h));
+  // over the remembered dog: the price only and enabled (the Demo's treats and puppy say nothing for the account), so that its
+  // tap answers with the connecting line (a disabled button fires no click)
+  $('tempBtn').disabled=!rem&&!getting&&(!!v.pup||v.treats<300||(live?v.noDog:!h));
   if(getting)$('tempBtn').setAttribute('aria-disabled','true');else $('tempBtn').removeAttribute('aria-disabled');
-  $('tempBtn').textContent=getting?'Getting puppy…':v.pup?`Here ${v.pup} more day${v.pup===1?'':'s'}`:v.treats<300?`300 treats · you have ${v.treats}`:'300 treats · 7 days';
+  $('tempBtn').textContent=getting?'Getting puppy…':rem?'300 treats · 7 days':v.pup?`Here ${v.pup} more day${v.pup===1?'':'s'}`:v.treats<300?`300 treats · you have ${v.treats}`:'300 treats · 7 days';
   // the piggy bank: sample in Live mode (enabled, so a tap explains rather than doing nothing)
   $('piggyBones').innerHTML=!MONEY_LAYER?'':`<span>${sp('doge')}${num(S.piggy.doge,4)} DOGE</span><span>${sp('ltc')}${num(S.piggy.ltc,7)} LTC</span>`;
   const pv=S.piggy.doge*PRICE.doge+S.piggy.ltc*PRICE.ltc;
@@ -1655,7 +1668,7 @@ function render(){
     acctBox.innerHTML=acctHtml=acctNow;
     if(held)((key&&acctBox.querySelector(`[${key}]`))||acctBox).focus({preventScroll:true});
   }
-  const pupRow=v.pup?`<span>Puppy friend</span><span>${days(v.pup)} left</span>`:'';
+  const pupRow=v.pup&&!rem?`<span>Puppy friend</span><span>${days(v.pup)} left</span>`:'';
   $('profileKv').innerHTML=live?`<span>Your dog</span><span>${sizeOf(v.paws)}${v.paws?`, ${v.paws} paw${v.paws>1?'s':''}`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${v.treats}</span>${pupRow}<span>Streak</span><span>${v.streak}</span><span>Walks</span><span>${v.walks}</span><span>Streak freeze</span><span>${v.noDog?'—':v.freeze?'ready':'used this week'}</span>`
     :`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span>${pupRow}<span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
   $('sizeV').textContent=sizeOf(v.paws);$('sizeBar').innerHTML=cells(Math.min(1,v.paws/20),20);
