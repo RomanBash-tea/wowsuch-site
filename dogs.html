@@ -1069,7 +1069,9 @@ const DL=(()=>{
     const p=(async()=>{
       try{const hp=housesRaw(g,CALL_LIMIT_MS);await fetchMe(g,CALL_LIMIT_MS);
         // the dog's answer is in: the record follows it at once, and the picture no longer draws the record
-        chkGen(g);emit();await hp;chkGen(g);state.on=true;if(!background||visitOwed===g)recordVisit();return {ok:true}}
+        // and before the tab goes live the shared key is read again: a sign-out (or another account) in another tab while
+        // this one connected moves the account (syncSession), so the answer is discarded and never shown as live
+        chkGen(g);emit();await hp;chkGen(g);if(syncSession()==='moved')throw MOVED();state.on=true;if(!background||visitOwed===g)recordVisit();return {ok:true}}
       catch(e){
         if(g!==gen)return staleRes();
         state.on=false;state.me=null;const r=fail(e);if(r.reason!=='signed_out'&&r.reason!=='account_changed')state.failed=true;return r}
