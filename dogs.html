@@ -1966,12 +1966,12 @@ function openHouse(n){
   if(isLive()){const x=fleet().find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast('Not open yet.');return}
     const h=home(), mine=!!h&&h.n===x.n, owner=N(liveState.me.paws)>0, full=x.cap>0&&x.sold>=x.cap;
     sheet(`No. ${x.n} ${x.name}`.trim(),`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${DH[x.st]}</b>: ${stWords(x.st,x.mirror)}.${x.sample?'':` <span class="small">${x.mirror?'(follows its real machine)':'(no reading from a machine yet)'}</span>`}</p></div>${x.sample?`<p class="small">${SIM_ROW}</p>`:''}<div class="px"><div class="kv">${x.mirror?'<span>Machine</span><span>Antminer L9</span>':''}<span>Paws sold</span><span>${x.sold} of ${x.cap}</span><span>Pack</span><span>${x.dogs} dog${x.dogs===1?'':'s'}</span></div></div><p class="small">${x.sample?'':'Your dog\'s status only mirrors this machine. '}Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Play mode: no money moves.</p>
-    <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner&&h?'<button class="btn" data-close>Your dog lives in No. '+h.n+'</button>':full?'<button class="btn" data-close>Full: pick another</button>':`<button class="btn main" data-movedh="${x.n}">${h?'Move my puppy here':'Make this my doghouse'}</button>`}<button class="btn cl" data-close>Close</button></div>`,undefined,()=>openHouse(n));return}
+    <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${mine?'<button class="btn" data-close>Your dog lives here</button>':owner&&h?'<button class="btn" data-close>Your dog lives in No. '+h.n+'</button>':full?'<button class="btn" data-close>Full: pick another</button>':`<button class="btn main" data-movedh="${x.n}" data-close-skip>${h?'Move my puppy here':'Make this my doghouse'}</button>`}<button class="btn cl" data-close>Close</button></div>`,undefined,()=>openHouse(n));return}
   const x=FLEET.find(f=>f.n===n);if(!x)return;if(x.st==='closed'){toast(fit('10c','Not open yet: opens at 403 paws in No. 13.'));return}
   // over the remembered dog the card says nothing of the demo's dog (its home, its paws, a move): Verify and Close only
   const rem=!!remSize(), mine=!rem&&S.home===x.n, owner=!rem&&S.paws>0;
   sheet(`No. ${x.n} ${x.name}`,`<div class="sh-row">${kennel(x.st)}<p><span class="dot st-${x.st}"></span> <b>${DH[x.st]}</b>: ${ST[x.st][1]}. <span class="small">(sample status)</span></p></div><div class="px"><div class="kv"><span>Machine</span><span>Antminer L9 ${x.g}G</span><span>Paws sold</span><span>${x.sold+(mine?S.paws:0)} of ${x.cap}</span><span>Pack</span><span>${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></div></div><p class="small">Your dog's status only mirrors this machine. Walking doesn't heal it, and a dog at the vet earns the same per paw: the pack covers. Proposed: if a machine is down for more than 48 hours, its dogs move to a doghouse with room.</p>
-  <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${rem?'':mine?'<button class="btn" data-close>Your dog lives here</button>':owner?'<button class="btn" data-close>Your dog lives in No. '+S.home+'</button>':`<button class="btn main" data-movedh="${x.n}">Move my puppy here</button>`}<button class="btn cl" data-close>Close</button></div>`,undefined,()=>openHouse(n));
+  <div class="row"><button class="btn vbtn2" data-verify="${x.n}" data-from="sheet">${PX.glyph.look} Verify</button>${rem?'':mine?'<button class="btn" data-close>Your dog lives here</button>':owner?'<button class="btn" data-close>Your dog lives in No. '+S.home+'</button>':`<button class="btn main" data-movedh="${x.n}" data-close-skip>Move my puppy here</button>`}<button class="btn cl" data-close>Close</button></div>`,undefined,()=>openHouse(n));
 }
 // Verify: says ONLY what exists. Whether the doghouse mirrors a real machine and its status in plain words;
 // proof data (hashrate, pool) is a placeholder line. No sample numbers here, in either mode.
@@ -1997,7 +1997,7 @@ function buy(p){
   const nm=sizeOf(paws+p);
   sheet(`${p} paw${p>1?'s':''} for $${p*5}`,`<div class="px"><div class="kv"><span>Your dog after this</span><span>${nm}, ${paws+p} paws</span><span>Doghouse</span><span>No. ${h.n} ${esc(h.name)}</span><span>Hash</span><span>${(paws+p)*25} MH/s</span></div></div>
   <div class="px plain">A puppy is made of paws. 1 paw = 25 MH/s of a real Antminer L9 fleet, $5. Output is calculated from the whole fleet and changes every night; on a night when electricity costs more than the dig, you get 0 and pay 0. If a machine is down, the pack covers. Rewards can fall to zero, and no profit, payout, or coin amount is promised. Proposed: you can change your mind within 14 days.</div>
-  <p class="small">Play mode: no money moves, nothing is charged.</p><div class="row"><button class="btn main" data-confirm="${p}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
+  <p class="small">Play mode: no money moves, nothing is charged.</p><div class="row"><button class="btn main" data-confirm="${p}" data-close-skip>Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`);
 }
 /* dev-inbox 171: the level shop. One level per purchase, from the level the page showed. The sheet carries W-9, W-10 and
    W-1, with the confirm sheet's own two buttons; the answer is W-11, W-13, W-8 or W-7 (or the old words for the rest). */
@@ -2005,7 +2005,7 @@ function levelSheet(){
   const v=vm(), c=v.coins;if(!c||c.next===null)return;
   if(!home()){sheet('Pick a doghouse first','<p>Your dog lives in one doghouse. Pick one in the Village, then come back.</p><button class="btn main" data-close data-go="village">Open Village</button>');return}
   sheet(`Level ${c.level+1}`,`<p>Spend ${fmtC(c.next)} game coins on level ${c.level+1}? Your dog will dig ${fmtC(c.rate+COIN.step)} game coins a day.</p>`
-    +`<p class="small">${esc(PLAY_NUM)}</p><div class="row"><button class="btn main" data-lvconfirm="${c.level}">Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`,undefined,levelSheet);
+    +`<p class="small">${esc(PLAY_NUM)}</p><div class="row"><button class="btn main" data-lvconfirm="${c.level}" data-close-skip>Get it (play mode)</button><button class="btn" data-close>Not now</button></div>`,undefined,levelSheet);
 }
 const wLevelBought=(level,rate)=>`Level ${level}. Your dog digs ${fmtC(rate)} game coins a day.`; // W-11
 const wMissing=n=>`${fmtC(n)} more game coins to go.`; // W-7
@@ -2117,12 +2117,12 @@ function renderOnb(){
     const sel=(open.find(x=>x.n===UI.pickSel&&!full(x))||open.find(x=>!full(x))||{}).n;
     extra=!liveState.houses?`<div class="px"><p>The doghouses didn't load.</p><button class="btn" data-reloadhouses>Try again</button></div>`
       :`<div class="pick">${open.map(x=>`<button data-livepick="${x.n}" aria-pressed="${sel===x.n}"${full(x)?' disabled':''}><b>No. ${x.n} ${esc(x.name)}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${DH[x.st]} · pack of ${x.dogs} dog${x.dogs===1?'':'s'}${full(x)?' · full':''}</span></button>`).join('')||'<p class="small">No doghouse is open right now.</p>'}</div>`;
-    foot=`<button class="btn main" data-livepick-go="${sel||''}" ${sel?'':'disabled'}>This one</button><button class="btn" data-livepick-later>Not now</button>`;
+    foot=`<button class="btn main" data-livepick-go="${sel||''}" data-close-skip${sel?'':'disabled'}>This one</button><button class="btn" data-livepick-later>Not now</button>`;
   }
-  else if(i===2){const open=FLEET.filter(x=>x.st!=='closed'&&x.n>=10),sel=(open.find(x=>x.n===S.home)||open[0]).n;extra=`<div class="pick">${open.map(x=>`<button data-pickdh="${x.n}" aria-pressed="${sel===x.n}"><b>No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${DH[x.st]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next data-home="${sel}">This one</button>`}
+  else if(i===2){const open=FLEET.filter(x=>x.st!=='closed'&&x.n>=10),sel=(open.find(x=>x.n===S.home)||open[0]).n;extra=`<div class="pick">${open.map(x=>`<button data-pickdh="${x.n}" data-close-skip aria-pressed="${sel===x.n}"><b>No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${DH[x.st]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next data-home="${sel}" data-close-skip>This one</button>`}
   else if(i===3){const wl=S.last===today()?'Walked. wow.':'Walk';foot=`<button class="walk${wl.length>8?' long':''}" data-onb-walk data-close-skip>${wl}</button>`}
-  else if(i===4){extra=`<div class="px plain">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</div>${authHTML()}`;foot='<button class="btn" data-onb-next>Not now: keep the demo</button>'}
-  else{if(i===5)extra=`<p class="small">${PLAY_LABEL}</p>`;foot=`<button class="btn main" data-onb-next>${i===6?'Done':'Next'}</button>`;
+  else if(i===4){extra=`<div class="px plain">Play mode: no money moves. Your account gets its own dog; the demo's treats stay in this browser.</div>${authHTML()}`;foot='<button class="btn" data-onb-next data-close-skip>Not now: keep the demo</button>'}
+  else{if(i===5)extra=`<p class="small">${PLAY_LABEL}</p>`;foot=`<button class="btn main" data-onb-next data-close-skip>${i===6?'Done':'Next'}</button>`;
     // sign-in for a player whose storage was lost
     if(i===0&&!isLive())foot+='<button class="btn" data-signin>Sign in or sign up</button>'}
   // only the greeting is the dog talking (VT323 in its speech box; numbers in the readable sans); every other step is

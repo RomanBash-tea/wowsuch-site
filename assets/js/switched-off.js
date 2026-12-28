@@ -193,12 +193,25 @@
     syncHeight();
   }
 
-  /* After the close, the focus goes to the next control after the notice that can take it (never the page body). */
+  /* The topmost open modal dialog (aria-modal, shown), or null. */
+  function openModal() {
+    var ms = document.querySelectorAll('[aria-modal="true"]'), top = null;
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      if (m.getClientRects().length && getComputedStyle(m).visibility === "visible" && !(m.closest && m.closest("[hidden]"))) top = m;
+    }
+    return top;
+  }
+
+  /* After the close, the focus goes to the next control after the notice that can take it (never the page body). While
+     a modal dialog is open the focus stays inside it: its first control that can take it, else the dialog itself. */
   function nextControl(el) {
-    var all = document.querySelectorAll("a[href],button,input,select,textarea,[tabindex]");
+    var modal = openModal();
+    var all = (modal || document).querySelectorAll("a[href],button,input,select,textarea,[tabindex]");
     for (var i = 0; i < all.length; i++) {
       var n = all[i];
-      if (el.contains(n) || !(el.compareDocumentPosition(n) & 4)) continue;
+      if (n === modal) continue;
+      if (!modal && (el.contains(n) || !(el.compareDocumentPosition(n) & 4))) continue;
       if (n.disabled || n.getAttribute("tabindex") === "-1" || (n.closest && n.closest("[inert],[hidden]"))) continue;
       // a control marked data-next acts on one press (it moves a demo day on): never hand it the focus after the close
       if (n.hasAttribute && n.hasAttribute("data-next")) continue;
@@ -209,6 +222,10 @@
       // an unseen control (visibility hidden: it keeps its box but cannot take the focus) is passed over too
       if (!n.getClientRects().length || getComputedStyle(n).visibility !== "visible") continue;
       return n;
+    }
+    if (modal) {
+      if (!modal.hasAttribute("tabindex")) modal.setAttribute("tabindex", "-1");
+      return modal;
     }
     return null;
   }
