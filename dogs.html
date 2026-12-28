@@ -252,8 +252,12 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 @keyframes heartup{0%{opacity:0;transform:translateY(8px)}15%,70%{opacity:1}100%{opacity:0;transform:translateY(-40px)}}
 #scene[data-size=bigdog] .petbtn{left:112px;top:236px;width:132px;height:120px}#scene[data-size=bigdog] .heart{left:238px;top:226px}
 #scene[data-size=puppy] .petbtn{left:148px;top:284px;width:92px;height:72px}#scene[data-size=puppy] .heart{left:232px;top:274px}
-/* while the page connects with the dog this device last saw: the picture only, none of the demo's words or bursts over it */
-#scene.remdog :is(.say,.saytail,.plus,.heart,.phr,.status){display:none!important}
+/* while the page connects with the dog this device last saw: the picture only, none of the demo's words, numbers or bursts
+   over it, and no demo doghouse (its plaque and its tap target); a pet's heart still plays */
+#scene.remdog :is(.say,.saytail,.plus,.phr,.status,.plaque,.dhbtn){display:none!important}
+/* the header over that dog: the doghouse chip's place carries the connecting line, the treats and streak chips go; the bar's
+   height is the chip's, so nothing jumps when the game answers */
+.top.remdog .chips{display:none}
 .note{margin:0 0 16px;text-align:center;font:700 14px/1.4 var(--sans);color:var(--onsoil)}
 .rk-row{display:flex;align-items:center;gap:8px;margin:2px 0}
 .rk{position:relative;flex:1;padding:8px 0}
@@ -1445,15 +1449,17 @@ function scenePhrases(st,d,walked,streak){
 let phKey='', burstT;
 // while the page connects to a held session: the drawing size of the account's dog (the one this device last saw, then the
 // game's answer once /dogs/me is in), or null. That dog is drawn standing, with its drawing's own face, no dig site and no
-// puppy friend; the scene's status line, speech bubble, phrases, burst, +10 and heart are hidden meanwhile (#scene.remdog),
-// and walks, feeds and pets of the demo neither change its face nor make it jump
+// puppy friend; the scene's status line, speech bubble, phrases, burst, +10, plaque and doghouse button are hidden meanwhile
+// (#scene.remdog). Walk, Feed, Level up and the doghouse write nothing over it (the click handler); a pet plays its heart,
+// jump and 1.3 s happy face, which store and send nothing
 const REM_SZ=['puppy','dog','bigdog'];
 const remSize=()=>{const r=DL.connectingDog();return r?REM_SZ[r.size]:null};
 // the picture alone. The minute tick calls it when the face turns, never render(): render() also saves this tab's demo (over a
 // walk made in another tab) and rebuilds the other views (which drops the keyboard focus)
 function paintScene(v,st){
   const rs=remSize();
-  if(rs){faceSt=st;faceKey=faceOf(st,v);$('sceneSvg').innerHTML=worldSVG(st,'idle',false,rs,'');return}
+  // the neutral face; the 1.3 s happy face of a pet is the answer to the tap, not yesterday's mood
+  if(rs){faceSt=st;faceKey=faceOf(st,v);$('sceneSvg').innerHTML=worldSVG(st,Date.now()<happyUntil?'happy':'idle',false,rs,'');return}
   const sz=dogSize(v.paws), mood=moodOf(st);faceSt=st;faceKey=faceOf(st,v);
   $('sceneSvg').innerHTML=worldSVG(st,mood,st==='dig',sz,mood==='happy'?'':facePatch(st,sz,faceKey))+(v.pup?friendSVG(mood):'');
 }
@@ -1544,12 +1550,16 @@ function render(){
   // the phone's copies of those controls: demo only, never while a sign-in is held
   const demoOnly=!live&&!DL.hasSession();$('nextPhone').hidden=!demoOnly||!v.walked;$('demoPhone').hidden=!demoOnly;
   $('demoHead').textContent=DEMO_HEAD;$('demoHead').hidden=!DEMO_HEAD;
-  // ONE honest label: Demo, or your account; both in play mode with no real money
-  $('modeLine').textContent=$('modePrint').textContent=live?'Your account · play mode · no real money':'Demo · play mode · no real money';
+  // ONE honest label: Demo, or your account; both in play mode with no real money. Over the remembered dog (the page is
+  // connecting) the header says nothing of the demo: the account's label, which holds no number; the connecting line sits in
+  // the doghouse chip's place (the bar keeps its height when the game answers, where the line below would go and the header
+  // shrink), the treats and streak chips go (CSS .top.remdog)
+  const rem=!!remSize();$('phone').querySelector('.top').classList.toggle('remdog',rem);
+  $('modeLine').textContent=$('modePrint').textContent=live||rem?'Your account · play mode · no real money':'Demo · play mode · no real money';
   $('modeWrap').hidden=closedText('mode');
-  const conn=live||!DL.hasSession()?'':liveState.connecting?'Connecting to your account…':liveState.failed?'Your account is out of reach right now, so this is the demo.':'';
+  const conn=live||rem||!DL.hasSession()?'':liveState.connecting?'Connecting to your account…':liveState.failed?'Your account is out of reach right now, so this is the demo.':'';
   $('connLine').textContent=conn;$('connLine').hidden=!conn;
-  $('where').textContent=h?`No. ${h.n} ${h.name}`.trim():'no doghouse yet';
+  $('where').textContent=rem?'Connecting to your account…':h?`No. ${h.n} ${h.name}`.trim():'no doghouse yet';
   $('treatsChip').innerHTML=`${sp('bone')}<span class="sr">Treats </span>${v.treats}`;
   $('streakChip').innerHTML=`${PX.glyph.paw}<span class="sr">Streak </span>${v.streak}`;
   drawScene(v,d,st,h);
@@ -1683,8 +1693,9 @@ function celebrate(add,streak,d){
 let happyT;
 function happyBurst(){
   // the jump follows the face: a dog at the vet keeps its bandaged face (moodOf), so pet and feed do not make it jump
-  // (nor does a walk: celebrate() follows the same rule)
-  const sc=$('scene');if(faceSt!=='vet'&&!remSize()){sc.classList.remove('walking');void sc.offsetWidth;sc.classList.add('walking')}
+  // (nor does a walk: celebrate() follows the same rule). The remembered dog is drawn with the neutral face, never the
+  // bandaged one, so it jumps
+  const sc=$('scene');if(faceSt!=='vet'||remSize()){sc.classList.remove('walking');void sc.offsetWidth;sc.classList.add('walking')}
   happyUntil=Date.now()+1300;paintScene(vm(),faceSt);
   clearTimeout(happyT);happyT=setTimeout(()=>{if(!sc.classList.contains('bursting'))sc.classList.remove('walking');paintScene(vm(),faceSt)},1320);
 }
@@ -1692,7 +1703,7 @@ function happyBurst(){
 let heartT;
 function pet(){
   happyBurst();
-  const h=$('heart');h.classList.remove('go');void h.getBoundingClientRect();if(!remSize())h.classList.add('go');
+  const h=$('heart');h.classList.remove('go');void h.getBoundingClientRect();h.classList.add('go');
   // under reduced motion the heart has no fade, so take it away when the happy burst ends
   clearTimeout(heartT);heartT=setTimeout(()=>h.classList.remove('go'),1320);
 }
@@ -2104,6 +2115,10 @@ document.addEventListener('click',e=>{
   // a call is out on this button (aria-disabled keeps it focusable): the tap does nothing. A closed doghouse is also
   // aria-disabled and still explains itself, so this is scoped to the three buttons that wait on a call
   if(b.getAttribute('aria-disabled')==='true'&&(b.id==='feedBtn'||b.id==='tempBtn'||b.hasAttribute('data-lvconfirm')))return;
+  // the remembered dog is drawn (the page is connecting): Walk, Feed, Level up, the doghouse, and the demo's other writes
+  // (a doghouse pick or move, a paw buy, a puppy friend) write nothing, the demo's saved game included, and show no number;
+  // the tap answers with the connecting line, and the focus stays on the button
+  if(remSize()&&(['walkBtn','feedBtn','dhBtn','tempBtn'].includes(b.id)||['data-level','data-lvconfirm','data-movedh','data-pickdh','data-confirm','data-onb-walk'].some(a=>b.hasAttribute(a)))){toast('Connecting to your account…');return}
   if(b.dataset.v)go(b.dataset.v);
   else if(b.dataset.dismiss)dismissText(b);
   else if(b.id==='dhBtn')toHouse();
