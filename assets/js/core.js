@@ -381,7 +381,7 @@
      the copy is dropped again. Passed by the forms that show a failure text
      (contact, checkout, wallet), because dashboard.html lists every local
      "checkout" entry as an order and such a page has just told the visitor that
-     nothing was reserved; the form keeps the values and a retry writes the copy
+     it could not confirm the request arrived; the form keeps the values and a retry writes the copy
      again under the same ref. Those three are the only callers: the payment
      plugin buy.html used to load, which called without it, has been removed. */
   var LEAD_URL = "https://wowsuch-game.onrender.com/leads";
@@ -396,7 +396,7 @@
     S1: "Request received — our team will reply by email within one business day. Wow.",
     W1: "Sending your request…",
     W2: "Still sending — our server is waking up, and this can take up to a minute.",
-    F1: "We could not send your request — nothing has reached us yet. Your details are still in the form; please try again a little later.",
+    F1: "We could not confirm that your request reached us. Your details are still in the form; please try again a little later.",
     F2: "We could not accept this as written — please check your email address and try again."
   };
 
