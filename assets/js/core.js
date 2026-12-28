@@ -135,7 +135,7 @@
       }
       var top = header.getBoundingClientRect().bottom, bottom = window.innerHeight;
       if (bar && getComputedStyle(bar).display !== "none") bottom = Math.min(bottom, bar.getBoundingClientRect().top);
-      navlinks.style.maxHeight = Math.max(120, Math.floor(bottom - top)) + "px";
+      navlinks.style.maxHeight = Math.max(44, Math.floor(bottom - top)) + "px";  /* 44: one link's height */
     };
     window.addEventListener("scroll", fitMenu, { passive: true });
     window.addEventListener("resize", fitMenu);
@@ -158,13 +158,16 @@
   }
   /* The chat panel is drawn above the header, its menu and the Solutions list (z-index 201 against
      100), so while it is open the menu's and the dropdown's Escape handlers close the chat first,
-     wherever the focus is, through its own close button (which puts the focus on the chat button).
-     Returns true when it closed the chat. */
+     wherever the focus is, as the chat's own close does: the panel hidden, the focus on the chat button.
+     Not by clicking the close button: that click would reach the page's outside-click handler and close
+     the menu as well. Returns true when it closed the chat. */
   function escChatFirst(e) {
-    var cp = byId("chatPanel"), cc = byId("chatClose");
-    if (!cp || !cc || !cp.classList.contains("open")) return false;
+    var cp = byId("chatPanel"), fb = byId("chatFab");
+    if (!cp || !cp.classList.contains("open")) return false;
     e.preventDefault();
-    cc.click();
+    cp.classList.remove("open");
+    cp.setAttribute("aria-hidden", "true");
+    if (fb) fb.focus();
     return true;
   }
   document.querySelectorAll(".has-drop").forEach(function (d) {
