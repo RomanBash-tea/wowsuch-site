@@ -191,15 +191,14 @@
     setText("cfEmail", order.email);
     setText("cfDue", order.dueNow);
     gotoView(3);
-    /* Product decision 2026-12-22 (copy option (a)).
-       Was "Order … reserved — invoice on its way", which promised more than the Terms: an order
+    /* Was "Order … reserved — invoice on its way", which promised more than the Terms: an order
        is a reservation request, and an invoice comes only if it is accepted. */
     W.showToast("Request " + order.no + " received. Our team replies to " + order.email +
       " within one business day; if we accept it, we email an invoice. Wow.");
   }
 
   /* ---------- submit handler ---------- */
-  /* B6 retry rule: a resubmission identical to the last FAILED attempt reuses its
+  /* Retry rule: a resubmission identical to the last FAILED attempt reuses its
      lead ref and order number, so a retry after a timeout cannot add a second
      row if the first attempt did reach the server. Any input/change event on the
      form drops the remembered attempt; a success drops it too. */

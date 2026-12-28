@@ -342,9 +342,7 @@
   var LEAD_SLOW_MS = 4000;      /* after this long without an answer the page shows the "still sending" line */
   /* Sources whose submissions are sent to the server. A source not listed keeps
      only the browser copy and resolves { ok: false, reason: "failed" }. "wallet"
-     is added by the wallet form's own commit: until the legal
-     read clears the wallet sign-up, wallet.html's older handler, which already
-     passes source "wallet", must not send a name and email anywhere. */
+     is the wallet page's waitlist form, which is sent like the other two. */
   var LEAD_SEND_SOURCES = { contact: 1, checkout: 1, wallet: 1 };
   var LEAD_MSG = {
     S1: "Request received — our team will reply by email within one business day. Wow.",
@@ -479,7 +477,7 @@
     }
     var leadBtn = lead.querySelector('button[type="submit"]');
     var leadBusy = false;
-    var leadAttempt = null;  /* { sig, ref } of the last failed attempt, B6 */
+    var leadAttempt = null;  /* { sig, ref } of the last failed attempt (the retry rule) */
     function leadSay(cls, text) {
       leadStatus.className = "form-status" + (cls ? " " + cls : "");
       leadStatus.textContent = text;
@@ -703,7 +701,6 @@
   }
 
   /* ---------- site-wide "machines switched off" notice ----------
-     Product decision 2026-12-22 (copy option (a)).
      The notice lives in its own file so the dog page, which does not load this one, can
      include it too. It shows only while the game says the fleet is declared switched off. */
   if (!document.querySelector('script[src$="assets/js/switched-off.js"]')) {
