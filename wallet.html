@@ -51,7 +51,7 @@
   @media(max-width:900px){.contact-grid{grid-template-columns:1fr;}}
   .cta-final{background:var(--gold);border-top:4px solid var(--ink);border-bottom:4px solid var(--ink);}
   .cta-final .eyebrow{color:var(--ink);}
-  /* dev-inbox 131: this page's stat row has 4 tiles, not the shared 5 (the
+  /* This page's stat row has 4 tiles, not the shared 5 (the
      uptime tile for a wallet that does not exist yet was removed): one row of
      4 on wide screens, 2x2 below that instead of the shared 3+1. */
   @media(min-width:1041px){#numbers .stats-grid{grid-template-columns:repeat(4,1fr);}}
@@ -403,7 +403,7 @@
 
   var form = byId("waForm");
   if (!form) return;
-  /* dev-inbox 155 B6 retry rule: a resubmission identical to the last FAILED
+  /* Retry rule: a resubmission identical to the last FAILED
      attempt reuses its lead ref and its stand-in account object, so a retry
      after a timeout cannot add a second row if the first attempt did reach the
      server. Any input/change event on the form drops it; a success drops it too. */
@@ -432,7 +432,7 @@
           return { sig: sig, ref: W.newRef(), account: acc };
         });
     /* The previous wallet copy, so a FAILED send can put it back: dashboard.html
-       shows "Account … active" from this key (refute review 2026-12-08). */
+       shows "Account … active" from this key. */
     var prevWallet = null;
     try { prevWallet = localStorage.getItem("wowsuch_wallet"); } catch (e) { /* private mode */ }
     attempt.then(function (att) {
@@ -455,7 +455,7 @@
       if (res && res.ok) {
         lastAttempt = null;
         if (status) status.textContent = "";
-        /* dev-inbox 164 (WS3 (a), 2026-12-11): no wallet exists yet, so the form joins a waitlist and stays here.
+        /* No wallet exists yet, so the form joins a waitlist and stays here.
            The form is cleared, so a second click cannot send the same sign-up again as a new lead. */
         form.reset();
         W.showToast("You're on the list. We'll email you when the wallet opens.");

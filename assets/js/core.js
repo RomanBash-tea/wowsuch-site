@@ -13,7 +13,7 @@
   var WOWSUCH_FEED_TOKEN = "";   // dedicated feed token — INJECTED AT DEPLOY; keep this empty-string placeholder in git, never commit the real value
 
   /* ---------- utilities ---------- */
-  /* dev-inbox 084 §6. This used to return "$" + Math.abs(n), which rendered a
+  /* This used to return "$" + Math.abs(n), which rendered a
      LOSS AS A GAIN -- silently, with no error and no console warning, just a
      plausible-looking positive number. It was latent rather than live: every
      caller either passed a non-negative balance or wrapped it in its own sign
@@ -320,7 +320,7 @@
   }
 
   /* ---------- lead capture ---------- */
-  /* dev-inbox/155: every submission is written to this browser's localStorage
+  /* Every submission is written to this browser's localStorage
      FIRST (the console in admin.html still reads that copy) and then POSTed to
      the game service, POST /leads, which stores it in a table only the service
      role can read. saveLead() returns a Promise that always resolves:
@@ -338,11 +338,11 @@
      plugin buy.html used to load, which called without it, has been removed. */
   var LEAD_URL = "https://wowsuch-game.onrender.com/leads";
   var LEAD_WARM_URL = "https://wowsuch-game.onrender.com/";
-  var LEAD_TIMEOUT_MS = 64000;  /* W2 says "up to a minute": 64 s, as on the dog page (a cold start measured 36.7 s on 2026-12-06) */
-  var LEAD_SLOW_MS = 4000;      /* after this long without an answer the page says W2 */
+  var LEAD_TIMEOUT_MS = 64000;  /* the "still sending" line says "up to a minute": 64 s, as on the dog page (a cold start measured 36.7 s on 2026-12-06) */
+  var LEAD_SLOW_MS = 4000;      /* after this long without an answer the page shows the "still sending" line */
   /* Sources whose submissions are sent to the server. A source not listed keeps
      only the browser copy and resolves { ok: false, reason: "failed" }. "wallet"
-     is added by the wallet form's own commit (spec 155 gate G2): until the legal
+     is added by the wallet form's own commit: until the legal
      read clears the wallet sign-up, wallet.html's older handler, which already
      passes source "wallet", must not send a name and email anywhere. */
   var LEAD_SEND_SOURCES = { contact: 1, checkout: 1, wallet: 1 };
@@ -611,7 +611,7 @@
   wireChat(byId("fcBody"), byId("fcChips"), byId("fcForm"), byId("fcText"));
 
   /* ---------- charts ---------- */
-  /* dev-inbox 084 §1. This auto-scaled to the series min/max with NO zero
+  /* This auto-scaled to the series min/max with NO zero
      baseline and filled down to the PLOT FLOOR, so five straight losing nights
      drew as a rising green area -- a shape that says "up and to the right"
      while every value in it is a loss. The axis compounded it: Math.round() on
