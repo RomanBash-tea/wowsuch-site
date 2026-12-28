@@ -739,9 +739,6 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
    nothing in the console.
    ===================================================================================================== */
 const N=x=>Number.isFinite(+x)?+x:0;
-// true: the dog record also keeps the game-coin level, and the coin box shows that level while the remembered dog is drawn
-// (paintCoins); false: the record is {u, size} and the coin box is as it is today
-const REMEMBER_LEVEL=false;
 const DL=(()=>{
   const API_BASE='https://wowsuch-game.onrender.com', LS_SESSION='wowsuch_game_session';
   const loadSession=()=>{try{return JSON.parse(localStorage.getItem(LS_SESSION)||'null')}catch(e){return null}};
@@ -768,8 +765,7 @@ const DL=(()=>{
   let session=usable(loadSession());
   /* LS_DOG: the dog this device last saw for ONE account, kept only so that the picture is not empty while the page
      connects: {u, size}. u = a short digest of the account (its user id, else its email), size = the drawing size
-     (0 puppy, 1 dog, 2 big dog); with REMEMBER_LEVEL also level = the game-coin level. Nothing else is kept: no paws,
-     treats, streak or time.
+     (0 puppy, 1 dog, 2 big dog). Nothing else is kept: no level, paws, treats, streak or time.
      Written (emit) from each /dogs/me answer this tab fetched for its current session, and only while the shared key still
      holds that same account; removed when such an answer says there is no dog, on every dropped session (a sign-out, a
      sign-in that could not be renewed), whenever this page finds the shared key empty or holding another account (on
@@ -782,7 +778,6 @@ const DL=(()=>{
   const forgetForeignDog=k=>{const r=readDog();if(r&&(!k||!k.access_token||typeof r!=='object'||r.u!==acctKey(k)))forgetDog()};
   forgetForeignDog(loadSession());
   const dogSizeNo=m=>{const s=sizeOf(N(m.paws));return s==='big dog'?2:s==='dog'?1:0};
-  const dogLevelNo=m=>Math.max(0,Math.floor(N(m.coins&&m.coins.level)));
   function keepDog(){
     // only an answer fetched under the current generation, for the session this tab holds now
     if(!state.me||meFor!==gen||!session)return;
@@ -790,7 +785,7 @@ const DL=(()=>{
     // the shared key no longer holds this account (signed out or switched elsewhere): nothing is written
     if(!u||!k||!k.access_token||acctKey(k)!==u)return;
     if(!state.me.has_dog){forgetDog();return}
-    const val=JSON.stringify(REMEMBER_LEVEL?{u,size:dogSizeNo(state.me),level:dogLevelNo(state.me)}:{u,size:dogSizeNo(state.me)});
+    const val=JSON.stringify({u,size:dogSizeNo(state.me)});
     try{if(localStorage.getItem(LS_DOG)!==val)localStorage.setItem(LS_DOG,val)}catch(e){}
   }
   /* The dog to draw while this tab connects, or null. Once /dogs/me has answered under this generation it is that answer's
@@ -799,10 +794,10 @@ const DL=(()=>{
   function connectingDog(){
     if(!state.connecting||state.on||!session)return null;
     const u=acctKey(session);if(!u)return null;
-    if(state.me&&meFor===gen)return state.me.has_dog?{size:dogSizeNo(state.me),level:REMEMBER_LEVEL?dogLevelNo(state.me):null}:null;
+    if(state.me&&meFor===gen)return state.me.has_dog?{size:dogSizeNo(state.me)}:null;
     const r=readDog();if(!r)return null;
     if(typeof r!=='object'||r.u!==u||![0,1,2].includes(r.size)){forgetDog();return null}
-    return {size:r.size,level:REMEMBER_LEVEL&&Number.isInteger(r.level)&&r.level>=0?r.level:null};
+    return {size:r.size};
   }
   /* gen: the account generation. It moves on every 'moved', every dropSession (sign-out here, a 401 that ended the
      session) and every signIn. Each async call captures it before its first await; a result that comes back under
@@ -1487,8 +1482,7 @@ function paintCoins(v){
   if(!c)return;
   if(!$('coinIc').firstChild)$('coinIc').innerHTML=COIN_SVG;
   $('coinN').textContent=`${fmtC(c.bal)} game coins`;                          // W-2
-  const rl=REMEMBER_LEVEL?(DL.connectingDog()||{}).level:null; // REMEMBER_LEVEL: the remembered level while connecting
-  $('coinLvl').textContent=`Level ${rl!=null?rl:c?c.level:0}`;                                  // W-4
+  $('coinLvl').textContent=`Level ${c?c.level:0}`;                                  // W-4
   $('coinRate').textContent=`Your dog digs ${fmtC(c.rate)} game coins a day.`; // W-3
   $('coinPlay').textContent=PLAY_NUM;                                          // W-1
 }
