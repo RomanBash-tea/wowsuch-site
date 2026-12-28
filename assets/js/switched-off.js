@@ -198,7 +198,8 @@
     var ms = document.querySelectorAll('[aria-modal="true"]'), top = null;
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i];
-      if (m.getClientRects().length && getComputedStyle(m).visibility === "visible" && !(m.closest && m.closest("[hidden]"))) top = m;
+      // an inert dialog (one under another dialog: the welcome screen under a sheet opened from it) is not the top one
+      if (m.getClientRects().length && getComputedStyle(m).visibility === "visible" && !(m.closest && m.closest("[hidden],[inert]"))) top = m;
     }
     return top;
   }

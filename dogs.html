@@ -2117,7 +2117,7 @@ function renderOnb(){
     const sel=(open.find(x=>x.n===UI.pickSel&&!full(x))||open.find(x=>!full(x))||{}).n;
     extra=!liveState.houses?`<div class="px"><p>The doghouses didn't load.</p><button class="btn" data-reloadhouses>Try again</button></div>`
       :`<div class="pick">${open.map(x=>`<button data-livepick="${x.n}" aria-pressed="${sel===x.n}"${full(x)?' disabled':''}><b>No. ${x.n} ${esc(x.name)}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${DH[x.st]} · pack of ${x.dogs} dog${x.dogs===1?'':'s'}${full(x)?' · full':''}</span></button>`).join('')||'<p class="small">No doghouse is open right now.</p>'}</div>`;
-    foot=`<button class="btn main" data-livepick-go="${sel||''}" data-close-skip${sel?'':'disabled'}>This one</button><button class="btn" data-livepick-later>Not now</button>`;
+    foot=`<button class="btn main" data-livepick-go="${sel||''}" data-close-skip ${sel?'':'disabled'}>This one</button><button class="btn" data-livepick-later>Not now</button>`;
   }
   else if(i===2){const open=FLEET.filter(x=>x.st!=='closed'&&x.n>=10),sel=(open.find(x=>x.n===S.home)||open[0]).n;extra=`<div class="pick">${open.map(x=>`<button data-pickdh="${x.n}" data-close-skip aria-pressed="${sel===x.n}"><b>No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${DH[x.st]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next data-home="${sel}" data-close-skip>This one</button>`}
   else if(i===3){const wl=S.last===today()?'Walked. wow.':'Walk';foot=`<button class="walk${wl.length>8?' long':''}" data-onb-walk data-close-skip>${wl}</button>`}
@@ -2144,7 +2144,8 @@ function renderOnb(){
       const ob=o.querySelector('.ob');if(ob)ob.scrollTop=top;
     }
   }
-  if(!o.contains(document.activeElement))o.querySelector('button:not([disabled])')?.focus({preventScroll:true});
+  // the focus on the welcome screen itself (where the notice's close can leave it) counts as outside: it moves on too
+  {const a=document.activeElement;if(a===o||!o.contains(a))o.querySelector('button:not([disabled])')?.focus({preventScroll:true})}
 }
 
 document.addEventListener('click',e=>{
