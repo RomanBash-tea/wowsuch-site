@@ -267,6 +267,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
    the account box with Sign out, and the fixed texts stay. The Profile's small mode print goes too: its Demo label speaks
    for the Demo while the header's own label row is unseen */
 .views.remdog :is(#hero>*,#treatsN,#pupN,#packV,#packBar,#packNote,#coinN,#coinLvl,#coinRate,#rocketV,#rocketBar,#rocketGlyph,#rocketNote,#levels .nm,#levels .small:not(.lbl),#profileKv>span:nth-child(even),#sizeV,#frensN,#badges>*,#modePrint){visibility:hidden}
+.views.remdog #hero .h-flame svg{animation:none;visibility:hidden} /* the flame's blink sets visibility:visible on a frame, which a hidden parent does not stop */
 .views.remdog #levels [data-w7]::before{content:"\a0"} /* the level row's empty W-7 line holds one line of room */
 .note{margin:0 0 16px;text-align:center;font:700 14px/1.4 var(--sans);color:var(--onsoil)}
 .rk-row{display:flex;align-items:center;gap:8px;margin:2px 0}
@@ -515,7 +516,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
         <div class="px m"><b>Dog size</b><span class="v" id="sizeV"></span><div class="cells" id="sizeBar" data-money hidden aria-hidden="true"></div><span class="small" data-fit="2c">puppy 1–3 paws · dog 4–19 · big dog 20+</span></div>
         <h3 class="sub">Frens</h3>
         <p class="pm" style="margin:0 0 8px" data-fit="9">A fren and their dog join your doghouse as guests. +100 treats after their first walk, +300 after their first purchase. One level only.</p>
-        <div class="row"><button class="btn" id="inviteBtn">Copy invite link</button><span class="small onsoil" id="frensN"></span></div>
+        <div class="row"><button class="btn" id="inviteBtn" data-close-skip>Copy invite link</button><span class="small onsoil" id="frensN"></span></div>
         <h3 class="sub">Badges</h3>
         <div class="badges" id="badges"></div>
         <h3 class="sub">Little dictionary</h3>
@@ -1938,7 +1939,8 @@ function repaintSheet(){
     return}
   if(!inS&&a&&a!==document.body&&document.contains(a))return; // the focus was not in the sheet's body (its title, the close): left alone
   const now=peers($('sheetB')), same=now.length===1?now[0]:(now.find(x=>x.textContent===label)||now[at]||null);
-  ((same&&!same.disabled)?same:$('sheet').querySelector('#sheetB button'))?.focus({preventScroll:true});
+  // no same control (a level changed elsewhere renames the buy button): a control that acts on one press is never the fallback
+  ((same&&!same.disabled)?same:$('sheetB').querySelector('button:not([data-close-skip]):not([disabled])')||$('sheet'))?.focus({preventScroll:true});
 }
 // focus after an action that rebuilds or closes what held it (director's ruling 2026-12-25): the control a sighted
 // player uses next in that view. The Walk button when the Dog view shows, else the Dog tab that leads to it.
@@ -2117,7 +2119,7 @@ function renderOnb(){
     const sel=(open.find(x=>x.n===UI.pickSel&&!full(x))||open.find(x=>!full(x))||{}).n;
     extra=!liveState.houses?`<div class="px"><p>The doghouses didn't load.</p><button class="btn" data-reloadhouses>Try again</button></div>`
       :`<div class="pick">${open.map(x=>`<button data-livepick="${x.n}" aria-pressed="${sel===x.n}"${full(x)?' disabled':''}><b>No. ${x.n} ${esc(x.name)}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${DH[x.st]} · pack of ${x.dogs} dog${x.dogs===1?'':'s'}${full(x)?' · full':''}</span></button>`).join('')||'<p class="small">No doghouse is open right now.</p>'}</div>`;
-    foot=`<button class="btn main" data-livepick-go="${sel||''}" data-close-skip ${sel?'':'disabled'}>This one</button><button class="btn" data-livepick-later>Not now</button>`;
+    foot=`<button class="btn main" data-livepick-go="${sel||''}" data-close-skip ${sel?'':'disabled'}>This one</button><button class="btn" data-livepick-later data-close-skip>Not now</button>`;
   }
   else if(i===2){const open=FLEET.filter(x=>x.st!=='closed'&&x.n>=10),sel=(open.find(x=>x.n===S.home)||open[0]).n;extra=`<div class="pick">${open.map(x=>`<button data-pickdh="${x.n}" data-close-skip aria-pressed="${sel===x.n}"><b>No. ${x.n} ${x.name}</b><br><span class="small"><span class="dot st-${x.st}"></span> ${DH[x.st]} · pack of ${Math.round(x.sold/4)+hash(x.n)%40} dogs</span></button>`).join('')}</div>`;foot=`<button class="btn main" data-onb-next data-home="${sel}" data-close-skip>This one</button>`}
   else if(i===3){const wl=S.last===today()?'Walked. wow.':'Walk';foot=`<button class="walk${wl.length>8?' long':''}" data-onb-walk data-close-skip>${wl}</button>`}
@@ -2131,21 +2133,22 @@ function renderOnb(){
   const body=!lp&&i===0?`<div class="dlg"><p class="line">${said}</p><span class="nxt" aria-hidden="true">${sp('next')}</span></div>`:`<p class="narr">${esc(line)}</p>`;
   const html=`${lp&&simOn()?`<p class="sim">${simNote()}</p>`:''}${pic}<div class="ob"><span class="stepn">${stepn}</span>${body}${extra}<div class="foot">${foot}<p class="small">${foot2}</p></div></div>`;
   // rebuild only when something changed, and keep what the player typed into the form
-  const key=html;
+  const key=html;let moved=false;
   if(key!==lastOnb){
     const em=o.querySelector('#aEmail')?.value, pw=o.querySelector('#aPass')?.value;
     // the same screen rebuilt (a choice in a pick list): keep the list's scroll position and the focused control
     const was=lastOnb?o.querySelector('.stepn')?.textContent:null, top=o.querySelector('.ob')?.scrollTop||0, fa=document.activeElement,
       fk=o.contains(fa)?(fa.id?'#'+fa.id:[...fa.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`)[0]):null;
-    o.innerHTML=html;lastOnb=key;
+    o.innerHTML=html;lastOnb=key;moved=was!==o.querySelector('.stepn')?.textContent;
     if(em!=null&&o.querySelector('#aEmail')){o.querySelector('#aEmail').value=em;o.querySelector('#aPass').value=pw||''}
     if(was!=null&&was===o.querySelector('.stepn')?.textContent){
       const f=fk&&o.querySelector(fk);if(f&&!f.disabled)f.focus({preventScroll:true});
       const ob=o.querySelector('.ob');if(ob)ob.scrollTop=top;
     }
   }
-  // the focus on the welcome screen itself (where the notice's close can leave it) counts as outside: it moves on too
-  {const a=document.activeElement;if(a===o||!o.contains(a))o.querySelector('button:not([disabled])')?.focus({preventScroll:true})}
+  // the focus on the welcome screen itself (where the notice's close can leave it) counts as outside only when the step
+  // changed: a repaint of the same step (a state refresh) leaves it there, so no later Enter acts on a step's button
+  {const a=document.activeElement;if((a===o&&moved)||!o.contains(a))o.querySelector('button:not([disabled])')?.focus({preventScroll:true})}
 }
 
 document.addEventListener('click',e=>{
