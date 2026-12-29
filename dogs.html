@@ -410,7 +410,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
   <aside class="demo" aria-label="About this demo" data-close-skip>
     <div class="px intro">
       <h1>Much Village</h1>
-      <p class="sub">Dogs demo: the core of design document v0.7</p>
+      <p class="sub">Dogs demo: the core of the game, still being designed</p>
       <p style="margin:0">Click through it as a player would: meet your puppy, pick a doghouse, tap Walk once a day for treats, keep the streak, help the pack goal. Each doghouse stands for one real Antminer L9.</p>
     </div>
     <div class="px card">
@@ -428,8 +428,8 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
     <div class="px card">
       <h2>What this is</h2>
       <p class="small" style="margin:0 0 6px" data-fit="5a">Play mode. Sample doghouses and numbers taken from the design document's 28 Nov economics. No money moves and nothing is charged; progress stays in this browser only.</p>
-      <p class="small" style="margin:0 0 6px" data-fit="5">Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, treats, streak, walks, the village, paw packs and the puppy friend then come from the game; the night dig, piggy bank, Moonrocket and frens stay sample.</p>
-      <p class="small" style="margin:0 0 6px">Not in this demo: real purchases, withdrawals, the 09:00 push, frens joining, the doghouse Telegram group.</p>
+      <p class="small" style="margin:0 0 6px" data-fit="5">Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, treats, streak, walks, the village, paw packs and the puppy friend then come from the game; the night dig, piggy bank, Moonrocket and friend invites stay sample.</p>
+      <p class="small" style="margin:0 0 6px">Not in this demo: real purchases, withdrawals, the 09:00 push, friends joining, the doghouse Telegram group.</p>
       <p class="small" style="margin:0">It sits beside the current village game, which is unchanged.</p>
     </div>
   </aside>
@@ -514,8 +514,8 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
              this tab -->
         <div class="pdemo" id="demoPhone" hidden><h3 class="sub" id="demoHead" hidden></h3><div class="row"><button class="btn" data-preset="new">New shibe</button><button class="btn" data-preset="guest">Free player, day 20</button><button class="btn" data-preset="owner">Owner of a dog</button></div></div>
         <div class="px m"><b>Dog size</b><span class="v" id="sizeV"></span><div class="cells" id="sizeBar" data-money hidden aria-hidden="true"></div><span class="small" data-fit="2c">puppy 1–3 paws · dog 4–19 · big dog 20+</span></div>
-        <h3 class="sub">Frens</h3>
-        <p class="pm" style="margin:0 0 8px" data-fit="9">A fren and their dog join your doghouse as guests. +100 treats after their first walk, +300 after their first purchase. One level only.</p>
+        <h3 class="sub">Friends</h3>
+        <p class="pm" style="margin:0 0 8px" data-fit="9">A friend and their dog join your doghouse as guests. +100 treats after their first walk, +300 after their first purchase. One level only.</p>
         <div class="row"><button class="btn" id="inviteBtn" data-close-skip>Copy invite link</button><span class="small onsoil" id="frensN"></span></div>
         <h3 class="sub">Badges</h3>
         <div class="badges" id="badges"></div>
@@ -540,6 +540,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
     <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><div class="in"><h3 id="sheetT"></h3><div id="sheetB"></div></div></div>
     <div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Welcome"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="sr" id="petSaid" role="status" aria-live="polite"></div>
   </main>
 </div>
 
@@ -586,7 +587,8 @@ const FEED_PET_TEXT_DRAFT={
   fedToday:'Fed today',
   fedToast:'Yum! Your dog is happy.',
   notEnough:'You need 2 treats to feed your dog. Walk to get more.',
-  petAria:'Pet your dog'
+  petAria:'Pet your dog',
+  petSaid:'Your dog loves it.'
 };
 // The price (option (ii) of the design note 2026-12-24), and how long the face holds in the Demo (signed in: the game's fed_until)
 const FEED_PRICE=2, FEED_HOLD=3*36e5;
@@ -617,12 +619,12 @@ const FIT={
   "3":"300 treats = a puppy friend for 7 days. Come back tomorrow.",
   "4":"Walk works once per day. Next day moves the streak on. Game coins run on real time, so Next day adds none.",
   "5a":"Play mode. Sample doghouses and numbers. No money moves and nothing is charged; progress stays in this browser only.",
-  "5":"Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, its level, game coins, treats, streak, walks, the village and the puppy friend then come from the game; Moonrocket and frens stay sample.",
+  "5":"Signing in (onboarding or Profile) switches the phone to your real account, still in play mode: your dog, its level, game coins, treats, streak, walks, the village and the puppy friend then come from the game; Moonrocket and friend invites stay sample.",
   "6":null,
   "7":null,
   "7t":null,
   "8":"This is your puppy. It lives in a doghouse with its pack. The doghouse stands for a real machine, an Antminer L9.",
-  "9":"A fren and their dog join your doghouse as guests. +100 treats after their first walk. This counts only for frens you invite yourself.",
+  "9":"A friend and their dog join your doghouse as guests. +100 treats after their first walk. This counts only for friends you invite yourself.",
   "10a":"Every doghouse stands for one real L9 and is the home of a pack. No new doghouse is opening for now.",
   "10b":"no paws yet",
   "10c":"Not open yet.",
@@ -1675,7 +1677,7 @@ function render(){
   $('profileKv').innerHTML=live?`<span>Your dog</span><span>${sizeOf(v.paws)}${v.paws?`, ${v.paws} paw${v.paws>1?'s':''}`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${v.treats}</span>${pupRow}<span>Streak</span><span>${v.streak}</span><span>Walks</span><span>${v.walks}</span><span>Streak freeze</span><span>${v.noDog?'—':v.freeze?'ready':'used this week'}</span>`
     :`<span>Your dog</span><span>${sizeOf(S.paws)}${S.paws?`, ${S.paws} paws`:''}</span><span>Doghouse</span><span>${h?'No. '+h.n:'—'}</span><span>Treats</span><span>${S.treats}</span>${pupRow}<span>Streak</span><span>${streakNow(d)} (best ${S.best})</span><span>Walks this season</span><span>${S.walks}</span><span>Streak freeze</span><span>${freezeReady(d)?'ready':'used this week'}</span>`;
   $('sizeV').textContent=sizeOf(v.paws);$('sizeBar').innerHTML=cells(Math.min(1,v.paws/20),20);
-  $('frensN').textContent=live?'Sample: frens are not in the live game yet':S.frens?`${S.frens} fren in your pack`:'No frens yet';
+  $('frensN').textContent=live?'Sample: friends are not in the live game yet':S.frens?`${S.frens} ${S.frens===1?'friend':'friends'} in your pack`:'No friends yet';
   let wowed=false;
   $('badges').innerHTML=[['Season 1 walker','20 walks this season',v.walks>=20],['30-day streak','',v.best>=30],['60-day streak','',v.best>=60],['90-day streak','',v.best>=90],[fit('6','First puppy'),'',v.paws>0]].filter(([t])=>t!==null).map(([t,s,on])=>{let x=`<span class="badge${on?'':' off'}">${esc(t)}${s&&!on?` · ${s}`:''}</span>`;if(on&&!wowed){wowed=true;x+='<span class="tph" aria-hidden="true">wow</span>'}return x}).join('');
   // dev-inbox 171 (refute round 1): the two entries that define only hidden money-layer parts go with them
@@ -1738,6 +1740,14 @@ function pet(){
   const h=$('heart');h.classList.remove('go');void h.getBoundingClientRect();h.classList.add('go');
   // under reduced motion the heart has no fade, so take it away when the happy burst ends
   clearTimeout(heartT);heartT=setTimeout(()=>h.classList.remove('go'),1320);
+  petSay();
+}
+// a pet is heard by a screen reader on every tap, never shown: the region is emptied first and every second line ends in
+// a no-break space, so a repeat of the same words is still a change the reader announces
+let petSayT,petSayN=0;
+function petSay(){
+  const e=$('petSaid');e.textContent='';clearTimeout(petSayT);
+  petSayT=setTimeout(()=>{e.textContent=FEED_PET_TEXT_DRAFT.petSaid+(++petSayN%2?'':'\u00a0')},60);
 }
 // Demo feeding: the browser's saved game spends the treats and remembers the day and the hold
 function demoFeed(){
@@ -2202,7 +2212,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='tempBtn'){S.treats-=300;S.temp={from:today(),to:today()+7};render();tempFocus();toast('A puppy friend for 7 days. wow.')}
   else if(b.id==='topupBtn'){toast('One paw needs $5 in the piggy bank.')}
   else if(b.id==='withdrawBtn'){toast('Withdrawals are not part of this demo.')}
-  else if(b.id==='inviteBtn'&&isLive())toast('Frens are sample only: no invite link in the live game yet.');
+  else if(b.id==='inviteBtn'&&isLive())toast('Friend invites are sample only: no invite link in the live game yet.');
   else if(b.id==='inviteBtn'){const t='https://example.com/invite/shibe-'+(hash(S.walks+7)%9000+1000);let pr;try{pr=navigator.clipboard.writeText(t)}catch(err){pr=Promise.reject(err)}pr.then(()=>toast('Invite link copied (sample link).'),()=>toast('Sample invite link: '+t))}
   else if(b.dataset.pickdh){S.home=+b.dataset.pickdh;render()}
   else if(b.hasAttribute('data-onb-walk')){if(S.last===today()||walk()){S.step=4;render()}}
