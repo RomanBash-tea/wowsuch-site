@@ -171,8 +171,10 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 .scene{position:relative;margin:0 -16px;height:368px;overflow:hidden;background:var(--sky0)}
 .world{position:absolute;left:50%;top:-16px;width:448px;height:384px;margin-left:-224px}
 /* short screens: the scene gives up sky, never ground (its world keeps its foot on the scene's floor: at full height
-   bottom 0 is the same place as top -16px), so that Walk shows without scrolling. At 667 px and taller nothing changes */
-@media (max-height:666px){.scene{height:clamp(220px,42svh,368px)}.scene .world{top:auto;bottom:0}}
+   bottom 0 is the same place as top -16px), so that Walk shows without scrolling. At 667 px and taller nothing changes.
+   The floor is 280 px: the doghouse plaque sits 224 px above the scene's floor, so at 280 its top is 56 px down, clear of
+   the status pill (top 12 px, about 28 px tall), and the roof stays in the picture */
+@media (max-height:666px){.scene{height:clamp(280px,42svh,368px)}.scene .world{top:auto;bottom:0}}
 .led-dig{fill:#a7f070;animation:blink 1.6s steps(1) infinite}
 .led-vet{fill:#ef7d57;animation:blinkv 1s steps(1) infinite}
 @keyframes blink{50%{fill:#257179}}
