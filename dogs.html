@@ -196,7 +196,7 @@ h3.sub{margin:22px 0 10px;font:900 18px/1.2 var(--sans);color:var(--onsoil);text
 /* floating doge-speak: decorative (aria-hidden), fixed slots clear of the label, the bubble and the doghouse */
 .phr{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .ph{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);white-space:nowrap;font:900 var(--s)/1 var(--sans);color:var(--c);text-shadow:var(--ol);transition:opacity .15s}
-.ph i{display:block;font-style:normal;animation:phin .3s steps(3) var(--dl) both,drift 2.4s steps(1) calc(var(--dl) + .3s) infinite}
+.ph i{display:block;font-style:normal;animation:phin .3s steps(3) var(--dl) backwards,drift 2.4s steps(1) calc(var(--dl) + .3s) infinite}
 .ph.b i{animation:pop 1.3s steps(6) var(--dl) both}
 @keyframes phin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes drift{50%{transform:translateY(-4px)}}
