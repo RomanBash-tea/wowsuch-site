@@ -75,7 +75,7 @@ svg{display:block}
    keeps the keyboard focus (a disabled one drops it to the page body) */
 .btn[disabled],.btn.main[disabled],.btn[aria-disabled="true"],.btn.main[aria-disabled="true"]{background:var(--off);color:var(--offI);box-shadow:var(--bd);cursor:not-allowed}
 .small{font-size:14px;line-height:1.4;color:var(--mute)}
-.clock{font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.clock{font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}.clock.rem{visibility:hidden}
 .dot{display:inline-block;flex:none;width:12px;height:12px;border:2px solid var(--K);vertical-align:-1px}
 .st-dig{background:var(--dig)}.st-nap{background:var(--nap)}.st-vet{background:var(--vet)}.st-closed{background:var(--closed)}
 .cells{display:flex;gap:3px;padding:4px;background:var(--K);margin:6px 0}
@@ -1572,6 +1572,9 @@ function render(){
   // (a failed ask is retried on the next minute tick: at most one request a minute, only while the day is stale)
   if(live&&liveState.me.local_date!==DL.dayCtx().local_date&&UI.autoFor!==DL.dayCtx().local_date){const day=DL.dayCtx().local_date;UI.autoFor=day;DL.refresh().then(r=>{if(!r.ok&&UI.autoFor===day)UI.autoFor=null})}
   $('clock').textContent=(live?'Your day: ':'Demo day: ')+fmtDay(d);
+  // over the remembered dog (the page is connecting) the clock says nothing: the day it would state is the Demo's. Hidden,
+  // not emptied, so the span keeps its box and the buttons beside it stay put (CSS .clock.rem)
+  $('clock').classList.toggle('rem',!!remSize());
   $('boost').setAttribute('aria-pressed',String(!!S.boost));$('boost').classList.toggle('main',!!S.boost);
   // Next day, Start over and the presets drive the demo only
   ['next','reset'].forEach(id=>{$(id).disabled=live});document.querySelectorAll('[data-preset]').forEach(b=>{b.disabled=live});
